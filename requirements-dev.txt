@@ -1,0 +1,9 @@
+-r requirements.txt
+
+# CI / local development
+pytest>=8.0
+pytest-cov>=4.1
+ruff>=0.8.0
+mypy>=1.13.0
+types-requests>=2.32
+pip-audit>=2.7
