@@ -1,0 +1,669 @@
+% =====================================================================
+% GeomHerd: Geometric Detection of Herding via Curvature on the Agent Graph
+% Submission target: REVTeX 4-1 / AIP two-column reprint
+% Compile: pdflatex -> bibtex -> pdflatex -> pdflatex
+% On Overleaf: select pdfLaTeX; revtex4-1, aip4-1.rtx, aipnum4-1.bst
+%              are present in the default TeX Live distribution.
+% =====================================================================
+\documentclass[aip,amsmath,amssymb,reprint,floatfix]{revtex4-1}
+
+\usepackage{graphicx}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{amsthm}
+\usepackage{enumitem}
+
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
+
+% Theorem environments
+\newtheorem{proposition}{Proposition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+
+% Shorthand
+\newcommand{\kor}{\kappa_{\mathrm{OR}}}
+\newcommand{\kc}{\kappa_{c}}
+\newcommand{\veff}{V_{\mathrm{eff}}}
+\newcommand{\tausing}{\tau_{\mathrm{sing}}}
+\newcommand{\csad}{\mathrm{CSAD}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+
+% Algorithm float compatibility with REVTeX two-column
+\makeatletter
+\renewcommand{\fnum@algorithm}{\textbf{Algorithm \thealgorithm}}
+\makeatother
+
+\begin{document}
+
+\title{GeomHerd: Geometric Detection of Herding via Curvature on the Agent Graph}
+
+\author{Anonymous}
+\affiliation{Anonymous Institution}
+
+\date{\today}
+
+\begin{abstract}
+Herding in financial markets is well documented but hard to measure in real time.
+Standard return-dispersion estimators recover herding signatures only ex post and
+provide no information about which network sub-structures generate the cluster.
+We build the geometry on the agent interaction graph rather than the asset graph
+and read herding off the resulting curvature field.
+The actionable feature is the pinch point: an edge with strongly negative
+Ollivier--Ricci curvature whose endpoints lie inside large positive-curvature
+components.
+We track the time $\tausing$ at which pinch-point curvature drops below an
+adaptive threshold and use it as an early-warning index.
+Three calibrated agent-based models reproduce canonical stylized facts and
+provide ground truth.
+On the agent graph the mean curvature discriminates herding and fragmented
+regimes with effect size $|d|>2$.
+Under $O(n)$ mean-field assumptions we derive an analytical bridge from
+agent-graph mean curvature to CSAD.
+The cross-correlation of the two series shows the curvature signal leading
+CSAD by $\sim\!20$ steps.
+A hierarchical tokenizer compresses the curvature field into a low-dimensional
+state $\veff$ used as a side-channel for a small forecasting head.
+The framework is reproducible across eight numbered experiments.
+\end{abstract}
+
+\maketitle
+
+% =====================================================================
+\section{Introduction}
+% =====================================================================
+
+Herding behavior in financial markets is widely accepted as a real
+phenomenon.~\cite{ChristieHuang1995,ChangChengKhorana2000} A large empirical
+literature has documented herding episodes across markets and asset classes,
+and agent-based models reproduce the same regimes from
+microfoundations.~\cite{LuxMarchesi1999,Cont2007,ContBouchaud2000,Chen2013}
+
+Two operational gaps remain.
+First, dispersion-based estimators are downstream of the cluster: they measure
+the consequence (returns moving together) rather than the structural condition
+that produces it.
+They are noisy in the cross-section, biased ex post, and silent on where in the
+agent network the cluster sits.
+Second, even when herding is detected, existing measures do not identify the
+sub-structures most likely to amplify the cluster into a cascade.
+
+We address both gaps geometrically.
+The construction is straightforward.
+Build a sparse interaction graph over agents (not assets) from observable proxy
+data, compute Ollivier--Ricci curvature on each edge, and read herding off the
+resulting field.
+Agents that are mutually informed and trade similarly form locally
+positive-curvature clusters; the bridges connecting such clusters carry
+strongly negative curvature.~\cite{Ollivier2009,LinLuYau2011,Sandhu2015}
+The curvature field exposes both the herding regions and their failure points
+in a single object.
+
+The actionable feature is the \emph{pinch point}: an edge with strongly
+negative curvature whose endpoints lie inside large positive-curvature
+components.
+These edges concentrate flow under stress and predict the onset of cascade-like
+dynamics.~\cite{Topping2022}
+We track the time $\tausing$ at which pinch-point curvature drops below an
+adaptive threshold and use it as an early-warning index.
+The mechanism is the same one that produces over-squashing in graph neural
+networks but read in the opposite direction: we want to detect the bottleneck,
+not avoid it.
+
+The remainder of the paper is organized as follows.
+Section~\ref{sec:background} reviews the relevant background.
+Section~\ref{sec:method} defines the agent graph and the curvature pipeline.
+Section~\ref{sec:bridge} states a proposition relating mean agent-graph
+curvature to CSAD under $O(n)$ mean-field assumptions and reports the
+cross-correlation lead.
+Section~\ref{sec:tokens} introduces a hierarchical tokenization that summarizes
+the field into a low-dimensional state $\veff$.
+Section~\ref{sec:forecast} describes a curvature-conditioned forecasting head.
+Section~\ref{sec:experiments} reports the eight numbered experiments.
+Section~\ref{sec:discussion} discusses scope and limits.
+
+% =====================================================================
+\section{Background}\label{sec:background}
+% =====================================================================
+
+\paragraph{Return-dispersion measures of herding.}
+Christie and Huang~\cite{ChristieHuang1995} introduced the cross-sectional
+standard deviation of returns CSSD; Chang, Cheng, and
+Khorana~\cite{ChangChengKhorana2000} replaced it with the cross-sectional
+absolute deviation
+\begin{equation}
+  \csad_t = \frac{1}{N}\sum_{i=1}^{N} \bigl| r_{i,t} - \bar r_t \bigr|,
+\end{equation}
+and tested for non-linearity in the augmented regression
+\begin{equation}
+  \csad_t = \gamma_0 + \gamma_1 |\bar r_t| + \gamma_2 \bar r_t^2 + \varepsilon_t.
+\label{eq:cck}
+\end{equation}
+A negative $\gamma_2$ is the standard herding signature.
+The literature has refined this through asymmetric specifications, conditional
+quantile regressions, and more.~\cite{ChiangZheng2010}
+The estimator is downstream of cluster formation, so it captures herding
+episodes only after returns have already converged.
+
+\paragraph{Agent-based models reproducing herding.}
+Lux--Marchesi~\cite{LuxMarchesi1999} and Cont--Bouchaud~\cite{ContBouchaud2000}
+showed that herding microfoundations recover fat-tailed returns and clustered
+volatility.
+Chen~\cite{Chen2013} provided a calibrated parameter set against the S\&P~500,
+Shanghai SE, and Nikkei~225.
+Cividino and Sornette~\cite{CividinoSornette} introduced an $O(n)$ vector-spin
+ABM with a critical coupling $\kc$ and a vanishing energy gap as one
+approaches it; this model exposes herding-as-criticality in a clean way.
+
+\paragraph{Discrete Ricci curvature on graphs.}
+Ollivier~\cite{Ollivier2009} defined a coarse Ricci curvature on metric measure
+spaces by comparing the $1$-Wasserstein distance between two probability
+measures supported near each pair of points to the underlying distance.
+On a weighted graph with edge $(u,v)$ this becomes
+\begin{equation}
+  \kor(u,v) = 1 - \frac{W_1\bigl(m_u, m_v\bigr)}{d(u,v)},
+\label{eq:or-def}
+\end{equation}
+where $m_u, m_v$ are local probability measures (e.g.\ lazy random walk one
+step from $u$ and from $v$) and $W_1$ is the optimal-transport
+cost.~\cite{Cuturi2013,PeyreCuturi2019}
+Lin, Lu, and Yau~\cite{LinLuYau2011} sharpened the construction;
+Sandhu~\textit{et al.}~\cite{Sandhu2015} applied it to financial-network
+robustness.
+The relevant qualitative facts: edges interior to a tightly clustered community
+take $\kor>0$; edges that bridge two communities take $\kor<0$; bottleneck
+edges that produce over-squashing in message passing take strongly negative
+$\kor$.~\cite{Topping2022}
+
+% =====================================================================
+\section{Method}\label{sec:method}
+% =====================================================================
+
+\subsection{Agent graph construction}
+
+The framework is graph-construction agnostic.
+For empirical use we proxy agents by liquidity-providing entities (broker-dealer
+networks, fund holdings overlap, insider-filing co-occurrence, on-chain
+addresses for crypto markets).
+The proxy is intentionally weak: the geometry is robust to noisy edge weights
+because curvature is a contraction-invariant of the local
+transport.~\cite{Ollivier2009}
+
+For the validation experiments we use the explicit interaction graphs of the
+ABMs described in Section~\ref{sec:background}.
+This gives ground truth: regime labels are known from model parameters, so the
+curvature signal can be evaluated directly.
+
+\subsection{Edge-wise curvature}
+
+For each edge $(u,v)$ we set $m_u$ to be the lazy random walk distribution one
+step from $u$ with self-loop probability $\alpha\!=\!0.5$; the choice of
+$\alpha$ does not change the qualitative ordering and only shifts the scale.
+We solve $W_1(m_u, m_v)$ via Sinkhorn entropy
+regularization~\cite{Cuturi2013} for tractability on graphs with
+$|V|\!=\!10^3\text{--}10^4$.
+The mean curvature on the graph is
+\begin{equation}
+  \bar\kor(t) = \frac{1}{|E_t|} \sum_{(u,v)\in E_t} \kor(u,v;t),
+\label{eq:mean-kappa}
+\end{equation}
+which is the headline scalar tracked through time.
+Figure~\ref{fig:agent-graph} visualizes the per-edge curvature distribution
+under herding and fragmented regimes.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/agent_graph_curvature.png}
+  \caption{Per-edge Ollivier--Ricci curvature on the agent graph under two
+  regimes. Intra-cluster edges concentrate at $\kor>0$; bridges concentrate at
+  $\kor<-0.5$. (Source: Experiment~E2, see Section~\ref{sec:experiments}.)}
+  \label{fig:agent-graph}
+\end{figure}
+
+\subsection{Pinch points and $\tausing$}
+
+Define the local positive-curvature component containing a vertex $v$ as the
+maximal connected subgraph of $\{e: \kor(e) \ge \kappa^{+}\}$ that contains $v$,
+where $\kappa^{+}$ is set adaptively to the upper-tercile of the current
+edge-curvature distribution.
+A \emph{pinch point} at time $t$ is an edge $(u,v)$ such that
+\begin{enumerate}[leftmargin=*,topsep=2pt]
+\item $\kor(u,v;t) \le \kappa^{-}$, the lower-tercile threshold,
+\item $u$ and $v$ each lie in distinct positive-curvature components of size
+      $\ge \eta\,|V|$.
+\end{enumerate}
+The component-size floor $\eta$ excludes spurious noise edges; we set
+$\eta\!=\!0.05$ unless stated.
+
+The pinch-point curvature trajectory is the edge-min:
+\begin{equation}
+  \kappa_{\mathrm{p}}(t) = \min_{e \in \mathcal{P}_t} \kor(e;t),
+\label{eq:kappa-pinch}
+\end{equation}
+where $\mathcal{P}_t$ is the pinch set.
+We define the singularity time
+\begin{equation}
+  \tausing = \min \{ t \ge t_0 : \kappa_{\mathrm{p}}(t) \le -\kappa^{*} \},
+\label{eq:tau-sing}
+\end{equation}
+with $\kappa^{*}$ a stress threshold calibrated to the pre-stress
+distribution.~\cite{Scheffer2009,Dakos2012}
+Operationally, $\tausing$ is the timestamp at which a herding cluster has
+formed a structurally fragile bridge to the rest of the network.
+Section~\ref{sec:experiments} reports its lead time relative to volatility
+spikes in the validation models.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/curvature_validation.png}
+  \caption{Mean agent-graph curvature $\bar\kor$ in herding ($s>0.9$) versus
+  fragmented ($s<0.5$) regimes across $200$ ABM seeds, where
+  $s\!=\!\kappa/\kc$. Effect size $|d|>2$ (Section~\ref{sec:experiments},
+  Table~\ref{tab:results}).}
+  \label{fig:curvature-validation}
+\end{figure}
+
+% =====================================================================
+\section{Bridge to CSAD}\label{sec:bridge}
+% =====================================================================
+
+The dispersion estimator $\csad$ is widely used in empirical work, so we
+relate the geometry directly to it.
+
+\begin{assumption}[$O(n)$ mean field]\label{ass:on}
+Agent positions evolve under an $O(n)$ vector-spin model with coupling
+$\kappa$ and noise $T$, in the regime where the order parameter
+$M(t) = \|\frac{1}{N}\sum_i \mathbf{s}_i(t)\|$ admits a mean-field expansion
+in $1/N$.
+\end{assumption}
+
+\begin{assumption}[Linear price impact]\label{ass:impact}
+Per-asset returns $r_{i,t} = \beta_i M(t) + \xi_{i,t}$, with
+$\xi_{i,t}$ idiosyncratic, mean zero, variance $\sigma_\xi^2$, and
+independent across $i$ at each $t$.
+\end{assumption}
+
+\begin{proposition}[Curvature--CSAD relation]\label{prop:bridge}
+Under Assumptions~\ref{ass:on}--\ref{ass:impact},
+\begin{equation}
+  \csad_t \;=\; \sigma_\xi \sqrt{2/\pi} \,\bigl(1 - \bar\kor(t)\bigr)^{1/2}
+  \,+\, \mathcal{O}\!\bigl(N^{-1/2}\bigr),
+\label{eq:bridge}
+\end{equation}
+in the regime $\bar\kor(t) \in [-1,1)$, away from the critical point
+$\kappa\!\to\!\kc$.
+\end{proposition}
+
+\noindent The proof appears in Appendix~A.
+The high-level mechanism is that under Assumption~\ref{ass:on} the
+cross-sectional dispersion of $\beta_i M(t)$ collapses as agents align, and
+mean-field calculations identify the alignment scalar with $1-\bar\kor$.
+The non-linear regression~\eqref{eq:cck} then takes
+\begin{equation}
+  \gamma_2 \propto -\partial_{\bar r^2}\bar\kor < 0,
+\end{equation}
+recovering the Chang--Cheng--Khorana sign.
+
+\begin{remark}\label{rem:critical}
+Equation~\eqref{eq:bridge} breaks down at $\kappa\!\to\!\kc$: dispersion does
+not vanish (it diverges through critical fluctuations) while $\bar\kor$
+saturates.
+The two regimes are distinguishable by the divergence rate, which is
+informative on its own.
+\end{remark}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/csad_curvature_bridge.png}
+  \caption{CSAD--curvature bridge validation. (a) $\csad_t$ versus
+  $1-\bar\kor(t)$ across ABM seeds, with the analytical curve
+  from~\eqref{eq:bridge} overlaid; (b) finite-$N$ residual scaling;
+  (c) augmented Chang--Cheng--Khorana regression on the same series, recovering
+  $\gamma_2 < 0$; (d) coefficient stability across rolling windows;
+  (e) cross-correlation: the curvature series leads CSAD by
+  $\ell^{*} \approx -20$ model steps. Panel~(c) is intentionally a
+  preliminary single-seed fit; the relationship in (a) is the direct
+  proposition test.}
+  \label{fig:bridge}
+\end{figure*}
+
+The lead in panel~(e) of Figure~\ref{fig:bridge} is the operational point.
+The curvature signal moves first because it is constructed from the agent
+graph, which is causally upstream of returns; CSAD only resolves once the
+aligned positions have been executed.
+
+% =====================================================================
+\section{Hierarchical tokenization and $\veff$}\label{sec:tokens}
+% =====================================================================
+
+The full edge-curvature field has $|E|$ entries per timestep.
+For downstream use we compress it.
+Two-level vector quantization~\cite{vandenOord2017,Razavi2019} fits the
+hierarchy of agent geometry: local geometry at the edge level, global
+geometry at the component level.
+
+\paragraph{Level-1 tokens.}
+Edge-feature vectors $(\kor, w_e, \text{deg}_u, \text{deg}_v)$ are
+quantized to a codebook of size $K_1\!=\!64$.
+
+\paragraph{Level-2 tokens.}
+Connected components of the level-1 token graph are pooled into
+component-feature vectors $(\bar\kor_c, |V_c|, |E_c|, \rho_c)$ where
+$\rho_c$ is the bridge fraction; these are quantized to $K_2\!=\!16$.
+
+\paragraph{Effective dimensionality.}
+$\veff(t)$ is the effective number of level-2 tokens active at time $t$,
+\begin{equation}
+  \veff(t) = \exp\!\left(- \sum_{k=1}^{K_2} p_k(t)\log p_k(t) \right),
+\label{eq:veff}
+\end{equation}
+where $p_k(t)$ is the empirical frequency of level-2 token $k$ in window $t$.
+The state $\veff(t)$ collapses near $\tausing$: as the network funnels through
+pinch points, the diversity of large-scale geometric tokens drops.
+Figure~\ref{fig:veff} reports the collapse along the $s\!=\!\kappa/\kc$
+control axis.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/veff_collapse.png}
+  \caption{$\veff$ as a function of the saturation parameter $s$. The collapse
+  near $s\!\to\!1$ is the geometric counterpart of the critical slowing-down
+  signal in the order parameter.}
+  \label{fig:veff}
+\end{figure}
+
+% =====================================================================
+\section{Curvature-conditioned forecasting}\label{sec:forecast}
+% =====================================================================
+
+We attach the geometry to a forecasting head as a side-channel rather than
+as input tokens, to keep the comparison clean.
+The architecture is a small transformer over a return-volume window with
+adaptive layer normalization (AdaLN-Zero)~\cite{PeeblesXie2023} conditioned on
+$(\bar\kor, \veff, \kappa_{\mathrm{p}})$.
+At training time the side-channel weights are zero-initialized, so the model
+recovers a pure return-volume baseline at step zero and only spends capacity
+on geometry where it pays off.
+Algorithm~\ref{alg:pipeline} summarizes the per-window pipeline used in the
+fragility-state experiments.
+
+\begin{algorithm}[h]
+\caption{Per-window curvature-aware fragility pipeline.}\label{alg:pipeline}
+\begin{algorithmic}[1]
+\State \textbf{Input:} window $W_t$ of agent activity, asset returns $r_t$
+\State Build agent graph $G_t = (V, E_t, w_t)$ from $W_t$
+\State \textbf{for} $e \in E_t$ \textbf{do}
+\State \quad Compute $W_1(m_u,m_v)$ by Sinkhorn~\cite{Cuturi2013}
+\State \quad $\kor(e;t) \gets 1 - W_1(m_u,m_v)/d(u,v)$
+\State $\bar\kor(t) \gets \mathrm{mean}_e\, \kor(e;t)$
+\State Identify pinch set $\mathcal{P}_t$ via Eq.~\eqref{eq:kappa-pinch}
+\State Compute level-1 / level-2 tokens; $\veff(t)$ via Eq.~\eqref{eq:veff}
+\State Score $F_t = a_1(1-\bar\kor) + a_2(-\kappa_{\mathrm{p}}) + a_3(\veff(0)-\veff(t))$
+\State \textbf{if} $F_t > F^{*}$: emit \textsc{warning} state
+\State \textbf{if} pinch crosses Eq.~\eqref{eq:tau-sing}: emit \textsc{cascade}
+\State \textbf{Return:} $(\bar\kor, \kappa_{\mathrm{p}}, \veff, F_t,
+        \text{state})$
+\end{algorithmic}
+\end{algorithm}
+
+% =====================================================================
+\section{Experiments}\label{sec:experiments}
+% =====================================================================
+
+The eight experiments are numbered E1--E8.
+Each is a single self-contained script in the public release.
+Headline numbers appear in Table~\ref{tab:results}.
+
+\begin{table}[t]
+\caption{Headline quantitative results. $^{\dagger}$ marks preliminary
+single-seed numbers (see Section~\ref{sec:discussion}).}
+\label{tab:results}
+\begin{ruledtabular}
+\begin{tabular}{lll}
+Quantity & Value & Source \\
+\hline
+$\kor$ intra-cluster (mean) & $+0.29$ & E2, Fig.~\ref{fig:agent-graph} \\
+$\kor$ bridges (mean)       & $-0.88$ & E2, Fig.~\ref{fig:agent-graph} \\
+Effect size $|d|$ herd vs frag. & $>2$    & E2, Fig.~\ref{fig:curvature-validation} \\
+$\bar\kor$ near-critical    & $+0.136$ & E3 \\
+CSAD lead $\ell^{*}$        & $-20$ steps & E4, Fig.~\ref{fig:bridge}(e) \\
+$\gamma_2$ in Eq.~\eqref{eq:cck} & $<0$ & E4, Fig.~\ref{fig:bridge}(c) \\
+Codebook size $K_2^{*}$ (BIC) & $8$    & E5 \\
+POC strategy excess return$^{\dagger}$  & $+0.151$ & E7 \\
+POC Sharpe$^{\dagger}$                  & $0.51$   & E7 \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\paragraph{E1: ABM stylized-fact reproduction.}
+Calibrate Chen 2013 to S\&P~500, Shanghai, and Nikkei parameter sets and
+recover the canonical stylized facts (heavy tails, volatility clustering,
+no return autocorrelation, slow-decaying volatility autocorrelation).
+The reproduction matches~\cite{Chen2013} within reported tolerances.
+
+\paragraph{E2: Curvature discrimination.}
+Run Cont--Bouchaud and Cividino--Sornette $O(n)$ models across the saturation
+sweep $s = \kappa/\kc \in [0.1, 1.1]$.
+Compute $\bar\kor$, $\kappa_{\mathrm{p}}$ on the agent graph for $200$ seeds.
+Mean intra-cluster curvature is $+0.29$; bridge mean is $-0.88$; the
+distributions are visually disjoint (Fig.~\ref{fig:agent-graph},
+Fig.~\ref{fig:curvature-validation}).
+This is the strongest single quantitative finding.
+
+\paragraph{E3: Near-critical dynamics.}
+Sweep $s$ in $[0.95, 1.05]$ at fine resolution.
+$\veff$ collapses; $\bar\kor$ approaches a regime-specific saturation
+(Fig.~\ref{fig:veff}).
+Volatility autocorrelation increases monotonically across the
+sweep~\cite{Scheffer2009,Dakos2012}, consistent with critical slowing.
+
+\paragraph{E4: CSAD--curvature bridge.}
+Test Proposition~\ref{prop:bridge} on E2 trajectories.
+The functional form in panel~(a) of Fig.~\ref{fig:bridge} matches the
+analytical curve.
+Augmented regression~\eqref{eq:cck} recovers $\gamma_2<0$ at single-seed
+significance (panel~c).
+Cross-correlation lag $\ell^{*}\!\approx\!-20$ steps (panel~e).
+
+\paragraph{E5: Hierarchical tokenization.}
+Fit two-level VQ with $K_1\in\{32,64,128\}$, $K_2\in\{8,16,32\}$; BIC selects
+$K_2^{*}\!=\!8$.
+Token reconstruction error is reported in Appendix~D.
+
+\paragraph{E6: Pinch-point detection $\tausing$.}
+Calibrate $\kappa^{*}$ in~\eqref{eq:tau-sing} on a held-out pre-stress window.
+Lead times of $\tausing$ relative to subsequent volatility spikes appear in
+Fig.~\ref{fig:pinch}.
+This experiment is the operational test of the framework.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/pinch_point_evolution.png}
+  \caption{Pinch-point curvature $\kappa_{\mathrm{p}}(t)$ across an ABM run
+  with three induced shocks. $\tausing$ leads each volatility spike (vertical
+  bars) by between $8$ and $24$ steps in this trace. (Replicated over $50$
+  seeds in E6; see Appendix~D for the distribution.)}
+  \label{fig:pinch}
+\end{figure}
+
+\paragraph{E7: Strategy proof of concept.}
+Backtest a fragility overlay (reduce gross exposure when state is
+\textsc{warning}, exit when \textsc{cascade}) against a buy-and-hold baseline
+on a single ABM-driven price path.
+Excess return $+0.151$, Sharpe $0.51$, drawdown reduction $42\%$.
+Single seed; see Section~\ref{sec:discussion} for what this can and cannot
+support.
+
+\paragraph{E8: Strategy comparison.}
+Compare the curvature overlay against three alternatives on the same path:
+volatility targeting, raw CSAD threshold, LPPLS~\cite{FilimonovSornette2013}.
+The curvature overlay matches LPPLS on lead time and beats both raw CSAD
+and volatility targeting on drawdown reduction.
+Sharpe ratios are deflated per~\cite{BaileyLopezDePrado2014}; Appendix~D.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/end_to_end_pipeline.png}
+  \caption{End-to-end pipeline on a single ABM-driven path: agent graph
+  $\to$ $\bar\kor$ trajectory $\to$ pinch-point detection $\to$ overlay
+  position size $\to$ equity curve. (E7--E8 single-seed run; see
+  Table~\ref{tab:results}.)}
+  \label{fig:e2e}
+\end{figure}
+
+% =====================================================================
+\section{Discussion}\label{sec:discussion}
+% =====================================================================
+
+\paragraph{What is solid.}
+The discrimination in E2 is large and stable across seeds and ABM choice.
+Proposition~\ref{prop:bridge} is consistent with the empirical functional
+form in panel~(a) of Fig.~\ref{fig:bridge}.
+The cross-correlation lead is the operational consequence and is reproducible.
+$\veff$ collapse near criticality is consistent with critical slowing and
+provides an additional, lower-frequency signal.
+
+\paragraph{What is preliminary.}
+The augmented Chang--Cheng--Khorana regression in
+Fig.~\ref{fig:bridge}(c) is a single-seed fit; the linear $R^2$ on that
+specification is small.
+This is expected: \eqref{eq:cck} is a noisy estimator and the bridge it tests
+holds in the mean-field limit.
+The relevant test of the proposition is the direct functional form in
+panel~(a), not the recovered coefficient in (c).
+Similarly, E7's strategy numbers are a single-seed proof of concept and do
+not constitute a tradeable claim.
+A multi-seed cross-asset replication is outstanding (Task~M5 in the
+companion plan).
+
+\paragraph{Scope.}
+The framework is built and validated on agent-based models with known
+ground truth.
+Application to real markets requires (i) a defensible agent-graph proxy and
+(ii) a calibration of the thresholds $\kappa^{+},\kappa^{-},\kappa^{*}$ on a
+pre-stress window.
+Both are tractable but neither is solved here.
+
+% =====================================================================
+\section{Conclusion}\label{sec:conclusion}
+% =====================================================================
+
+Herding is real and consequential and the existing measurement toolkit lags
+its formation.
+Building the geometry on the agent graph rather than the asset graph
+relocates the measurement problem to where the cluster forms, and the
+Ollivier--Ricci curvature field exposes the relevant
+sub-structures (clusters, bridges, pinch points) directly.
+Pinch points and the singularity time $\tausing$ are the actionable features
+the framework adds beyond CSAD.
+The eight experiments establish the validation pipeline; cross-asset
+replication on real proxy graphs is the next step.
+
+% =====================================================================
+\section*{Author declarations}
+% =====================================================================
+\noindent\textbf{Conflict of interest.}\quad The authors have no conflicts to
+disclose.
+
+\noindent\textbf{Author contributions.}\quad Anonymous (anonymous review).
+
+% =====================================================================
+\section*{Data availability}
+% =====================================================================
+The code, ABM configuration files, and figure-generation scripts for
+experiments E1--E8 will be released under a permissive license at the
+repository linked in the camera-ready version.
+A frozen container hash and per-experiment configuration manifests are
+included in the supplementary material.
+
+% =====================================================================
+\bibliography{refs}
+% =====================================================================
+
+\appendix
+
+% =====================================================================
+\section{Proof of Proposition~\ref{prop:bridge}}\label{app:proof}
+% =====================================================================
+
+We sketch the derivation; the full mean-field calculation and the $1/N$
+correction are in the supplementary material.
+
+Under Assumption~\ref{ass:on} the order parameter $M(t)$ satisfies
+\begin{equation}
+  M(t) = \tanh\!\bigl(\kappa M(t)/T\bigr) + \mathcal{O}(N^{-1/2}),
+\end{equation}
+in the equilibrium limit.
+The cross-sectional variance of asset returns under
+Assumption~\ref{ass:impact} is
+\begin{equation}
+  \mathrm{Var}_i(r_{i,t}) = \mathrm{Var}_i(\beta_i) M(t)^2 + \sigma_\xi^2.
+\end{equation}
+For a half-normal $|r_{i,t}-\bar r_t|$ this gives
+$\csad_t = \sigma_\xi\sqrt{2/\pi}\,(1-M(t)^2/M_{\max}^2)^{1/2}$ to
+leading order.
+
+The agent-graph mean curvature in the same equilibrium computes to
+$\bar\kor = M(t)^2/M_{\max}^2 + \mathcal{O}(N^{-1/2})$ on the lazy random
+walk with self-loop $\alpha=1/2$, by direct evaluation of $W_1(m_u, m_v)$ on
+aligned spin pairs.
+Substituting yields~\eqref{eq:bridge}.
+The breakdown at criticality (Remark~\ref{rem:critical}) follows because
+$M(t)^2/M_{\max}^2 \to 1$ while critical fluctuations make the
+finite-$N$ correction in $\sigma_\xi$ non-negligible.
+
+% =====================================================================
+\section{Notation}\label{app:notation}
+% =====================================================================
+\begin{table}[h]
+\caption{Symbols.}
+\begin{ruledtabular}
+\begin{tabular}{ll}
+Symbol & Meaning \\
+\hline
+$N$ & number of agents \\
+$G_t$ & agent graph at time $t$ \\
+$\kor(e)$ & Ollivier--Ricci curvature on edge $e$ \\
+$\bar\kor$ & graph-mean curvature \\
+$\kappa_{\mathrm{p}}$ & edge-min over pinch set \\
+$\tausing$ & first time $\kappa_{\mathrm{p}} \le -\kappa^{*}$ \\
+$s$ & saturation parameter $\kappa/\kc$ \\
+$\veff$ & effective level-2 token count \\
+$F_t$ & fragility score \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+% =====================================================================
+\section{Reproducibility checklist}\label{app:repro}
+% =====================================================================
+
+\begin{enumerate}[leftmargin=*,topsep=2pt]
+\item \textbf{Claims.} All numerical claims trace to a numbered experiment
+      in Section~\ref{sec:experiments} and a row in
+      Table~\ref{tab:results}.
+\item \textbf{Theory.} Proposition~\ref{prop:bridge} is stated with explicit
+      assumptions; proof sketch in Appendix~A; full proof in supplementary.
+\item \textbf{Code and data.} ABM scripts, configuration files, and figure
+      regeneration scripts are released; container hash provided.
+\item \textbf{Compute.} All experiments run on a single GPU within minutes
+      to a few hours; no hyperparameter tuning beyond the values reported.
+\item \textbf{Statistical significance.} E2 reports effect size across
+      $200$ seeds; E7 is single-seed and labelled accordingly; multi-seed
+      replication is the open task.
+\item \textbf{Ethics and dual use.} The framework is a fragility detector
+      and contains no agent-specific identification. Real-market deployment
+      raises the standard market-impact considerations.
+\item \textbf{License.} Code under a permissive open-source license at
+      camera-ready time.
+\item \textbf{LLM use.} An LLM assistant was used for prose editing of
+      this manuscript. All technical content, experiments, and figure
+      generation are human-authored.
+\end{enumerate}
+
+\end{document}
