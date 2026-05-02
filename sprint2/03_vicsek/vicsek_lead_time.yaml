@@ -1,0 +1,74 @@
+# =============================================================================
+# Vicsek out-of-domain lead-time experiment
+# Sprint 2 Priority C / paper §4.4 / app:vicsek.
+#
+# Probe: same agent-graph Ricci pipeline applied to Vicsek flocking.
+# Decision target: AUROC excludes random (CI > 0.5), degradation < 50%
+# relative to ABM headline AUROC of 0.91.
+# =============================================================================
+
+experiment_id: vicsek_lead_time_v35
+output_dir: MAGeomHerd/results/sprint_2/v35_vicsek
+
+# -----------------------------------------------------------------------------
+# Vicsek substrate parameters
+# -----------------------------------------------------------------------------
+params:
+  N: 1000               # masterplan §24: N=1000
+  L: 32.0               # density ρ ≈ 1
+  v0: 0.5
+  r: 1.0
+  T: 1500
+  # Agent-graph construction:
+  window: 100
+  knn_k: 10
+  n_bins: 8             # heading discretization (rotational invariance preserved)
+  # Ground-truth event:
+  polarization_threshold: 0.5
+  skip_initial: 50
+  baseline_window: 100
+  # Vicsek phase-transition midpoint at ρ=1 (Grégoire & Chaté 2004)
+  eta_critical: 1.6
+
+# -----------------------------------------------------------------------------
+# Sweep grid
+# -----------------------------------------------------------------------------
+sweep:
+  eta_values:
+    - 0.5     # deeply ordered
+    - 1.0     # ordered
+    - 1.6     # critical
+    - 2.0     # disordered
+    - 2.5     # deeply disordered
+  n_seeds_per_eta: 20
+
+snap_every: 50
+
+# -----------------------------------------------------------------------------
+# Diagnostics — only κ̄_OR and τ_sing make sense on Vicsek (no price stream)
+# -----------------------------------------------------------------------------
+diagnostics:
+  geomherd_kappa_bar:
+    k_sigma: 2.0
+  geomherd_tau_sing:
+    k_sigma: 3.5
+
+# -----------------------------------------------------------------------------
+# Reporting + gate
+# -----------------------------------------------------------------------------
+report:
+  bootstrap:
+    n_boot: 5000
+    cluster_by: seed
+    ci: 0.95
+  abm_headline_auroc: 0.91
+  abm_headline_auroc_ci: [0.88, 0.94]
+
+gate:
+  metric: auroc
+  ci_must_exclude: 0.5      # better-than-random
+  max_degradation: 0.50     # < 50% degradation relative to ABM headline
+
+parallel:
+  n_workers: 8
+  chunk_by: seed

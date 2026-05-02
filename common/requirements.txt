@@ -1,0 +1,20 @@
+# MAGeomHerd / common — pinned dependencies for Paper 1 critical path.
+#
+# CPU-only by design. PyTorch and POT are optional (PyTorch only for the
+# VQ-VAE training path; POT for an alternative Sinkhorn implementation).
+# Without them, common.* still imports and runs everything in numpy.
+#
+# Tested on Python 3.10–3.12.
+
+numpy>=1.24,<3.0
+scipy>=1.10,<2.0
+networkx>=3.0,<4.0
+matplotlib>=3.7,<4.0
+
+# Used by D1 LaTeX-table generation and tests
+pytest>=7.0,<9.0
+
+# OPTIONAL — not required for the headline numbers
+# torch>=2.0,<3.0          # only for tokenizer/hierarchical_vq.TorchVectorQuantizer
+# pot>=0.9                  # alternative Sinkhorn (we ship a numpy version)
+# tqdm>=4.64                # progress bars in D5 long runs

@@ -1,0 +1,25 @@
+% neurips_2026.sty — local stub for compile-testing in this bundle.
+% In Overleaf, replace this file with the official NeurIPS 2026 style.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{neurips_2026}[2026/05/02 v0.1 NeurIPS 2026 stub]
+
+\DeclareOption{final}{}
+\DeclareOption{preprint}{}
+\DeclareOption{nonatbib}{}
+\ProcessOptions\relax
+
+\RequirePackage[round]{natbib}
+\RequirePackage{geometry}
+\geometry{letterpaper, top=1in, bottom=1in, left=1.25in, right=1.25in}
+
+\renewcommand{\maketitle}{%
+  \begin{center}%
+    {\Large\bfseries \@title \par}%
+    \vskip 1em%
+    \@author%
+  \end{center}%
+  \vskip 1em%
+}
+
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}

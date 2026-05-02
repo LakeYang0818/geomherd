@@ -1,0 +1,31 @@
+# archive/configs/D5_tausign_ews.yaml  (legacy D5 runner; superseded by Sprint pipelines)
+#
+# τ_sing first-passage early-warning experiment.
+# Headline of Paper 1.
+
+defaults:
+  - base
+  - abm_cividino
+
+experiment:
+  name: D5_tausign_ews
+  out_dir: archive/results/D_series_legacy/D5
+  n_seeds: 30          # paper target: 50+
+
+abm:
+  T: 1500
+  N_noise: 150
+
+protocol:
+  baseline_T: 300       # pre-stress window (in simulator steps)
+  snap_every: 10        # ORC snapshot stride
+  s_baseline: 0.6
+  s_post_stress: 1.3    # linear ramp end
+  event_k_sigma: 3.0    # |R_m| > k·σ_baseline → event
+
+evaluation:
+  horizons: [4, 8, 12, 16, 20, 24]   # snapshot steps
+  baselines:
+    - rolling_variance
+    - ar1
+    - csad

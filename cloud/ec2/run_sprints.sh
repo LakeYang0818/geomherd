@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# run_sprints.sh — runs on the EC2 box inside the 'sprints' tmux session.
+#
+#   1. starts a background results-sync loop (results → S3 every N seconds)
+#   2. starts a background log-sync loop (this script's stdout → S3 every 60 s)
+#   3. runs sprint2/run_sprint2_all.sh
+#   4. on success, runs sprint4/run_sprint4_all.sh (unless RUN_SPRINT_4=0)
+#   5. final S3 sync
+#   6. writes DONE.json or ERROR.json sentinel
+#   7. waits POST_RUN_GRACE seconds, then `sudo shutdown -h now`
+
+set -uo pipefail
+# Note: we deliberately don't `set -e` at the top — we want to continue past
+# a sprint failure, write ERROR.json, and still run the post-run grace + shutdown.
+
+REPO_DIR="/home/ec2-user/geomherd"
+LOG_FILE="/home/ec2-user/run_sprints.log"
+S3_LOG="s3://$S3_BUCKET/logs/run_sprints.log"
+RESULTS_DIR="$REPO_DIR/MAGeomHerd/results"
+
+cd "$REPO_DIR"
+
+# ── helpers ────────────────────────────────────────────────────────────────
+ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
+write_status() {
+  # write_status <stage> [<extra-json>]
+  local stage="$1"
+  local extra="${2:-}"
+  local body
+  body="{\"stage\":\"$stage\",\"heartbeat_utc\":\"$(ts)\",\"instance_id\":\"$(curl -s http://169.254.169.254/latest/meta-data/instance-id || echo unknown)\""
+  if [[ -n "$extra" ]]; then body+=",\"extra\":$extra"; fi
+  body+="}"
+  echo "$body" | aws s3 cp - "s3://$S3_BUCKET/state/STATUS.json" --quiet 2>/dev/null || true
+}
+
+sync_results() {
+  aws s3 sync "$RESULTS_DIR/" "s3://$S3_BUCKET/results/" \
+    --exclude "*.DS_Store" --quiet 2>/dev/null || true
+}
+
+sync_log() {
+  aws s3 cp "$LOG_FILE" "$S3_LOG" --quiet 2>/dev/null || true
+}
+
+write_sentinel() {
+  # write_sentinel <DONE|ERROR> <message>
+  local kind="$1" msg="$2"
+  local body
+  body=$(cat <<EOF
+{
+  "kind": "$kind",
+  "message": "$msg",
+  "completed_utc": "$(ts)",
+  "instance_id": "$(curl -s http://169.254.169.254/latest/meta-data/instance-id || echo unknown)"
+}
+EOF
+)
+  echo "$body" | aws s3 cp - "s3://$S3_BUCKET/state/${kind}.json" --quiet 2>/dev/null || true
+}
+
+# ── kick off background sync loops ─────────────────────────────────────────
+echo "[$(ts)] run_sprints starting"
+write_status "starting"
+
+(
+  while :; do
+    sync_results
+    sync_log
+    sleep "${RESULTS_SYNC_INTERVAL:-300}"
+  done
+) &
+SYNC_PID=$!
+
+(
+  while :; do
+    sync_log
+    sleep 60
+  done
+) &
+LOG_PID=$!
+
+cleanup_bg() {
+  kill "$SYNC_PID" "$LOG_PID" 2>/dev/null || true
+}
+trap cleanup_bg EXIT
+
+# ── Sprint 2 ───────────────────────────────────────────────────────────────
+SPRINT2_START="$(ts)"
+echo "[$(ts)] === SPRINT 2 START ==="
+write_status "sprint2_running"
+
+set +e
+bash sprint2/run_sprint2_all.sh
+SPRINT2_RC=$?
+set -e
+
+echo "[$(ts)] === SPRINT 2 EXIT CODE: $SPRINT2_RC ==="
+sync_results
+sync_log
+
+if (( SPRINT2_RC != 0 )); then
+  write_status "sprint2_failed" "{\"rc\":$SPRINT2_RC}"
+  write_sentinel "ERROR" "Sprint 2 failed with exit code $SPRINT2_RC"
+  echo "[$(ts)] Sprint 2 failed; skipping Sprint 4."
+  echo "[$(ts)] Sleeping ${POST_RUN_GRACE:-1800}s before shutdown so you can SSH in."
+  sleep "${POST_RUN_GRACE:-1800}"
+  sync_log
+  sudo shutdown -h now
+  exit $SPRINT2_RC
+fi
+
+# ── Sprint 4 (optional) ────────────────────────────────────────────────────
+if [[ "${RUN_SPRINT_4:-1}" == "1" ]]; then
+  SPRINT4_START="$(ts)"
+  echo "[$(ts)] === SPRINT 4 START ==="
+  write_status "sprint4_running"
+
+  set +e
+  bash sprint4/run_sprint4_all.sh
+  SPRINT4_RC=$?
+  set -e
+
+  echo "[$(ts)] === SPRINT 4 EXIT CODE: $SPRINT4_RC ==="
+  sync_results
+  sync_log
+
+  if (( SPRINT4_RC != 0 )); then
+    write_status "sprint4_failed" "{\"rc\":$SPRINT4_RC}"
+    write_sentinel "ERROR" "Sprint 4 failed with exit code $SPRINT4_RC (Sprint 2 succeeded)"
+    echo "[$(ts)] Sprint 4 failed."
+    echo "[$(ts)] Sleeping ${POST_RUN_GRACE:-1800}s before shutdown so you can SSH in."
+    sleep "${POST_RUN_GRACE:-1800}"
+    sync_log
+    sudo shutdown -h now
+    exit $SPRINT4_RC
+  fi
+else
+  echo "[$(ts)] RUN_SPRINT_4=0 — skipping Sprint 4."
+fi
+
+# ── Success ────────────────────────────────────────────────────────────────
+echo "[$(ts)] === ALL SPRINTS COMPLETE ==="
+write_status "complete"
+sync_results
+sync_log
+write_sentinel "DONE" "All sprints complete"
+
+echo "[$(ts)] Sleeping ${POST_RUN_GRACE:-1800}s before shutdown."
+echo "[$(ts)] Pull results now from your laptop: bash cloud/laptop/5_pull_results.sh"
+sleep "${POST_RUN_GRACE:-1800}"
+
+sync_log
+echo "[$(ts)] Shutting down."
+sudo shutdown -h now

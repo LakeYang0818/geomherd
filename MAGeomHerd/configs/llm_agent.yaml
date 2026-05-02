@@ -1,0 +1,118 @@
+# =============================================================================
+# llm_agent.yaml — LLM-agent simulator configuration
+#
+# Used by:
+#   * standalone smoke / sweep runs of LLMAgentSimulator
+#   * E1_lead_time_headtohead.py when substrate llm_agent.enabled = true
+#
+# Cost-aware defaults: K=5 decision_interval + semantic cache. With these,
+# one trajectory at N=100, T=1500 costs roughly $3-5 on Bedrock Claude
+# Opus 4.6, vs. ~$300 with K=1 + no cache. Toggle to K=1 + cache disabled
+# for §F sensitivity study.
+# =============================================================================
+
+experiment_id: llm_agent_smoke
+output_dir: MAGeomHerd/results/llm_agent
+
+# -----------------------------------------------------------------------------
+# Simulator parameters — passed to LLMAgentSimulatorConfig
+# -----------------------------------------------------------------------------
+simulator:
+  N: 100
+  T: 1500
+  decision_interval: 5            # K=5 main; K=1 for §F sensitivity
+  behavioral_uniformity: 0.5
+  dominant_archetype: herder
+  population_seed: 42
+  abm_seed: 0
+
+  # Use_mock_llm: false to hit real Bedrock; true for offline development
+  use_mock_llm: false
+  log_every: 100
+
+# -----------------------------------------------------------------------------
+# Market clearing
+# -----------------------------------------------------------------------------
+market:
+  mechanism: linear_impact         # linear_impact | square_root_impact | proportional_share
+  market_depth: 10.0
+  initial_price: 100.0
+  track_positions: true
+  position_size: 1.0
+  noise_std: 0.001
+
+# -----------------------------------------------------------------------------
+# Semantic cache
+# -----------------------------------------------------------------------------
+cache:
+  enabled: true                    # toggle to false for §F sensitivity
+  trend_bins: [-0.05, -0.01, 0.01, 0.05]
+  vol_bins:   [0.005, 0.02]
+  individual_per_agent: false      # cross-agent cache sharing for cost reduction
+
+# -----------------------------------------------------------------------------
+# Bedrock LLM client
+# -----------------------------------------------------------------------------
+llm:
+  model_id: us.anthropic.claude-opus-4-6-v1
+  region_name: us-east-1
+  # Optional AWS credential profile (~/.aws/config). Omit for default chain.
+  # aws_profile: my-dev-profile
+  # Optional Bedrock Runtime VPC endpoint URL.
+  # endpoint_url: https://bedrock-runtime.us-east-1.vpce-xxxx.amazonaws.com
+  max_tokens: 256
+  temperature: 0.7
+  top_p: 0.95
+  max_retries: 5
+  initial_backoff_s: 1.0
+  max_backoff_s: 30.0
+  cache_dir: MAGeomHerd/cache/llm_responses
+  cache_enabled: true
+  cost_ledger_path: MAGeomHerd/cache/llm_cost_ledger.jsonl
+  max_workers: 8
+
+# -----------------------------------------------------------------------------
+# Sweep over behavioral_uniformity (parallel to κ/κ_c sweep on CWS)
+# -----------------------------------------------------------------------------
+sweep:
+  field: behavioral_uniformity
+  values: [0.2, 0.4, 0.5, 0.7, 0.9]
+  n_seeds_per_value: 30
+
+# -----------------------------------------------------------------------------
+# τ* annotation — combined heuristic + golden
+# -----------------------------------------------------------------------------
+tau_star:
+  heuristic:
+    window: 50
+    threshold: 0.6
+    min_persist_steps: 3
+    skip_initial: 100
+  golden_path: MAGeomHerd/golden/llm_cascades.json
+  golden_priority: true
+  flag_disagreement: true
+  disagreement_window: 10
+
+# -----------------------------------------------------------------------------
+# Quick mode override
+# -----------------------------------------------------------------------------
+quick:
+  N: 30
+  T: 200
+  decision_interval: 5
+  use_mock_llm: true               # quick runs default to mock — no AWS spend
+  n_seeds_per_value: 2
+  sweep_values: [0.2, 0.7]
+
+# -----------------------------------------------------------------------------
+# Sensitivity mode (§F, K=1, cache off — most expensive but truest signal)
+# -----------------------------------------------------------------------------
+sensitivity:
+  decision_interval: 1
+  cache_enabled: false
+  N: 50
+  T: 1000
+  n_seeds_per_value: 5
+  sweep_values: [0.2, 0.5, 0.9]
+  # Estimated cost: ~$50/trajectory × 15 = ~$750.
+  # Keep this small.
