@@ -29,8 +29,19 @@ env/
 *.swo
 .DS_Store
 
+# LLM kickstart / snapshot dumps (not build artefacts)
+code_directory_files.txt
+condensed_geomherd_code.txt
+
+# Legacy sanity output directory next to sprint code (outputs live under MAGeomHerd/results/sprint_2/…)
+sprint2/**/sanity_ctz_path_a/
+
+# One-off PDF build (fpdf2 vendor dir)
+golden/_pdfdeps/
+
 # Project artifacts
 results/
+MAGeomHerd/cache/
 data/abm_corpus.npz
 data/*.npz
 data/*.parquet
@@ -49,3 +60,6 @@ checkpoints/
 # Distribution
 *.tar.gz
 *.zip
+
+# Generated source bundle (python condense_sources.py)
+condensed_py_sh_yaml.txt

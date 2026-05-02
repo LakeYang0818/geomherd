@@ -1,0 +1,160 @@
+# =============================================================================
+# E1 — Head-to-head lead-time experiment, CTZ Path A continuous-spin edges
+# Sprint 2 Priority A.
+#
+# Difference from v34c (CWS): substrate is CTZ; agent-graph diagnostics are
+# computed via the Path A multi-asset cosine kernel (substrate='ctz') rather
+# than the binary windowed-agreement kernel.
+#
+# Sweep grid follows the masterplan §24: 80 seeds × 5 control levels.
+# Decision target: κ̄_OR fires ≥ 25% of supercritical trajectories under
+# Path A (binary saturation in v33b yielded 0/9).
+# =============================================================================
+
+experiment_id: E1_lead_time_headtohead_v35_ctz_path_a
+output_dir: MAGeomHerd/results/sprint_2/v35_ctz_path_a
+
+substrates:
+  ctz:
+    enabled: true
+    abm_module: common.abm.chen2013
+    abm_class: ChenAsymmetricABM
+    params:
+      N: 500
+      p: 0.0154
+      a: 1.0
+      DR: 3
+      M: 150
+      horizon_exponent: 1.12
+      max_group_size: 50
+      n_assets: 4
+      cross_asset_dividend_corr: 0.0
+      T: 1200
+    sweep_field: max_group_size
+    sweep_kind: max_group_size_multiplier
+
+  cws:
+    enabled: false                 # CWS is the v34c headline; not re-run here.
+
+  llm_agent:
+    enabled: false                 # Priority B.
+
+sweep:
+  values:
+    - 0.5
+    - 0.8
+    - 1.2
+    - 1.8
+    - 2.5
+  n_seeds_per_value: 80
+
+ramp:
+  baseline_T: 350
+  s_base: 0.6
+  s_post: 1.6
+  k_sigma_event: 2.5
+  event_window: 10
+
+snap_every: 50
+
+# -----------------------------------------------------------------------------
+# Diagnostics. The geomherd_kappa_bar / geomherd_tau_sing entries flag Path A
+# via the `path_a` block; the E1 driver wraps the model and substitutes the
+# Path-A trajectory at runtime (see E1_path_a_runner.py).
+# -----------------------------------------------------------------------------
+diagnostics:
+  csad_simple:
+    enabled: true
+    k_sigma: 4.0
+    warmup_steps: 200
+
+  geomherd_kappa_bar:
+    enabled: true
+    k_sigma: 2.0
+    path_a:
+      enabled: true
+      substrate: ctz
+      window: 100
+      sparsification: knn
+      knn_k: 10
+
+  geomherd_tau_sing:
+    enabled: true
+    k_sigma: 3.5
+    warmup_steps: 200
+    path_a:
+      enabled: true
+      substrate: ctz
+      window: 100
+      sparsification: knn
+      knn_k: 10
+
+  srinivasan2026:
+    enabled: true
+    corr_cfg:
+      window: 100
+      threshold: 0.15
+      weight_fn: abs
+      use_returns: true
+    k_sigma: 3.5
+
+  sandhu2016:
+    enabled: true
+    k_sigma: 1.5
+    direction: down
+    corr_cfg:
+      window: 100
+      threshold: 0.1
+      weight_fn: abs
+
+  gong2023:
+    enabled: true
+    k_sigma: 1.5
+    corr_cfg:
+      window: 100
+      threshold: 0.1
+      weight_fn: abs
+
+  tessera2026:
+    enabled: true
+    k_sigma: 1.5
+    direction: up
+    agent_graph_cfg:
+      edge_semantic: action_corr
+      edge_weight: cosine
+      window: 100
+      sparsification: knn
+      knn_k: 10
+
+  bury2021:
+    enabled: false
+  persistent_homology:
+    enabled: false
+
+report:
+  supercritical_cutoff: 1.0
+  bootstrap:
+    n_boot: 5000
+    cluster_by: seed
+    ci: 0.95
+  auroc_horizons: [4, 8, 12, 16, 20, 24]
+  rliable_iqm: true
+  paired_bootstrap_against: geomherd_kappa_bar
+  paired_bootstrap_baselines:
+    - srinivasan2026
+    - sandhu2016
+    - gong2023
+    - csad_simple
+
+gate:
+  metric: delta_agent_minus_corr
+  threshold: 5
+  ci_must_exclude: 0
+  on_fail: log_only
+  fire_rate_floor: 0.25            # ≥25% supercritical detection target
+
+parallel:
+  n_workers: 8
+  per_substrate:
+    ctz: 8
+  chunk_by: seed

@@ -1,0 +1,22 @@
+[
+  {
+    "_schema_doc": "Each entry is one hand-annotated LLM-agent trajectory. To produce a golden sample: (1) run LLMAgentSimulator with specified seeds + config, (2) inspect prices + actions + cumulative_return plots, (3) hand-pick the cascade-onset step τ* — defined as the first step at which the human annotator believes the cascade is unmistakably forming (price departing trend + |M(t)| > 0.5 + crowd sentiment shift). (4) record below. The golden_priority flag in CombinedTauStarConfig means these labels override the heuristic when keys match.",
+    "_schema_doc_2": "Match key for combined_tau_star is (population_seed, abm_seed, behavioral_uniformity), so different (pop, abm) pairs at the same uniformity level can each have their own golden sample. Recommended: 5-10 golden samples per uniformity level for stable validation."
+  },
+
+  {
+    "sample_id": "example_template_001",
+    "description": "TEMPLATE — replace with real annotation. After running LLMAgentSimulator with population_seed=42, abm_seed=0, behavioral_uniformity=0.7, this trajectory shows a herd cascade onset around step 480 (visual inspection of price + |M(t)|).",
+    "population_seed": 42,
+    "abm_seed": 0,
+    "behavioral_uniformity": 0.7,
+    "dominant_archetype": "herder",
+    "N": 100,
+    "T": 1500,
+    "decision_interval": 5,
+    "tau_star": 480,
+    "annotator": "TEMPLATE",
+    "annotation_notes": "Replace this entry. Annotation rule of thumb: τ* = first step at which (a) |M(t)| crosses 0.5 in a way that persists for the next 50 steps without dropping below 0.3, AND (b) the cumulative return from baseline begins to depart trend by more than 2σ_baseline.",
+    "confidence": "high"
+  }
+]
