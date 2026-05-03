@@ -50,8 +50,9 @@ def _install() -> None:
     def production_tau_star(
         action_history: np.ndarray,
         skip_initial: int = 100,
-        baseline_window: int = 50,
+        baseline_window: int = 200,
         k_sigma: float = 2.5,
+        order_parameter_persist_steps: int = 3,
     ) -> int:
         """Production τ* labeler for the LLM-agent substrate.
 
@@ -64,6 +65,7 @@ def _install() -> None:
             skip_initial=int(skip_initial),
             baseline_window=int(baseline_window),
             k_sigma=float(k_sigma),
+            order_parameter_persist_steps=int(order_parameter_persist_steps),
         )
         return detect_event_t(action_history, cfg)
 

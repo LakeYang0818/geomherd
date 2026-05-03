@@ -15,11 +15,11 @@ script (`fix_llm_event_detection.py`) as a single configurable interface,
 with the order-parameter k_sigma variant set as the production default.
 
 The order-parameter variant computes `M(t) := mean(sign(a_i(t)))_i` per step,
-estimates the baseline mean / std over the first `baseline_T` post-warmup
-steps, and fires at the first `t > baseline_T` at which `|M(t) - μ| > k·σ`.
-Unlike the action-majority detector, it uses the baseline σ (not a fixed
-share threshold), which automatically corrects for the LLM-population's
-distribution shift across persona mixes.
+estimates the baseline mean / std over the first `baseline_window` post-warmup
+steps, and fires when |M(t)-μ| stays above k·σ for `order_parameter_persist_steps`
+consecutive steps (not a single-step spike). Unlike the action-majority detector,
+it uses the baseline σ (not a fixed share threshold), which automatically corrects
+for the LLM-population's distribution shift across persona mixes.
 
 Drop-in for `common/abm/llm_tau_star.py`
 ----------------------------------------
@@ -28,7 +28,7 @@ Drop-in for `common/abm/llm_tau_star.py`
         EventDefinitionConfig, detect_event_t,
     )
     cfg = EventDefinitionConfig(definition="order_parameter",
-                                 baseline_T=350, k_sigma=2.5)
+                                 baseline_window=200, k_sigma=2.5)
     tau_star = detect_event_t(action_history, cfg)
 
 Or call the convenience module-level function `production_event_t(...)`
@@ -56,10 +56,10 @@ class EventDefinitionConfig:
     definition : {'order_parameter', 'cumulative_drift', 'action_majority'}
         Which detector to apply.
 
-          * 'order_parameter' (PRODUCTION DEFAULT) — fires at the first
-            t > baseline_T where |M(t) - μ_baseline| > k_sigma · σ_baseline,
-            with M(t) = mean(sign(a_i(t)))_i and (μ, σ) estimated on the
-            first `baseline_window` post-`skip_initial` steps.
+          * 'order_parameter' (PRODUCTION DEFAULT) — fires when
+            ``|M(t) - μ_baseline| > k_sigma · σ_baseline`` holds for
+            ``order_parameter_persist_steps`` consecutive steps (μ, σ from the
+            first ``baseline_window`` post-``skip_initial`` steps).
           * 'cumulative_drift' — fires on the first crossing of a k_sigma
             threshold by the running cumulative deviation of M(t) from
             its baseline mean (more sensitive to slow drifts; can fire
@@ -75,11 +75,11 @@ class EventDefinitionConfig:
 
     baseline_window : int
         Number of post-`skip_initial` steps used to estimate (μ, σ) of the
-        order parameter. Default 50 matches the masterplan §17 reconciliation.
+        order parameter. Default 200 (longer window ⇒ tighter σ estimate,
+        fewer baseline-noise false fires).
 
     k_sigma : float
-        Threshold in baseline standard deviations. Default 2.5 (matches the
-        masterplan §24 calibration for LLM-agent and CWS).
+        Threshold in baseline standard deviations. Default 2.5.
 
     majority_threshold : float
         Only used when definition == 'action_majority'. Fraction of agents
@@ -89,14 +89,21 @@ class EventDefinitionConfig:
     persist_steps : int
         Only used when definition == 'action_majority'. Required consecutive
         run length above `majority_threshold`. Default 5.
+
+    order_parameter_persist_steps : int
+        Only used when definition == 'order_parameter'. Require this many
+        consecutive steps with ``|M(t)-μ| > k_sigma·σ`` before firing (same
+        persist idea as action-majority). Default 3 sharply reduces single-step
+        baseline spikes vs pure threshold crossing.
     """
 
     definition: Literal["order_parameter", "cumulative_drift", "action_majority"] = "order_parameter"
     skip_initial: int = 100
-    baseline_window: int = 50
+    baseline_window: int = 200
     k_sigma: float = 2.5
     majority_threshold: float = 0.6
     persist_steps: int = 5
+    order_parameter_persist_steps: int = 3
 
 
 # =============================================================================
@@ -123,11 +130,17 @@ def _order_parameter_event(
     skip_initial: int,
     baseline_window: int,
     k_sigma: float,
+    persist_steps: int,
 ) -> int:
-    """First t > skip_initial + baseline_window where |M(t) - μ| > k_sigma · σ."""
+    """First sustained regime where |M(t)-μ| > k_sigma·σ for persist_steps steps.
+
+    Returns the first step of that run (aligned with action-majority semantics).
+    """
     T = actions.shape[0]
     M = _order_parameter_signal(actions)
-    if T <= skip_initial + baseline_window:
+    ps = max(1, int(persist_steps))
+    start_scan = skip_initial + baseline_window
+    if T <= start_scan:
         return -1
     base = M[skip_initial:skip_initial + baseline_window]
     base = base[np.isfinite(base)]
@@ -136,9 +149,14 @@ def _order_parameter_event(
     mu = float(base.mean())
     sd = float(base.std() + 1e-9)
     thr = k_sigma * sd
-    for t in range(skip_initial + baseline_window, T):
+    run = 0
+    for t in range(start_scan, T):
         if abs(M[t] - mu) > thr:
-            return int(t)
+            run += 1
+            if run >= ps:
+                return int(t - ps + 1)
+        else:
+            run = 0
     return -1
 
 
@@ -249,6 +267,7 @@ def detect_event_t(
             skip_initial=cfg.skip_initial,
             baseline_window=cfg.baseline_window,
             k_sigma=cfg.k_sigma,
+            persist_steps=cfg.order_parameter_persist_steps,
         )
     if name == "cumulative_drift":
         return _cumulative_drift_event(
@@ -298,9 +317,7 @@ def _self_test() -> None:
     )
     a[flip_t:] = coordinated
 
-    cfg_op = EventDefinitionConfig(
-        definition="order_parameter", skip_initial=100, baseline_window=50, k_sigma=2.5,
-    )
+    cfg_op = EventDefinitionConfig(definition="order_parameter")
     e_op = detect_event_t(a, cfg_op)
     print(f"   order-parameter event_t = {e_op}  (expected ~{flip_t}-{flip_t + 50})")
     assert flip_t - 50 < e_op < flip_t + 100, (

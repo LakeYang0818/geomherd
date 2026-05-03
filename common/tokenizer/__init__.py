@@ -1,9 +1,11 @@
-"""Hierarchical VQ tokenizer and effective vocabulary V_eff.
+"""Hierarchical VQ tokenizer, FSQ-backed V_eff, and forecasting-head VQ."""
 
-Two-level VQ (coarse + fine + optional action) on the curvature field.
-V_eff(t) = exp(H(p_t)) is the headline metric of Paper 1's Pillar C.
-"""
-
+from common.tokenizer.fsq import (
+    DEFAULT_LEVELS,
+    FSQ,
+    make_default_fsq,
+    v_eff_of_tokens,
+)
 from common.tokenizer.hierarchical_vq import (
     HierarchicalTokenizer,
     NumpyVectorQuantizer,
@@ -14,10 +16,14 @@ from common.tokenizer.hierarchical_vq import (
 )
 
 __all__ = [
+    "DEFAULT_LEVELS",
+    "FSQ",
     "HierarchicalTokenizer",
     "NumpyVectorQuantizer",
     "TokenizerConfig",
     "effective_vocabulary",
+    "make_default_fsq",
     "tokenize_abm_output",
+    "v_eff_of_tokens",
     "vocabulary_collapse_curve",
 ]

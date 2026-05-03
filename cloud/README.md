@@ -97,13 +97,15 @@ bash cloud/run_all.sh
 
 `cloud/ec2/run_sprints.sh` does the real work:
 1. Starts a 5-min background sync loop: `MAGeomHerd/results/` → `s3://bucket/results/`
-2. Runs `bash sprint2/run_sprint2_all.sh` (~90 min)
+2. Runs `bash sprint2/run_sprint2_all.sh` (~30–40 min with Priority A off; ~90 min if `SPRINT2_RUN_A=1`)
 3. On Sprint 2 success, runs `bash sprint4/run_sprint4_all.sh` (~3 h)
 4. Final S3 sync of results + logs
 5. Writes `DONE.json` (or `ERROR.json`) sentinel to S3
 6. `sudo shutdown -h now` (instance **stops**, EBS volume **survives** — run `6_teardown.sh` to terminate and stop paying for the volume)
 
 To skip Sprint 4 (just run Sprint 2): set `RUN_SPRINT_4=0` in `cloud/config.env` before launch.
+
+**Sprint 2 priority flags** (defaults live in `sprint2/run_sprint2_all.sh`; mirror in `cloud/config.env` for documentation): `SPRINT2_RUN_A=0` skips CTZ Path A — **default for NeurIPS revision** (see `DATA_SHEET.md` §7). Set `SPRINT2_RUN_A=1` only if you revive the CTZ harness. `SPRINT2_FAIL_FAST=0` (default) continues B→C→D→E after one priority fails; set `1` to abort on first failure.
 
 ### Debugging a running run
 

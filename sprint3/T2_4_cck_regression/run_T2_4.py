@@ -112,10 +112,16 @@ def fit_cck(returns: np.ndarray) -> Dict[str, float]:
 
 def load_cws_returns_and_events(
     closed_run_dir: Path,
+    allow_synthetic: bool = True,
 ) -> Tuple[Dict[int, np.ndarray], Optional[Dict[int, np.ndarray]], str]:
     """Load both returns and event masks per seed, with a labeled fallback."""
     seed_files = sorted(closed_run_dir.glob("seed_*/returns.npz"))
     if not seed_files:
+        if not allow_synthetic:
+            raise FileNotFoundError(
+                f"No seed_*/returns.npz under {closed_run_dir}; "
+                "refusing synthetic surrogate (pass --allow-synthetic to restore)."
+            )
         logger.warning("Closed run not found at %s; using synthetic", closed_run_dir)
         rng = np.random.default_rng(2026)
         returns = {}
@@ -172,12 +178,34 @@ def main() -> int:
         default=REPO_ROOT / "results/sprint_3/T2_4_cck_regression",
     )
     parser.add_argument("--rolling-window", type=int, default=30)
+    parser.add_argument(
+        "--no-synthetic-fallback",
+        action="store_true",
+        help="Fail if closed-run seed returns are missing (no SYNTHETIC_SURROGATE).",
+    )
+    parser.add_argument(
+        "--allow-synthetic",
+        action="store_true",
+        help="Explicit opt-in to synthetic data when returns are missing.",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
-    returns_by_seed, events_by_seed, source = load_cws_returns_and_events(args.closed_run_dir)
+    if args.allow_synthetic:
+        allow_syn = True
+    elif args.no_synthetic_fallback:
+        allow_syn = False
+    else:
+        allow_syn = True
+    try:
+        returns_by_seed, events_by_seed, source = load_cws_returns_and_events(
+            args.closed_run_dir, allow_synthetic=allow_syn
+        )
+    except FileNotFoundError as e:
+        logger.error("%s", e)
+        return 1
     logger.info("Loaded %d seeds (source=%s)", len(returns_by_seed), source)
 
     per_seed_rows = []

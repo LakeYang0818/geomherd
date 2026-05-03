@@ -1,30 +1,3 @@
-#!/usr/bin/env bash
-# run_all_sprints.sh — single command to launch every job that can start now.
-#
-# Flow:
-#   t = 0     : start Sprint 2 (5 priorities, ~90 min) and Sprint 3 (5 tasks,
-#               ~50 min) in parallel. Both get backgrounded; we keep the PIDs.
-#   t = 50min : Sprint 3 completes; reviewer-ready outputs in results/sprint_3/.
-#   t = 90min : Sprint 2 completes; aggregator E has updated data.md and
-#               main.tex with realized §4.4 numbers.
-#   t = 90min : Sprint 4 launches (S1+S2+S3 in parallel, then S4 audit).
-#   t ≈ 4.5h  : Sprint 4 finishes; camera-ready audit complete.
-#
-# All log files land in /tmp/. The PID file at /tmp/kickstart.pids lets you
-# kill the whole tree with `pkill -F /tmp/kickstart.pids` if needed.
-#
-# Honors:
-#   KICKSTART_SKIP_SPRINT2=1   don't launch Sprint 2 (it's already running)
-#   KICKSTART_SKIP_SPRINT3=1   don't launch Sprint 3
-#   KICKSTART_SKIP_SPRINT4=1   don't chain Sprint 4 (do it manually later)
-#   KICKSTART_DRY_RUN=1        print the launch plan without running
-#   KICKSTART_FOREGROUND=1     don't background — useful for debugging
-#
-# Usage (from repo root):
-#   bash run_all_sprints.sh                  # full pipeline
-#   KICKSTART_DRY_RUN=1 bash run_all_sprints.sh   # see plan only
-#   KICKSTART_SKIP_SPRINT4=1 bash run_all_sprints.sh
-
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -41,7 +14,7 @@ echo "================================================================"
 
 if [[ "${KICKSTART_DRY_RUN:-0}" == "1" ]]; then
   echo "[dry-run] would launch:"
-  [[ "${KICKSTART_SKIP_SPRINT2:-0}" != "1" ]] && echo "  - sprint2/run_sprint2_all.sh  (~90 min)"
+  [[ "${KICKSTART_SKIP_SPRINT2:-0}" != "1" ]] && echo "  - sprint2/run_sprint2_all.sh  (~30–40 min with RUN_A=0)"
   [[ "${KICKSTART_SKIP_SPRINT3:-0}" != "1" ]] && echo "  - sprint3/run_sprint3_all.sh  (~50 min)"
   [[ "${KICKSTART_SKIP_SPRINT4:-0}" != "1" ]] && echo "  - sprint4/run_sprint4_all.sh (chained, after Sprint 2)"
   exit 0
