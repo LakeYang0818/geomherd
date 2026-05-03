@@ -13,7 +13,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 
@@ -93,7 +93,11 @@ def write_per_trajectory_csv(results: List[Dict[str, Any]], out_dir: Path) -> No
         w.writerows(rows)
 
 
-def write_diagnostics_health(results: List[Dict[str, Any]], out_dir: Path) -> None:
+def write_diagnostics_health(
+    results: List[Dict[str, Any]],
+    out_dir: Path,
+    cfg: Optional[Dict[str, Any]] = None,
+) -> None:
     per_traj = [
         {
             "substrate": r["substrate"],
@@ -106,7 +110,10 @@ def write_diagnostics_health(results: List[Dict[str, Any]], out_dir: Path) -> No
         for r in results
         if r.get("ok", True)
     ]
-    h = diagnostics_health(per_traj)
+    sc: Optional[float] = None
+    if cfg is not None:
+        sc = float(cfg.get("report", {}).get("supercritical_cutoff", 1.5))
+    h = diagnostics_health(per_traj, supercrit_cutoff=sc)
     (out_dir / "diagnostics_health.json").write_text(
         json.dumps(h, indent=2, default=str))
 
@@ -243,7 +250,7 @@ def print_headline(results: List[Dict[str, Any]], cfg: Dict[str, Any]) -> None:
     sc = float(cfg.get("report", {}).get("supercritical_cutoff", 1.5))
     summary = aggregate_lead_times(per_traj, supercrit_cutoff=sc)
     delta = compute_delta(per_traj, supercrit_cutoff=sc)
-    health = diagnostics_health(per_traj)
+    health = diagnostics_health(per_traj, supercrit_cutoff=sc)
     print("\n[E1] HEADLINE (driver aggregation)")
     for sub, s in summary.items():
         print(f"   substrate={sub}")
@@ -268,3 +275,79 @@ def print_headline(results: List[Dict[str, Any]], cfg: Dict[str, Any]) -> None:
             warn = " ⚠" if h["fire_rate"] < 0.2 else ""
             print(f"     {diag:>22s}  fire={h['fire_rate']:.2f}  "
                   f"({h['n_fired']}/{h['n_total']}){warn}")
+
+
+def _default_horizon_T(cfg: Dict[str, Any]) -> int:
+    for sub in cfg.get("substrates", {}).values():
+        if isinstance(sub, dict):
+            p = sub.get("params") or {}
+            if "T" in p:
+                return int(p["T"])
+    return 1200
+
+
+def write_extended_metrics_panel(
+    results: List[Dict[str, Any]],
+    out_dir: Path,
+    cfg: Dict[str, Any],
+) -> None:
+    """Path B v3 — seven-axis panel from E1 ``diags`` (producer: DATA_SHEET §2.5)."""
+    from MAGeomHerd.extended_metrics import DetectorRecord, aggregate_extended_metrics
+
+    out_dir = Path(out_dir)
+    sc = float(cfg.get("report", {}).get("supercritical_cutoff", 1.0))
+    n_steps = _default_horizon_T(cfg)
+
+    det_names: set = set()
+    for r in results:
+        if not r.get("ok", True):
+            continue
+        for name in (r.get("diags") or {}).keys():
+            det_names.add(name)
+
+    records: list = []
+    for r in results:
+        if not r.get("ok", True):
+            continue
+        tid = f"{r['substrate']}_k{r['sweep_value']}_seed{r['seed']}"
+        is_sup = float(r.get("sweep_value", 0.0)) > sc
+        event_raw = r.get("event_t", -1)
+        try:
+            event_t = int(event_raw)
+        except (TypeError, ValueError):
+            event_t = -1
+        diags = r.get("diags") or {}
+        for det_name in sorted(det_names):
+            dval = diags.get(det_name) or {}
+            alarm_raw = dval.get("alarm_t", -1)
+            try:
+                if alarm_raw is None or (
+                    isinstance(alarm_raw, float)
+                    and not np.isfinite(alarm_raw)
+                ):
+                    ai = -1
+                else:
+                    ai = int(alarm_raw)
+            except (TypeError, ValueError):
+                ai = -1
+            fired = ai >= 0
+            if fired and event_t >= 0:
+                lead = float(event_t - ai)
+            else:
+                lead = None
+            score = float(-ai) if fired else -1e9
+            records.append(
+                DetectorRecord(
+                    trajectory_id=tid,
+                    detector_name=det_name,
+                    is_supercritical=is_sup,
+                    fired=fired,
+                    score=score,
+                    lead=lead,
+                    n_steps=n_steps,
+                )
+            )
+
+    panel = aggregate_extended_metrics(records, steps_per_day=200)
+    (out_dir / "extended_metrics_panel.json").write_text(
+        json.dumps(panel, indent=2, default=str))

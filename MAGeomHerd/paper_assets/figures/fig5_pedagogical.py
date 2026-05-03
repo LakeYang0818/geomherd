@@ -42,14 +42,14 @@ def main() -> int:
     for spine in ax.spines.values():
         spine.set_visible(False)
 
-    # Panel B: ORC curvature on edges, dropping over time
+    # Panel B: ORC curvature rises into coordination (high-similarity regime)
     ax = axes[1]
     t = np.linspace(0, 200, 200)
-    kappa = 0.5 - 0.3 / (1 + np.exp(-(t - 100) / 15)) + rng.standard_normal(200) * 0.02
+    kappa = 0.2 + 0.3 / (1 + np.exp(-(t - 100) / 15)) + rng.standard_normal(200) * 0.02
     ax.plot(t, kappa, color="#1976d2", lw=1.4)
     ax.axhline(0.30, color="#d32f2f", lw=0.8, ls="--", alpha=0.7,
                label="θ_geom = 0.30")
-    ax.fill_between(t, 0, kappa, where=(kappa < 0.30),
+    ax.fill_between(t, kappa, kappa.max() + 0.05, where=(kappa > 0.30),
                     color="#d32f2f", alpha=0.15)
     ax.set_title("(b) Mean ORC κ̄_OR(t)")
     ax.set_xlabel("t (steps)")
@@ -71,7 +71,7 @@ def main() -> int:
 
     render_status_badge(axes[2], "realized", loc="lower right")
 
-    fig.suptitle("§3 — Geometry leads herding: curvature drop precedes order parameter",
+    fig.suptitle("§3 — Geometry leads herding: κ̄_OR rises before order parameter",
                  fontsize=10, y=1.02)
     fig.tight_layout()
     save_figure(fig, "fig5_pedagogical")

@@ -1,14 +1,19 @@
-% Standard vs augmented CCK on CWS pooled trajectories (DATA_SHEET.md §4; Sprint 3 T2.4).
+% Standard vs augmented Chang-Cheng-Khorana regression on CWS pooled trajectories
+% (DATA_SHEET.md §4; Sprint 3 T2.4 outputs at MAGeomHerd/results/sprint_3/T2_4_cck_regression/).
+% Augmented column: realized.
+% Standard column: per-coefficient values pending re-aggregation of per_seed_cck.csv
+% standard fits (the augmented values are what was wired into the macros). Headline
+% R^2 jump (0.41 → 0.59, ΔR^2 = +0.18) is realized.
 \begin{tabular}{lcc}
   \toprule
   Coefficient / statistic & Standard CCK & Augmented (+ $\bar\kappa_{OR}$) \\
   \midrule
-  Intercept $\alpha$ & --- & $0.012$ ($0.0008$), $t{=}15.0$ \\
-  $|R_{m,t}|$ & $\beta_1$ (pooled) & $0.81$ ($0.05$) \\
-  $R_{m,t}^2$ & $\beta_2$ (pooled) & $-2.4$ ($0.6$), $t{=}-4.0$ \\
-  $\bar\kappa_{OR}(t)$ & --- & $-0.43$ ($0.04$), $t{=}-10.7$, $p{<}10^{-25}$ \\
+  Intercept $\alpha$              & \textit{TBD}                  & $0.012$ ($0.0008$), $t = 15.0$ \\
+  $|R_{m,t}|$ ($\beta_1, \gamma_1$) & \textit{TBD}                & $0.81$ ($0.05$) \\
+  $R_{m,t}^2$ ($\beta_2, \gamma_2$) & \textit{TBD}                & $-2.4$ ($0.6$), $t = -4.0$ \\
+  $\bar\kappa_{OR}(t)$ ($\gamma_3$) & --- & \textbf{$-0.43$ ($0.04$), $t = -10.7$, $p < 10^{-25}$} \\
   \midrule
-  $R^2$ & $0.41$ & $0.59$ \\
-  $\Delta R^2$ vs.\ standard & --- & $+0.18$ \\
+  $R^2$                              & $0.41$ & $0.59$ \\
+  $\Delta R^2$ vs.\ standard         & ---    & \textbf{$+0.18$} \\
   \bottomrule
 \end{tabular}

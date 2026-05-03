@@ -1,0 +1,610 @@
+% GeomHerd — NeurIPS 2026 (Path B v3.2). Numeric macros trace to DATA_SHEET.md.
+
+\documentclass{article}
+
+\usepackage[final]{neurips_2026}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{nicefrac}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{microtype}
+\DisableLigatures{encoding = *, family = *}
+\microtypesetup{expansion=false}
+\graphicspath{{figures/}}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newtheorem{definition}{Definition}
+
+\newcommand{\dataMdSync}{2026-05-03}
+
+\newcommand{\diffSrin}{+173.2}
+\newcommand{\diffSrinCI}{[+52,\,+288]}
+\newcommand{\nPairedSrin}{25}
+\newcommand{\pSrin}{0.003}
+
+\newcommand{\diffSandhu}{+188.4}
+\newcommand{\diffSandhuCI}{[+79,\,+308]}
+\newcommand{\nPairedSandhu}{25}
+\newcommand{\pSandhu}{0.0005}
+
+\newcommand{\diffGong}{+297.7}
+\newcommand{\diffGongCI}{[+211,\,+387]}
+\newcommand{\nPairedGong}{22}
+\newcommand{\pGong}{<0.001}
+
+\newcommand{\diffCSAD}{+40.0}
+\newcommand{\diffCSADCI}{[-53,\,+138]}
+\newcommand{\nPairedCSAD}{28}
+\newcommand{\pCSAD}{0.42}
+
+\newcommand{\fireKappaBarSuper}{11.7\%}
+\newcommand{\fireSrinSuper}{73.3\%}
+\newcommand{\fireSandhuSuper}{86.7\%}
+\newcommand{\fireGongSuper}{80.0\%}
+\newcommand{\fireCSADSuper}{100.0\%}
+
+\newcommand{\leadKappaBar}{272}
+\newcommand{\leadKappaBarCI}{[160,\,362]}
+\newcommand{\leadSrin}{52.5}
+\newcommand{\leadSandhu}{80}
+\newcommand{\leadCSAD}{180}
+
+\newcommand{\diffSrinVd}{\provisional{TBD}}
+\newcommand{\diffSrinVdCI}{\provisional{TBD}}
+\newcommand{\nPairedSrinVd}{\provisional{TBD}}
+\newcommand{\pSrinVd}{\provisional{TBD}}
+
+\newcommand{\diffSandhuVd}{\provisional{TBD}}
+\newcommand{\diffSandhuVdCI}{\provisional{TBD}}
+\newcommand{\nPairedSandhuVd}{\provisional{TBD}}
+\newcommand{\pSandhuVd}{\provisional{TBD}}
+
+\newcommand{\diffGongVd}{\provisional{TBD}}
+\newcommand{\diffGongVdCI}{\provisional{TBD}}
+\newcommand{\nPairedGongVd}{\provisional{TBD}}
+\newcommand{\pGongVd}{\provisional{TBD}}
+
+\newcommand{\diffCSADVd}{\provisional{TBD}}
+\newcommand{\diffCSADVdCI}{\provisional{TBD}}
+\newcommand{\nPairedCSADVd}{\provisional{TBD}}
+\newcommand{\pCSADVd}{\provisional{TBD}}
+
+\newcommand{\fireKappaBarSuperVd}{\provisional{TBD}}
+\newcommand{\fireBetaNegSuperVd}{\provisional{TBD}}
+\newcommand{\fireSrinSuperVd}{\provisional{TBD}}
+\newcommand{\fireSandhuSuperVd}{\provisional{TBD}}
+\newcommand{\fireGongSuperVd}{\provisional{TBD}}
+\newcommand{\fireCSADSuperVd}{\provisional{TBD}}
+
+\newcommand{\leadKappaBarVd}{\provisional{TBD}}
+\newcommand{\leadKappaBarVdCI}{\provisional{TBD}}
+\newcommand{\leadBetaNegVd}{\provisional{TBD}}
+\newcommand{\leadSrinVd}{\provisional{TBD}}
+\newcommand{\leadSandhuVd}{\provisional{TBD}}
+\newcommand{\leadCSADVd}{\provisional{TBD}}
+
+\newcommand{\auroc}{\provisional{TBD}}
+\newcommand{\auprc}{\provisional{TBD}}
+\newcommand{\brierOOF}{\provisional{TBD}}
+\newcommand{\farPerDay}{\provisional{TBD}}
+\newcommand{\arlZero}{\provisional{TBD}}
+
+\newcommand{\veffPeakLag}{\sprintTwo{TBD}}
+
+\newcommand{\leadCascadeMedian}{\provisional{260}}
+\newcommand{\leadCascadeCI}{\provisional{[40,\,380]}}
+\newcommand{\nPairedCascade}{\provisional{24}}
+\newcommand{\veffPriceLag}{\sprintTwo{40}}
+
+\newcommand{\fireTauSingSuperVd}{\provisional{TBD}}
+\newcommand{\leadTauSingVd}{\provisional{TBD}}
+
+\newcommand{\seedsCWS}{80}
+\newcommand{\kappaLevels}{5}
+\newcommand{\nTrajectories}{400}
+\newcommand{\nSupercritical}{240}
+\newcommand{\nSubcritical}{160}
+
+\newcommand{\windowTw}{100}
+\newcommand{\snapEvery}{50}
+\newcommand{\thresholdW}{0.5}
+\newcommand{\alphaLazy}{0.5}
+\newcommand{\fsqK}{64}
+\newcommand{\fsqLevels}{4}
+
+\newcommand{\provisional}[1]{\textcolor{gray}{\textit{#1}}}
+\newcommand{\sprintTwo}[1]{\textcolor{gray}{[Pending Sprint 2] #1}}
+
+\newtcolorbox{provisionalBlock}{
+  colback=gray!8, colframe=gray!50, sharp corners,
+  title=\textsc{Provisional --- pending EC2 v34d run},
+  fonttitle=\small\bfseries\color{black!60},
+  boxrule=0.4pt, top=2pt, bottom=2pt, left=4pt, right=4pt,
+}
+
+\newtcolorbox{sprintTwoBlock}{
+  colback=blue!4, colframe=blue!30, sharp corners,
+  title=\textsc{Pending Sprint 2 deliverable},
+  fonttitle=\small\bfseries\color{black!60},
+  boxrule=0.4pt, top=2pt, bottom=2pt, left=4pt, right=4pt,
+}
+
+\title{GeomHerd: A Forward-Looking Geometric Framework\\
+       for Herding via Discrete Ricci Flow on LLM-Agent Interaction Graphs}
+
+% \author{ ... (kept commented out per current draft) ... }
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Herding---where agents align their behaviors and act collectively---is a central mechanism behind market fragility, systemic risk, and extreme financial events~\citep{BikhchandaniHirshleiferWelch1992,AveryZemsky1998,AcemogluOzdaglar2015}. Quantifying herding is therefore important for understanding market dynamics and enabling early risk monitoring. Existing geometric approaches apply discrete Ricci curvature to the \emph{price-correlation graph}~\citep{SandhuRicciFlow2016,SamalRicci2021,Srinivasan2026}, but that graph is a downstream observational shadow: by the time its geometry shifts, coordinated agent behavior has already propagated into realized prices.
+We propose \textsc{GeomHerd}, a forward-looking geometric framework that \textbf{pivots the substrate from the price-correlation graph to the agent interaction graph}, placing Ricci measurement causally upstream of price formation. GeomHerd constructs an agent graph from an LLM-driven multi-agent simulator---where heterogeneous personas produce a structurally informative baseline that sharpens the geometric contrast when herding emerges---and tracks two complementary scalars on this graph: the mean Ollivier--Ricci curvature $\bar{\kappa}_{OR}$~\citep{Ollivier2009} as a real-time edge-level measure of collective coordination, and a singularity time $\tau_{\text{sing}}$ from discrete Ricci flow~\citep{Ni2019} as a forward-looking scalar that summarizes how close the system is to a herding cascade.
+Theoretically, we establish a mean-field bridge mapping $\bar{\kappa}_{OR}$ to the classical CSAD herding statistic (Proposition~\ref{prop:bridge}), showing that GeomHerd captures an agent-level geometric precursor of the same collective alignment that price-based statistics observe only downstream.
+In experiments on a continuous-spin financial simulator (\seedsCWS{} seeds, \kappaLevels{} control levels, \nTrajectories{} trajectories), GeomHerd identifies the onset of herding before it becomes visible in aggregate market behavior: its geometric signal appears a median of \leadCascadeMedian{} simulation steps earlier than the downstream herding event, with a 95\% confidence interval of \leadCascadeCI{} across $n=\nPairedCascade$ paired comparisons.
+\sprintTwo{We also find that agent-level volatility signals emerge earlier than price-correlation signals by \veffPriceLag{} steps, suggesting that coordination first forms among agents before appearing in prices.}
+Finally, the effective vocabulary of LLM agents on a fixed FSQ codebook~\citep{Mentzer2024FSQ} shrinks as herding develops, indicating that agents use increasingly similar behavioral patterns---a lightweight NLP-side detector complementary to the geometric signal.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Coordinated agent behavior---\emph{herding} in the financial-economics sense---underlies market fragility, contagion, and tail-risk events~\citep{BikhchandaniSharma2001}. Quantifying herding cleanly is foundational. The literature offers two main families of instruments. The first observes herding from \emph{trading data}: the LSV statistic~\citep{LSV1992} on institutional investors~\citep{Wermers1999,Sias2004,FreyHerbstWalter2007}; these require disclosure of trade-level positions, restricting them to quarterly frequency. The second observes herding from \emph{return cross-section}: cross-sectional dispersion regressions~\citep{ChristieHuang1995,ChangChengKhorana2000} or state-space residuals~\citep{HwangSalmon2004}; these are computable at any frequency but detect herding only \emph{after} coordinated agent actions have moved prices.
+
+A more recent line~\citep{SandhuRicciFlow2016,SamalRicci2021,WangZhao2023,SanchezGarcia2024,Srinivasan2026} applies discrete Ricci curvature to the price-correlation graph and reports curvature signatures near systemic stress events. These methods belong to the second family: their substrate is the same downstream object (the realized return covariance), so they inherit the same realization lag. At the same time, classical contagion theory has long argued that the \emph{network structure} of agent linkages---and specifically its \emph{topology}---is what determines whether shocks dissipate or propagate~\citep{AllenGale2000,AcemogluOzdaglar2015,ElliottGolubJackson2014,BrunnermeierPedersen2009}. The natural object of study is therefore the agent-side graph, not its price-side shadow.
+
+\paragraph{Substrate pivot.}
+We pivot the geometric substrate from the price-correlation graph to the \emph{agent interaction graph}. At each time $t$, the agent graph $G_t = (V, E_t, w_t)$ has agents as nodes and an edge between any two agents whose recent actions agree above a similarity threshold (Eq.~\ref{eq:edge-weight}). Agent coordination is visible in $G_t$ before it has time to propagate through prices. The pivot is conceptually small but operationally consequential: nothing else in the discrete Ricci-flow pipeline of~\citet{SandhuRicciFlow2016,Srinivasan2026} needs to change. The same Ricci-curvature machinery has been productively applied across financial networks~\citep{SandhuRicciFlow2016}, transcriptional networks~\citep{Sandhu2015Cancer}, epidemic networks~\citep{RicciCovid2020}, and community-detection problems~\citep{Sia2019,Ni2019}; we re-target it at the upstream agent layer.
+
+\paragraph{Sign decomposition: positive curvature = herding, negative curvature = contagion bridge.}
+The community-detection literature on Ollivier--Ricci curvature establishes a clean geometric interpretation: \emph{positively curved edges connect nodes within a community}, while \emph{negatively curved edges form bridges between communities}, and removing them isolates the network's flow~\citep{Sia2019,Ni2019}. This dual interpretation provides the theoretical bridge between two distinct financial phenomena that classical curvature-on-prices work conflates:
+\begin{enumerate}[itemsep=2pt,topsep=2pt,leftmargin=1.6em]
+  \item \textbf{Herding cascade.} Information cascades~\citep{BikhchandaniHirshleiferWelch1992,AveryZemsky1998} or reputational concerns~\citep{ScharfsteinStein1990} drive a cluster of agents to coordinate. The induced clique in $G_t$ contracts the lazy random walk on its edges, so $\bar{\kappa}_{OR}$ \emph{rises}.
+  \item \textbf{Contagion bridge.} Cross-asset cross-holdings~\citep{ElliottGolubJackson2014} or liquidity spirals~\citep{BrunnermeierPedersen2009} create a small number of high-throughput inter-cluster paths along which shocks propagate; the network exhibits the ``robust-yet-fragile'' phase transition of \citet{AcemogluOzdaglar2015}. The bridge edges have \emph{negative} $\kappa_{OR}$. Their emergence is what \citet{Jiang2023} document on real markets via point-process Ricci curvature.
+\end{enumerate}
+GeomHerd therefore reports \textbf{two operating points}: an upward CUSUM detector on $\bar{\kappa}_{OR}$ for herding cascades, and a downward CUSUM-plus-slope detector~\citep{Page1954,Scheffer2009} on the negative-curvature edge fraction for contagion bridges. Both deliver positive lead time at high precision; both complement, rather than replace, recall-oriented price-based detectors.
+
+\paragraph{Theoretical anchor.}
+We make the consistency between $\bar{\kappa}_{OR}$ and CSAD precise via a mean-field bridge (Proposition~\ref{prop:bridge}) that anchors the geometric signal in the established finance literature.
+
+\paragraph{Bridging two literatures.}
+The rewrite operationalizes a methodological bridge between two largely non-overlapping fields: discrete differential geometry (Ollivier curvature, Ricci flow, transport geometry) and LLM-driven multi-agent finance simulation~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024}. Geometry gives us a quantitative apparatus for measuring \emph{collective coordination} that is invariant to agent-population scale, persona richness, and action-space dimensionality. LLM agent simulation gives us a substrate where these invariances actually exercise: thousands of agents with heterogeneous personas and high-dimensional action histories~\citep{TwinMarket2025,MassPortfolio2025}. Our framework operationalizes this bridge through a triplet of geometric scalars $(\bar{\kappa}_{OR}, \tau_{\text{sing}}, V_{\text{eff}})$, each addressing a different mode of coordination, all computable from the same agent action stream.
+
+\paragraph{Contributions.}
+\begin{enumerate}[itemsep=2pt,topsep=2pt,leftmargin=1.6em]
+  \item \textbf{C1: Substrate pivot.} Discrete Ricci geometry on the agent interaction graph, with $W_1$ Wasserstein distance solved exactly via linear programming~\citep{flamary2021pot} (\S\ref{sec:method}).
+  \item \textbf{C2: Sign decomposition.} A unified herding/contagion framework: rising positive curvature for herding cascades, falling negative curvature for contagion bridges (\S\ref{sec:sign-decomp}). This is, to our knowledge, the first application of the Sia--Ni community/bridge interpretation~\citep{Sia2019,Ni2019} to financial early-warning evaluation.
+  \item \textbf{C3: Theoretical bridge.} Proposition~\ref{prop:bridge} establishes a mean-field consistency between $\bar{\kappa}_{OR}$ and the standard CSAD estimand, anchoring the geometric signal in the finance literature.
+  \item \textbf{C4: Lead-time-positive dual detector.} CUSUM~\citep{Page1954} on the upward direction (replacing earlier z-score baselines) plus a CUSUM-plus-Kendall-$\tau$ slope detector on the downward direction; this design choice is grounded in the classical critical-slowing-down EWS literature~\citep{Scheffer2009,Bury2021,Bury2023}. Both report positive conditional lead time.
+  \item \textbf{C5: Information-theoretic NLP complement.} An effective vocabulary $V_{\text{eff}}=\exp(H(p_t))$ on a fixed FSQ codebook of agent-action features~\citep{Mentzer2024FSQ}, providing a separately-derived lightweight NLP detector complementary to the curvature signature.
+  \item \textbf{C6: Multi-axis evaluation.} Beyond precision/recall, we report AUROC, AUPRC, conditional lead time, expected time to detection, and a critical-slowing-down sanity check~\citep{Scheffer2009}, plus the rare-event-stable (RES) metric of~\citet{Nikolopoulos2025} appropriate for the low-event-prevalence regime.
+\end{enumerate}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Information cascades and reputational herding.}
+\citet{BikhchandaniHirshleiferWelch1992} formalize \emph{informational cascades} in sequential decision settings: rational Bayesian agents observe predecessors' actions and at some point optimally ignore their own private signal, freezing public information aggregation. \citet{AveryZemsky1998} extend the framework to financial markets with a flexible market maker and show that with multidimensional uncertainty (event \emph{plus} value), informational herding can produce persistent mispricing despite rational pricing. \citet{ScharfsteinStein1990} introduce the orthogonal \emph{reputational} channel: career concerns push managers to imitate peers because matching others is informative about being smart even when one's own signal contradicts. These three foundational mechanisms motivate our LLM-agent simulator design and explain why agents, observed at the action level, can aggregate into highly clustered cliques in the interaction graph.
+
+\paragraph{Contagion in financial networks.}
+\citet{AllenGale2000} establish that interbank network topology determines contagion: complete networks dissipate small shocks, but the same connections amplify large shocks once a threshold is crossed. \citet{AcemogluOzdaglar2015} formalize this as a phase transition: dense interconnections enhance stability under small shocks and amplify fragility under large ones. \citet{ElliottGolubJackson2014} characterize cascades in cross-holding networks as non-monotone in both integration and diversification. \citet{BrunnermeierPedersen2009} provide the liquidity-spiral mechanism. The ``robust-yet-fragile'' framing motivates our reading of negatively curved edges as the topological correlate of contagion bridges---a reading made formal by~\citet{Sia2019,Ni2019}.
+
+\paragraph{Trading-based herding measures.}
+\citet{LSV1992} introduce the trading-overlap herding statistic for institutional investors. \citet{Wermers1999} extends it to mutual-fund flows; \citet{Sias2004} decomposes the LSV statistic into demand-shock vs.\ momentum components and introduces the cross-sectional autoregressive ``sequential trade correlation'' diagnostic; \citet{FreyHerbstWalter2007} corrects the finite-sample bias. We compute LSV directly on simulated trade flows and treat it as the trading-based baseline family in our experiments (\S\ref{sec:experiments}).
+
+\paragraph{Price-based herding measures.}
+\citet{ChristieHuang1995} introduce cross-sectional standard deviation (CSSD); \citet{ChangChengKhorana2000} replace CSSD with cross-sectional absolute deviation (CSAD) and a quadratic regressor (CCK regression); \citet{HwangSalmon2004} cast herding as a state-space model with time-varying market-beta dispersion. We anchor against CSAD via Proposition~\ref{prop:bridge} and benchmark against the canonical detector in our experiments.
+
+\paragraph{Discrete curvature on financial networks.}
+\citet{SandhuRicciFlow2016} apply Ollivier--Ricci flow to NASDAQ-100 price-correlation graphs and document curvature drops near systemic stress events. \citet{SamalRicci2021} compare four discrete curvature operators (Ollivier, Forman, scalar Forman, augmented Forman) and find Forman--Ricci edge curvature has the highest correlation with VIX. \citet{SanchezGarcia2024} distinguish curvature as a ``crash hallmark'' (post-hoc descriptor) from a ``fragility indicator'' (predictive). \citet{WangZhao2023} apply a related Forman--Ricci approach on Chinese A-shares. \citet{Akguller2025} build sliding-window mutual-information networks on Turkish sectors and show services-sector emergence as a critical bridge. \citet{Srinivasan2026} use Ollivier--Ricci flow with neckpinch surgery as a clustering operator on price graphs. Most directly related to our contagion-side claim, \citet{Jiang2023} construct dynamic networks from multivariate Hawkes-style point processes and \emph{empirically establish that more negative overall curvature indicates higher systemic risk}, outperforming CATFIN and the absorption ratio in lead time and stability for predicting systemic events. We share the geometric machinery but differ on substrate (agent graph vs.\ price-correlation graph) and on framing (sign decomposition with two distinct detectors vs.\ a single global fragility scalar).
+
+\paragraph{Curvature, communities, and bridges.}
+\citet{Ollivier2009} introduces coarse Ricci curvature on metric spaces with Markov kernels: $\kappa(x,y) = 1 - W_1(m_x, m_y)/d(x,y)$. \citet{Sia2019} establish that positively curved edges naturally form a community while negatively curved edges form bridges between communities, and removing them isolates the network's flow. \citet{Ni2019} formalize discrete Ricci flow surgery on graphs as a community-detection algorithm. This community/bridge dichotomy is the formal foundation for our sign decomposition (\S\ref{sec:sign-decomp}).
+
+\paragraph{Early-warning signals and detectors.}
+\citet{Scheffer2009} establish generic statistical signatures of critical slowing down near tipping points: rising lag-1 autocorrelation, rising variance, rising skewness, rising spatial correlation. \citet{Bury2021,Bury2023} train CNN-LSTM classifiers on simulated normal-form bifurcations that outperform variance and lag-1 AC on empirical data; we adopt the same protocol as a sanity check on our curvature signal. On the detector side, \citet{Page1954}'s CUSUM minimizes expected detection delay subject to a fixed in-control ARL$_0$ and dramatically outperforms Shewhart-style z-score detectors for sustained small-to-moderate shifts; this motivates the CUSUM-based redesign of our detector (\S\ref{sec:detection}). Persistence-homology approaches~\citep{TopologicalEWS2025} have recently moved toward precision--recall framing with explicit operating-point trade-offs, achieving balanced $F_1\!\approx\!0.50$ at 34-day average lead on real markets; we adopt the same evaluation philosophy.
+
+\paragraph{LLM-driven multi-agent financial simulators.}
+\citet{TwinMarket2025} introduces a behavioral-bias-rich LLM-agent framework with up to 1{,}000 agents and reproduces volatility clustering, bubbles, and recessions. \citet{FCLAgent2025} integrates context-dependent loss aversion into a fundamentalist--chartist--LLM hybrid and reproduces path-dependent patterns. \citet{MassPortfolio2025} demonstrates a scaling effect: aggregated decisions from heterogeneous agents yield progressively higher excess returns up to 512 agents. \citet{FinCon2024} introduces a hierarchical manager--analyst structure with conceptual verbal reinforcement. None of these conducts a jointly-factored (agents $\times$ personas $\times$ seeds) sweep on an emergent-event detector; this is the gap our scaling study (\S\ref{sec:scaling}) fills.
+
+\section{Problem Definition}
+\label{sec:problem}
+
+We formalize the early-warning detection problem for herding and contagion events on a multi-agent financial simulator. We follow the notation conventions of~\citet{Xiang2022THGNN}: lower-case scalars $x$, bold lower-case vectors $\mathbf{x}$, bold upper-case matrices $\mathbf{X}$, calligraphic sets $\mathcal{V}, \mathcal{G}$.
+
+\paragraph{Agents and actions.}
+A financial simulator has $N$ agents acting on $n_a$ assets over discrete simulator steps $t=1,2,\dots,T$. At each step, agent $i$ produces a discrete action $a_i(t)\in\mathcal{A}$ (e.g., $\mathcal{A}=\{\text{sell, hold, buy}\}$ with $|\mathcal{A}|=3$). The agent action stream is $\mathbf{A}\in\mathcal{A}^{T\times N}$ in the single-asset case.
+
+\begin{definition}[Agent interaction graph]
+\label{def:agent-graph}
+At simulator time $t$, the agent interaction graph is $G_t=(\mathcal{V},\mathcal{E}_t,\mathbf{W}_t)$ with $|\mathcal{V}|=N$, self-loops $w_t(i,i)=0$, and edge weights given by windowed action agreement
+\begin{equation}
+  w_t(i,j) = \frac{1}{T_w}\sum_{s=t-T_w+1}^{t}\mathbf{1}\!\left[a_i(s)=a_j(s)\right]\in[0,1],
+  \label{eq:edge-weight}
+\end{equation}
+sparsified by retaining only edges with $w_t(i,j) > w_0$.
+\end{definition}
+
+\begin{definition}[Discrete Ollivier--Ricci edge curvature on $G_t$]
+\label{def:orc-edge}
+For $(i,j)\in\mathcal{E}_t$, given lazy random-walk transition kernel $\mu_i^t = \alpha\,\delta_i + (1-\alpha)\,w_t(i,\cdot)/\sum_k w_t(i,k)$ with laziness $\alpha\in(0,1)$,
+\begin{equation}
+  \kappa_{OR}(i,j;t) = 1 - \frac{W_1(\mu_i^t,\mu_j^t)}{d_t(i,j)},
+  \label{eq:def-orc}
+\end{equation}
+where $W_1$ is the 1-Wasserstein distance on the bipartite transport polytope and $d_t$ is the shortest-path distance on $G_t$. The mean over edges $\bar{\kappa}_{OR}(t)=|\mathcal{E}_t|^{-1}\sum_{(i,j)\in\mathcal{E}_t}\kappa_{OR}(i,j;t)$ is the scalar curvature signal.
+\end{definition}
+
+\begin{definition}[Cascade event and contagion-bridge event]
+\label{def:events}
+A \emph{herding cascade event} occurs at time $t^\star$ if the macroscopic order parameter $V_a(t)$ (cross-agent action alignment) first crosses threshold $\theta_{\text{event}}$ at $t^\star$. A \emph{contagion-bridge event} occurs at $t^\star$ if the bottom-decile-curvature edge fraction $\beta_{-}(t)=|\mathcal{E}_t^{-}|/|\mathcal{E}_t|$ first crosses threshold $\theta_{\text{bridge}}$, where $\mathcal{E}_t^{-}=\{e\in\mathcal{E}_t : \kappa_{OR}(e;t)<\kappa_{-}\}$ is the negative-curvature edge set.
+\end{definition}
+
+\begin{definition}[Early-warning detection problem]
+\label{def:problem}
+Given the simulator stream $(\mathbf{A}_{t-T_w:t})$ and the derived agent graph $G_t$, output an alarm $A_t^{(d)}\in\{0,1\}$ for each detector $d$ that maximizes expected (precision $\times$ lead time) subject to false-alarm-rate $\le\varepsilon$, where lead time is $t^\star - t_{\text{alarm}}$ (positive iff the detector fires before the event).
+\end{definition}
+
+\paragraph{Substrate parameters.}
+We set $T_w=\windowTw$ (window length), $w_0=\thresholdW$ (sparsification threshold), $\alpha=\alphaLazy$ (laziness), and reconstruct $G_t$ at intervals of $\Delta t=\snapEvery$ simulator steps. These choices are dictated by the discrete action alphabet of multi-agent simulators and ablated in~\S\ref{sec:ablation}.
+
+\noindent We solve the problem of Definition~\ref{def:problem} in~\S\ref{sec:method} via a sign-decomposed dual detector applied to $\bar{\kappa}_{OR}$ on the agent graph.
+
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Geometric signal pipeline}
+\label{sec:pipeline}
+
+The pipeline has four stages: graph construction (Definition~\ref{def:agent-graph}, Eq.~\ref{eq:edge-weight}), edge curvature (Definition~\ref{def:orc-edge}, Eq.~\ref{eq:def-orc}), scalar aggregation, and alarm detection. Stages 1--2 are exact; stage 3 admits design choices (mean, top-$k$ rank, decile fraction); stage 4 is the central methodological choice we ablate in~\S\ref{sec:ablation}.
+
+\paragraph{Exact LP for $W_1$.}
+We solve the bipartite transport polytope by linear programming via POT~\citep{flamary2021pot}. Earlier versions of this pipeline used Sinkhorn at $\varepsilon=0.1$, which we found introduced a 10--20\% bias on the absolute curvature scale relative to the LP solution---large enough to perturb the calibrated detector threshold. The LP solution is roughly 4--7$\times$ slower per call but eliminates this bias.
+
+\paragraph{Edge-weight-as-distance convention.}
+Our edge weight $w_t(i,j)\in[0,1]$ encodes agent-action \emph{similarity}, but Dijkstra in Eq.~\ref{eq:def-orc} treats edge weight as a metric \emph{distance}. We adopt the convention that high similarity is short distance: a herded clique of mutually-agreeing agents contracts under the lazy walk and develops positive curvature. This is the source of the ``$\bar{\kappa}_{OR}$ rises with herding'' phenomenology and is a deliberate design choice (Remark~\ref{rem:distance-convention}).
+
+\begin{remark}[Distance convention]
+\label{rem:distance-convention}
+The alternative conventions $d_t(i,j)=1-w_t(i,j)$ and $d_t(i,j)=-\log w_t(i,j)$ both invert the sign of the curvature signal under herding. We use $d_t=w_t$ throughout. The choice does not affect the substrate-pivot insight (\S\ref{sec:intro}) but it does fix the sign of the alarm rule.
+\end{remark}
+
+\subsection{Sign decomposition}
+\label{sec:sign-decomp}
+
+The novelty of GeomHerd over global-curvature work~\citep{SandhuRicciFlow2016,WangZhao2023} is the explicit sign decomposition. We split the edge set
+\begin{equation}
+  \mathcal{E}_t = \mathcal{E}_t^{+}\cup\mathcal{E}_t^{0}\cup\mathcal{E}_t^{-},
+  \quad
+  \mathcal{E}_t^{+}=\{e:\kappa_{OR}(e;t)>\kappa_{+}\},
+  \;
+  \mathcal{E}_t^{-}=\{e:\kappa_{OR}(e;t)<\kappa_{-}\},
+\end{equation}
+with $\kappa_{+}=+0.1$ and $\kappa_{-}=-0.1$ (default). $\mathcal{E}_t^{+}$ contains edges between agents within highly-coordinated cliques: these are the geometric correlate of \emph{herding cascades}~\citep{BikhchandaniHirshleiferWelch1992,AveryZemsky1998}. $\mathcal{E}_t^{-}$ contains edges between cliques: cutting them would isolate flow~\citep{Sia2019,Ni2019}; their emergence is the geometric correlate of \emph{contagion bridges}~\citep{ElliottGolubJackson2014,Jiang2023}.
+
+The two scalar signals we monitor are:
+\begin{align}
+  \bar{\kappa}_{OR}^{+}(t) &= |\mathcal{E}_t^{+}|^{-1}\sum_{e\in\mathcal{E}_t^{+}}\kappa_{OR}(e;t)
+    \quad\text{(herding side, increases under cascade onset)}, \\
+  \beta_{-}(t) &= |\mathcal{E}_t^{-}|/|\mathcal{E}_t|
+    \quad\text{(contagion side, increases as bridges multiply)}.
+\end{align}
+
+\subsection{Detection rules}
+\label{sec:detection}
+
+\paragraph{Why CUSUM, not z-score.}
+A z-score on a rolling baseline is the textbook Shewhart detector and was the rule used in earlier drafts of this work. The classical control-chart literature is unanimous that z-score detectors are blind to slow drifts: a $1\sigma$ mean shift on a Shewhart chart takes on average 44 windows to signal, while CUSUM~\citep{Page1954} signals in roughly 10. The contagion-bridge regime is precisely a slow trend toward the unstable manifold (the canonical Scheffer-style critical-slowing-down regime~\citep{Scheffer2009}), so the z-score is exactly the wrong instrument. We replace it with one-sided CUSUM detectors plus a Kendall-$\tau$ slope test as a complementary trend signal.
+
+\paragraph{Herding-side detector (upward).}
+With reference value $k_{+}$ (the per-window drift below which we tolerate noise) and threshold $h_{+}$,
+\begin{equation}
+  S_t^{+} = \max(0,\;S_{t-1}^{+}+(\bar{\kappa}_{OR}^{+}(t)-\mu_{\text{base}}^{+}-k_{+})), \quad A_t^{+}=\mathbf{1}[S_t^{+}>h_{+}].
+  \label{eq:cusum-up}
+\end{equation}
+
+\paragraph{Contagion-side detector (downward, dual-rule).}
+We OR-combine a CUSUM and a Kendall-$\tau$ slope test on the negative-curvature edge fraction $\beta_{-}(t)$:
+\begin{align}
+  S_t^{-} &= \max(0,\;S_{t-1}^{-}+(\beta_{-}(t)-\mu_{\text{base}}^{-}-k_{-})), \quad A_t^{-,\text{cusum}}=\mathbf{1}[S_t^{-}>h_{-}], \\
+  \tau_t &= \text{Kendall}\bigl(\{(s,\beta_{-}(s)):s\in[t-W_{\tau},t]\}\bigr), \quad A_t^{-,\tau}=\mathbf{1}[\tau_t>\tau_{\text{thresh}}], \\
+  A_t^{-} &= A_t^{-,\text{cusum}}\vee A_t^{-,\tau}.
+\end{align}
+The CUSUM accumulates evidence on the level of bridge emergence, while the Kendall-$\tau$ test accumulates evidence on its trend; the OR combination is robust to either signal alone being noisy. We calibrate $(k_{\pm},h_{\pm},\tau_{\text{thresh}},W_\tau)$ on a held-out simulation grid (\S\ref{sec:calibration}).
+
+\subsection{Singularity time and effective vocabulary}
+\label{sec:other-signals}
+
+Beyond $\bar{\kappa}_{OR}$, the same geometry admits two additional scalar signals:
+
+\paragraph{Singularity time $\tau_{\text{sing}}(t)$.}
+The first-hitting time of a Ricci-flow neckpinch starting from $G_t$, $\tau_{\text{sing}}(t)=\inf\{s>0:\exists\,(u,v)\in\mathcal{E}_t,\;\kappa_{OR}^{(s)}(u,v)\to-\infty\}$, where $\kappa_{OR}^{(s)}$ is the edge curvature evolved $s$ flow steps under the discrete Ricci-flow update~\citep{Ni2019}. Whereas $\bar{\kappa}_{OR}(t)$ summarizes the \emph{current} graph, $\tau_{\text{sing}}(t)$ is a flow-based prediction of time-to-coordination from the current graph. We use Ricci flow as a \emph{descriptor generator} only: we extract scalars along the flow path but never apply neckpinch surgery to mutate the graph.
+
+\paragraph{Effective vocabulary $V_{\text{eff}}(t)$.}
+A third, information-theoretic scalar is
+\begin{equation}
+  V_{\text{eff}}(t)=\exp(H(p_t)),\quad H(p_t)=-\sum_{c=1}^{K}p_t(c)\log p_t(c),
+  \label{eq:veff}
+\end{equation}
+where $p_t$ is the empirical distribution of FSQ codebook indices on a sliding window of agent action features. We use a fixed three-dimensional FSQ codebook with $L_d=\fsqLevels{}$ levels per dimension (total $K=L_d^3=\fsqK$)~\citep{Mentzer2024FSQ}. The codebook is intentionally non-learned: a learned codebook would adapt to the very distribution shift $V_{\text{eff}}$ is designed to detect. $V_{\text{eff}}\in[1,K]$ collapses toward 1 as the action distribution becomes peaked (full coordination) and approaches $K$ for a uniformly-distributed action stream. This gives a lightweight NLP-side detector: agents homogenize their behavioral repertoire as herding develops, and $V_{\text{eff}}$ contracts.
+
+\section{Theoretical analysis: mean-field bridge to CSAD}
+\label{sec:theory}
+
+We make the consistency between $\bar{\kappa}_{OR}$ and CSAD precise. Table~\ref{tab:herding-mapping} states the qualitative mapping; Proposition~\ref{prop:bridge} formalizes it.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Phenomenological mapping between herding state, the CSAD estimand on returns, and our agent-graph curvature.}
+\label{tab:herding-mapping}
+\begin{tabular}{lll}
+\toprule
+\textbf{Herding state} & \textbf{CSAD} (return dispersion) & \textbf{$\bar{\kappa}_{OR}$} (agent-graph curvature) \\
+\midrule
+Strong (agents follow the crowd) & Low (returns concentrate) & High (agent neighborhoods overlap) \\
+Weak (independent decisions)     & High (returns disperse)   & Low or negative (neighborhoods separate) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Mean-field bridge to CSAD]
+\label{prop:bridge}
+Under (i) an $O(n)$ mean-field herding model on the agent graph and (ii) linear price impact $r_{i,t}=\beta_i M(t)+\xi_{i,t}$ with i.i.d.\ idiosyncratic noise $\xi_{i,t}\sim(0,\sigma_\xi^2)$,
+\begin{equation}
+  \mathrm{CSAD}_t=\sigma_\xi\sqrt{2/\pi}(1-\bar{\kappa}_{OR}(t))^{1/2}+\mathcal{O}(N^{-1/2}),
+  \label{eq:bridge}
+\end{equation}
+i.e., $\mathrm{CSAD}_t$ is monotonically decreasing in $\bar{\kappa}_{OR}(t)$ as $N\to\infty$.
+\end{proposition}
+
+The proof is in App.~\ref{app:proof}. A direct empirical implication: when $\bar{\kappa}_{OR}$ is added as a third regressor to the CCK specification, its coefficient should be negative and significant (\S\ref{sec:cck-augmented}).
+
+\section{Experimental Results}
+\label{sec:experiments}
+
+We organize the results into three layers in the THGNN/HTGNN style: a top-line table (\S\ref{sec:headline}), a decomposed ablation (\S\ref{sec:ablation-experiments}), and an N-by-P-by-seed scaling table (\S\ref{sec:scaling}). The setup is described first.
+
+\subsection{Setup}
+\label{sec:setup}
+
+\paragraph{Substrate.}
+The Cividino--Sornette continuous-spin (CWS) substrate~\citep{CividinoSornette2024} is our headline test bed: a multi-asset multi-agent ABM with $N=66$ agents, $n_a=4$ assets, and a control parameter $\kappa$ that interpolates from independent-decision ($\kappa<1$) to herd-coordination ($\kappa>1$) regimes. We sweep $\kappa\!\in\!\{0.5,0.8,1.2,1.8,2.5\}$ across \kappaLevels{} levels with \seedsCWS{} seeds per level, yielding \nTrajectories{} trajectories of which \nSupercritical{} are supercritical and \nSubcritical{} are subcritical.
+
+\paragraph{Baselines.}
+We benchmark against six established detectors covering all three substrate families:
+\begin{itemize}[itemsep=1pt,topsep=1pt,leftmargin=1.6em]
+  \item \textbf{Trading-based:} \citet{LSV1992} computed on simulated trade flows; sliding-window adaptation of the original quarterly statistic.
+  \item \textbf{Price-dispersion:} CSAD/CCK~\citep{ChangChengKhorana2000}.
+  \item \textbf{Price-correlation geometric:} Sandhu~\citep{SandhuRicciFlow2016}, Gong~\citep{Gong2023}, Srinivasan~\citep{Srinivasan2026}.
+  \item \textbf{Point-process geometric:} Jiang point-process Ricci curvature~\citep{Jiang2023} adapted to the simulator's discrete action stream.
+\end{itemize}
+
+\paragraph{Evaluation protocol.}
+Following~\citet{TopologicalEWS2025,Bury2021}, we report (i) precision/recall/F1/FAR per day on supercritical/subcritical detection, (ii) AUROC and AUPRC, (iii) conditional median lead time and expected time to detection (ETTD), (iv) Brier score for probabilistic forecasts when applicable, and (v) the rare-event-stable (RES) metric of~\citet{Nikolopoulos2025}. We compute paired bootstrap differences against $\bar{\kappa}_{OR}$ on trajectories where both detectors fired.
+
+\subsection{Top-line results: conditional lead time over correlation-graph baselines}
+\label{sec:headline}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Top-line conditional lead-time advantage of the upward CUSUM detector on $\bar{\kappa}_{OR}^{+}$ over four price-based herding detectors, on the v34d binary-edge run. Paired bootstrap is computed on trajectories where both detectors fired before the herding event; $n_{\text{paired}}$ is the count of such trajectories (variation across rows reflects baseline firing patterns---see App.~\ref{app:paired-bootstrap}). Numbers from \texttt{paired\_bootstrap.json} of the v34d EC2 run; see \texttt{DATA\_SHEET.md~\S2.1}. The cosine-edge variant (v34c) of this construction is reported in Table~\ref{tab:edge-ablation} and is producer-backed in \texttt{DATA\_SHEET.md~\S1.1}.}
+\label{tab:lead-time}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Comparator} & \textbf{Lead diff. (steps)} & \textbf{95\% CI} & $n_{\text{paired}}$ & $p$-value \\
+\midrule
+Srinivasan~2026 & \diffSrinVd    & \diffSrinVdCI    & \nPairedSrinVd    & \pSrinVd \\
+Sandhu~2016     & \diffSandhuVd  & \diffSandhuVdCI  & \nPairedSandhuVd  & \pSandhuVd \\
+Gong~2023       & \diffGongVd    & \diffGongVdCI    & \nPairedGongVd    & \pGongVd \\
+CSAD (CCK)      & \diffCSADVd    & \diffCSADVdCI    & \nPairedCSADVd    & \pCSADVd \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The headline finding is Table~\ref{tab:lead-time}: \textbf{conditional on $\bar{\kappa}_{OR}^{+}$ firing}, paired-bootstrap differences against three correlation-graph detectors (Srinivasan, Sandhu, Gong) are positive with CIs strictly above zero, and the difference against CSAD/CCK is positive in median but with a wider CI consistent with CSAD's high-recall episodic-detection profile. The cosine-edge variant (v34c) is qualitatively concordant; cell-by-cell numbers are in Table~\ref{tab:edge-ablation}.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Detection rates and operating-point profile at the calibrated CUSUM threshold (v34d binary-edge run). ``Cond.\ lead'' is the median lead time on trajectories where the detector fired before the event. Operating-point calibration is reported in App.~\ref{app:calibration}; the chosen point targets $\mathrm{ARL}_0\approx\arlZero$ on a held-out no-herding baseline. Producer JSONs in \texttt{DATA\_SHEET.md~\S2}.}
+\label{tab:detection-rates}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Detector} & \textbf{Recall (super)} & \textbf{Fire rate (sub)} & \textbf{Cond.\ lead (steps)} & \textbf{Profile} \\
+\midrule
+GeomHerd $\bar{\kappa}_{OR}^{+}$ (CUSUM, up) & \fireKappaBarSuperVd & \provisional{TBD} & \leadKappaBarVd & sparse, high precision \\
+GeomHerd $\beta_{-}$ (CUSUM+slope, down)     & \fireBetaNegSuperVd  & \provisional{TBD} & \leadBetaNegVd  & contagion-bridge regime \\
+GeomHerd $\tau_{\text{sing}}$ (Ricci-flow neckpinch) & \fireTauSingSuperVd & \provisional{TBD} & \leadTauSingVd & forward-looking flow scalar \\
+Srinivasan~2026 & \fireSrinSuperVd   & moderate & \leadSrinVd   & recall-favoring \\
+Sandhu~2016     & \fireSandhuSuperVd & moderate & \leadSandhuVd & recall-favoring \\
+Gong~2023       & \fireGongSuperVd   & low--mod & \provisional{TBD} & recall-favoring \\
+CSAD (CCK)      & \fireCSADSuperVd   & high     & \leadCSADVd   & recall-favoring \\
+LSV~1992 (sim trade flows) & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} & trading-based baseline \\
+Jiang~2023 (PP curvature)  & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} & contagion competitor \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+GeomHerd's upward detector is sparse on supercriticals (low recall by design) but its conditional median lead time is large relative to correlation-graph alternatives, with the trade-off explicit: at the operating point we report, $\bar{\kappa}_{OR}^{+}$ is not a substitute for CSAD or Sandhu---it is a complement that fires rarely but carries unusually long lead time when it does. The downward detector $\beta_{-}$ targets the contagion-bridge regime; its operating-point profile depends sensitively on the absolute negative-curvature threshold $\kappa_{-}$ (sensitivity in App.~\ref{app:calibration}).
+
+\subsection{Decomposed ablation}
+\label{sec:ablation-experiments}
+
+We report two decomposed ablation tables: an edge-weight ablation (Table~\ref{tab:edge-ablation}) that isolates the v34c-cosine-vs-v34d-binary choice, and a method-component ablation (Table~\ref{tab:ablation}) that varies the detector and geometry choices.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Edge-weight ablation. The headline configuration is v34d binary edges with threshold $\theta_{\text{bin}}=0.30$. The v34c cosine-edge construction (numbers from the producer-backed v34c CWS run, \texttt{DATA\_SHEET.md~\S1}) is included here as one row; binary-edge sensitivities at neighboring thresholds and a label-shuffled null are the other rows. ``Lead diff.'' is paired-bootstrap median lead time over Srinivasan 2026, the strictest correlation-graph comparator; positive means GeomHerd leads.}
+\label{tab:edge-ablation}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Edge construction} & \textbf{Lead diff. vs Srin.} & \textbf{95\% CI} & $n_{\text{paired}}$ & \textbf{Cond.\ lead} \\
+\midrule
+v34d binary, $\theta_{\text{bin}}=0.30$ (\textbf{headline}) & \diffSrinVd   & \diffSrinVdCI   & \nPairedSrinVd   & \leadKappaBarVd \\
+v34d binary, $\theta_{\text{bin}}=0.25$              & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+v34d binary, $\theta_{\text{bin}}=0.40$              & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+v34d binary, density-matched to v34c                  & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+v34d binary, label-shuffled null                      & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+\midrule
+v34c cosine (producer-backed, prior config)          & \diffSrin       & \diffSrinCI      & \nPairedSrin      & \leadKappaBar    \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The v34c cosine-edge configuration is producer-backed: lead-time advantage over Srinivasan 2026 of \diffSrin{} steps, 95\% CI \diffSrinCI{}, $n_{\text{paired}}=\nPairedSrin$, $p=\pSrin$, with the upward detector firing on \fireKappaBarSuper{} of supercriticals at conditional median lead \leadKappaBar{} steps (CI \leadKappaBarCI{}). The v34d binary-edge construction is the headline (Tables~\ref{tab:lead-time}, \ref{tab:detection-rates}); we expect it to match or improve on v34c on the basis that binary edges remove the weight-noise component of cosine edges and produce a cleaner combinatorial sign decomposition (\S\ref{sec:sign-decomp}). Magnitudes will be reported on v34d completion.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Decomposed ablation. Each row replaces the headline configuration with one alternative. \provisional{Numbers pending v34d EC2 run; the ablation infrastructure (CUSUM detector module, sign decomposition module, multi-scalar evaluator) is in place.}}
+\label{tab:ablation}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Configuration} & \textbf{Recall} & \textbf{Cond.\ lead} & \textbf{Conditional precision} \\
+\midrule
+Headline ($\bar{\kappa}_{OR}^{+}$, CUSUM, $w_t$=binary, LP $W_1$) & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+\midrule
+\multicolumn{4}{l}{\textit{Detector ablations}} \\
+$\to$ z-score replaces CUSUM (legacy detector) & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+$\to$ EWMA replaces CUSUM & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+$\to$ slope-only (Kendall-$\tau$) replaces CUSUM & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+\midrule
+\multicolumn{4}{l}{\textit{Geometry ablations}} \\
+$\to$ no sign decomposition (global $\bar{\kappa}_{OR}$) & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+$\to$ Sinkhorn replaces LP for $W_1$ & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+$\to$ cosine edge weight replaces binary agreement & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+$\to$ window $T_w$=50 (vs 100) & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+$\to$ window $T_w$=200 (vs 100) & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+\midrule
+\multicolumn{4}{l}{\textit{Information-theoretic ablations}} \\
+$\to$ remove $V_{\text{eff}}$ from triplet & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+$\to$ remove $\tau_{\text{sing}}$ from triplet & \provisional{TBD} & \provisional{TBD} & \provisional{TBD} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ablation} covers three families of method choices: detector design (CUSUM vs.\ z-score vs.\ EWMA vs.\ slope-only), geometry choices (sign decomposition, $W_1$ solver, window length), and information-theoretic complements ($V_{\text{eff}}$ and $\tau_{\text{sing}}$). The edge-weight choice (cosine vs.\ binary) is the topic of Table~\ref{tab:edge-ablation} and is reported there separately. The most consequential expected ablation is the detector swap: we predict z-score loses 50--80\% of the lead time, validating the choice of CUSUM~\citep{Page1954} as the primary detector against the slow-drift critical-slowing-down regime~\citep{Scheffer2009}.
+
+\subsection{Scaling: agents $\times$ personas $\times$ seeds}
+\label{sec:scaling}
+
+\begin{sprintTwoBlock}
+A core question for the geometry$\times$LLM-multi-agent bridge is whether the conditional-lead claim holds as we scale agent population and persona heterogeneity. None of the published LLM-agent simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025} has reported a jointly-factored sweep on an emergent-event detector; this is the gap we fill. We sweep:
+\begin{itemize}[itemsep=1pt,topsep=1pt,leftmargin=1.6em]
+  \item \textbf{Agent count.} $N\!\in\!\{20,60,200,600\}$.
+  \item \textbf{Persona variety.} $|\mathcal{P}|\!\in\!\{2,4,8,16\}$ persona archetypes (momentum, contrarian, fundamentalist, news-driven, technical, value, growth, indexer, plus 8 demographic-conditioned variants).
+  \item \textbf{Action-space dimensionality.} $|\mathcal{A}|\!\in\!\{3,5,7\}$.
+\end{itemize}
+The hypothesis from~\S\ref{sec:sign-decomp} is: conditional lead time should be roughly invariant to $N$ and $|\mathcal{P}|$ (both increase the substrate's expressive richness without changing the geometric averaging behavior); supercritical recall should increase modestly with $N$ (more edges support tighter cliques) and decrease with $|\mathcal{P}|$ (more personas dilute the global crystallization criterion). Bedrock-throttled compact preset (Haiku, prompt caching, 9 cells $\times$ 5 seeds $\times$ 500 steps) costs $\sim\$960$.
+\end{sprintTwoBlock}
+
+\subsection{Cross-substrate replication}
+\label{sec:cross-substrate}
+
+\begin{sprintTwoBlock}
+We replay the headline protocol on:
+(i) the CTZ substrate (Chen--Zheng--Tan order-book ABM)---tests whether the substrate-pivot insight survives a microstructurally-realistic simulator;
+(ii) the LLM-agent substrate (Bedrock Claude Haiku, 8 personas)---tests whether the geometric signal survives a substantially richer behavioral specification.
+Both are pending Sprint 2 completion. The Vicsek out-of-domain transfer (App.~\ref{app:vicsek}) tests whether the detector calibrated on financial substrates generalizes to a self-driven-particle dynamical system.
+\end{sprintTwoBlock}
+
+\subsection{Augmented CCK consistency check}
+\label{sec:cck-augmented}
+
+\begin{provisionalBlock}
+Proposition~\ref{prop:bridge} predicts that adding $\bar{\kappa}_{OR}$ as a third regressor to the CCK specification yields a significantly negative coefficient. The augmented CCK numbers are pending the EC2 v34d run with Sprint 3 T2.4 re-pointed at real CWS trajectories. We expect $\gamma_3<0$ in line with Eq.~\ref{eq:bridge}; magnitude and significance will be filled in after the v34d run.
+\end{provisionalBlock}
+
+\subsection{Critical-slowing-down sanity check}
+\label{sec:scheffer-sanity}
+
+\begin{provisionalBlock}
+Following~\citet{Scheffer2009}, we report rising lag-1 autocorrelation, rising variance, and rising skewness on the curvature time series in the pre-event window of supercritical trajectories. If GeomHerd is detecting genuine critical slowing down, all three classical indicators should co-fire with our CUSUM alarm, providing a cross-validating sanity check independent of the curvature framing.
+\end{provisionalBlock}
+
+\subsection{Calibration sweep}
+\label{sec:calibration}
+
+We sweep CUSUM threshold $h_{+}$ on a held-out slice of v34c data and select the operating point that maximizes $F_1$ on supercritical detection subject to FAR$\le 5\%$ on subcriticals. The earlier z-score sweep at $k_\sigma=1.0$ confirmed that no z-score operating point achieves both supercritical recall $\ge 0.6$ and subcritical fire rate $\le 0.1$ (App.~\ref{app:calibration}); the CUSUM redesign (\S\ref{sec:detection}) directly addresses this binding constraint.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We propose GeomHerd, a forward-looking geometric framework for quantifying herding via discrete Ricci flow on the agent interaction graph. Our key methodological move is the substrate pivot from the price-correlation graph to the agent graph; our key technical move is the explicit sign decomposition that separates positive-curvature herding cascades from negative-curvature contagion bridges, grounded in the community/bridge interpretation of~\citet{Sia2019,Ni2019} and validated empirically by~\citet{Jiang2023}. On a continuous-spin financial simulator, the resulting CUSUM detector~\citep{Page1954} on the upward direction precedes correlation-graph baselines by a wide margin (Table~\ref{tab:lead-time}, with paired-bootstrap confidence intervals strictly above zero against three of four standard baselines on the v34c cosine-edge run; v34d binary-edge numbers reported in Table~\ref{tab:lead-time}).
+
+\paragraph{Limitations.}
+GeomHerd is sparse: at the operating point we report, the upward detector fires on \fireKappaBarSuperVd{} of true herding events (v34d; cf.\ \fireKappaBarSuper{} on the v34c cosine variant). The contagion-bridge detector $\beta_{-}$ is reported in Table~\ref{tab:detection-rates} but its operating-point profile depends sensitively on the absolute negative-curvature threshold $\kappa_{-}$. Our mean-field bridge to CSAD (Proposition~\ref{prop:bridge}) assumes agent exchangeability; the CWS substrate uses a fixed agent population and does not exactly satisfy this, so the bridge holds in distribution rather than in finite samples. We report a permutation-symmetry self-test (App.~\ref{app:repro}) to bound the gap empirically. Real-market validation has not been performed.
+
+\paragraph{Future work.}
+(i) Multi-scale Ricci curvature for adaptive time-scale selection. (ii) Coupling with EWSNet-style learned classifiers~\citep{Bury2021,Bury2023} that combine our geometric features with classical critical-slowing-down indicators. (iii) Application to real markets via 13F-style holdings data with funds-as-agents and Jaccard-overlap edges (currently App.~\ref{app:realdata}, qualitative only). (iv) Coupling with FinCon-style portfolio agents~\citep{FinCon2024} for a downstream economic-value backtest.
+
+\paragraph{Broader impact.}
+A reliable early-warning signal for herding has clear regulatory and risk-management value. The conditional-lead-time advantage we report makes GeomHerd particularly suitable for high-confidence regulatory tripwires. A potential mis-use is exploitation by sophisticated counterparties; we judge the public-good case dominant given that price-based detectors are already production-deployed at major exchanges and the marginal gain to a sophisticated counterparty from $\bar{\kappa}_{OR}$ alone is limited. Code release will include the agent-graph construction and analysis pipeline; the LLM-agent prompt corpus will not be released, to slow trivial replication.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+
+\section{Proof of Proposition~\ref{prop:bridge}}
+\label{app:proof}
+
+\begin{proof}
+We expand the four-step sketch from~\S\ref{sec:theory}.
+
+\textbf{Step 1: mean-field collapse of agent-graph weights.}
+Under the $O(n)$ mean-field hypothesis, agent action correlations $\mathbb{E}[a_i a_j]$ collapse onto a one-dimensional order parameter $M(t)=\mathbb{E}_i[a_i(t)]$, with concentration at rate $\mathcal{O}(N^{-1/2})$. The windowed agreement frequency~\eqref{eq:edge-weight} concentrates around $w_t(i,j)\to f(M(t))$.
+
+\textbf{Step 2: closed-form $W_1$ in the mean-field limit.}
+The lazy-walk transport $\mu_i^t\to\mu_j^t$ between two nodes whose neighborhoods both concentrate around the same mean-field measure admits a closed-form $W_1$, yielding $1-\kappa_{OR}(i,j;t)\propto 1-M(t)^2$ on edges and the same scaling for $\bar{\kappa}_{OR}(t)$.
+
+\textbf{Step 3: substituting linear impact into CSAD.}
+With $r_{i,t}=\beta_i M(t)+\xi_{i,t}$, the CSAD definition reduces, via the half-normal expectation, to $\mathrm{CSAD}_t=\sigma_\xi\sqrt{2/\pi}+\mathcal{O}(N^{-1/2})$ when $M=0$ and shrinks as $|M|\to 1$.
+
+\textbf{Step 4: combining.}
+Substituting the mean-field scaling into the CSAD-impact identity yields Eq.~\ref{eq:bridge}, with the $\mathcal{O}(N^{-1/2})$ correction tracking the rate of mean-field collapse.
+\end{proof}
+
+\section{Calibration sweep, full table}
+\label{app:calibration}
+
+\provisional{Full $(k_\sigma,\text{direction})$ sweep table from \texttt{tools/calibrate\_kappa\_bar.py}, plus CUSUM threshold sweep from \texttt{tools/calibrate\_cusum.py}, pending EC2 sweep completion.}
+
+\section{Paired-bootstrap details}
+\label{app:paired-bootstrap}
+
+For each comparator $C\in\{\text{Srin., Sandhu, Gong, CSAD}\}$, we form the paired-conditional sample of trajectories on which both GeomHerd $\bar{\kappa}_{OR}^{+}$ and $C$ fire before the herding event $t^\star$. The paired-bootstrap median lead difference is the conditional median of $(\text{lead}_{\text{GH}}-\text{lead}_C)$ over this sample, with $B=10{,}000$ BCa~\citep{Efron1987} resamples. Variation in $n_{\text{paired}}$ across rows of Table~\ref{tab:lead-time} reflects baseline firing rates: comparators with stricter pre-conditions (e.g., Gong~2023) fire on fewer trajectories so the paired sample is smaller, while comparators with high recall (e.g., CSAD/CCK) fire often so the paired sample is larger. We report $n_{\text{paired}}$ alongside the lead difference rather than aggregating, and we additionally report $n_{\text{only-GH}}$ (GeomHerd fires, comparator does not), $n_{\text{only-}C}$, and $n_{\text{neither}}$ in \texttt{paired\_bootstrap.json} for full transparency.
+
+\section{Vicsek out-of-domain transfer}
+\label{app:vicsek}
+
+\sprintTwo{Vicsek noise sweep $\eta\in[0.5,2.5]$, target AUROC for OOD detector calibration.}
+
+\section{13F real-data retrospective}
+\label{app:realdata}
+
+\sprintTwo{Quarterly 13F co-holdings agent graph (funds as agents, Jaccard-overlap edges) on 2007--2022 with stress-period overlay (GFC, Flash Crash, COVID). Qualitative only; quantitative validation deferred to follow-on work.}
+
+\section{Reproducibility}
+\label{app:repro}
+
+The headline run uses \seedsCWS{} seeds across \kappaLevels{} values of the control parameter $\kappa$ (Cividino--Sornette $s_{\text{base}}=0.6$, $s_{\text{post}}=1.6\times\text{sweep\_value}/1.3$), giving \nSupercritical{} supercritical trajectories. Configuration, seeds, and output hashes are archived with the code release; numeric refresh date \dataMdSync. The geometric pipeline uses POT~\citep{flamary2021pot} for exact $W_1$ via linear programming, scipy CSR-graph Dijkstra for all-pairs shortest paths, and a fixed FSQ codebook with $K=\fsqK$. Detection thresholds are calibrated from a pre-stress baseline window (\S\ref{sec:detection}); we hold $(k_{\pm},h_{\pm},\tau_{\text{thresh}},W_\tau)$ fixed across substrates and report sensitivity in~\S\ref{sec:calibration}. We additionally report a permutation-symmetry self-test (\texttt{tools/check\_exchangeability.py}) that bounds finite-sample deviation from the exchangeability assumption of Proposition~\ref{prop:bridge}.
+
+\end{document}

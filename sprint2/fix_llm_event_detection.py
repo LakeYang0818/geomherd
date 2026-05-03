@@ -50,16 +50,26 @@ def _action_majority_event(actions: np.ndarray,
 
 def _order_parameter_event(actions: np.ndarray,
                            skip_initial: int,
-                           k_sigma: float = 2.5) -> int:
+                           baseline_window: int = 200,
+                           k_sigma: float = 2.5,
+                           persist_steps: int = 3) -> int:
     M = np.sign(actions).mean(axis=1)
-    if M.size <= skip_initial + 50:
+    start = skip_initial + baseline_window
+    if M.size <= start:
         return -1
-    base = M[skip_initial:skip_initial + 50]
+    base = M[skip_initial:skip_initial + baseline_window]
     mu = float(base.mean())
     sd = float(base.std() + 1e-9)
-    for t in range(skip_initial + 50, M.size):
-        if abs(M[t] - mu) > k_sigma * sd:
-            return int(t)
+    thr = k_sigma * sd
+    ps = max(1, int(persist_steps))
+    run = 0
+    for t in range(start, M.size):
+        if abs(M[t] - mu) > thr:
+            run += 1
+            if run >= ps:
+                return int(t - ps + 1)
+        else:
+            run = 0
     return -1
 
 
@@ -123,7 +133,7 @@ def main() -> None:
     persist = int(le.get("persist_steps", 5))
 
     e1 = _action_majority_event(actions, skip_initial, maj_thr, persist)
-    e2 = _order_parameter_event(actions, skip_initial, k_sigma=2.5)
+    e2 = _order_parameter_event(actions, skip_initial, baseline_window=200, k_sigma=2.5)
     e3 = _cumulative_drift_event(actions, skip_initial, k_sigma=2.0)
 
     out = {

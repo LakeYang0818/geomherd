@@ -13,6 +13,17 @@ set -uo pipefail
 # Note: we deliberately don't `set -e` at the top — we want to continue past
 # a sprint failure, write ERROR.json, and still run the post-run grace + shutdown.
 
+# BLAS thread caps (2026-05-03) — export before any Python child inherits env.
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export BLIS_NUM_THREADS=1
+export VECLIB_MAXIMUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1
+# Default headline E1 config (binary + LP). Override for cosine ablation, e.g.:
+#   E1_CONFIG=MAGeomHerd/configs/E1_headtohead_v34c_cws_cosine_ablation.yaml
+export E1_CONFIG="${E1_CONFIG:-MAGeomHerd/configs/E1_headtohead_v34d_cws_binary.yaml}"
+
 REPO_DIR="/home/ec2-user/geomherd"
 LOG_FILE="/home/ec2-user/run_sprints.log"
 S3_LOG="s3://$S3_BUCKET/logs/run_sprints.log"
@@ -23,12 +34,27 @@ cd "$REPO_DIR"
 # ── helpers ────────────────────────────────────────────────────────────────
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
+# IMDSv2 (token) + IMDSv1 fallback — v1 alone often returns 401 on modern AL2023.
+ec2_instance_id() {
+  local token id
+  token=$(curl -sS -m 2 -X PUT "http://169.254.169.254/latest/api/token" \
+    -H "X-aws-ec2-metadata-token-ttl-seconds: 21600" 2>/dev/null) || true
+  if [[ -n "$token" ]]; then
+    id=$(curl -sS -m 2 -H "X-aws-ec2-metadata-token: $token" \
+      "http://169.254.169.254/latest/meta-data/instance-id" 2>/dev/null) || true
+  fi
+  if [[ -z "$id" || "$id" == *"401"* || "$id" == *"404"* ]]; then
+    id=$(curl -sS -m 2 "http://169.254.169.254/latest/meta-data/instance-id" 2>/dev/null) || true
+  fi
+  echo "${id:-unknown}"
+}
+
 write_status() {
   # write_status <stage> [<extra-json>]
   local stage="$1"
   local extra="${2:-}"
   local body
-  body="{\"stage\":\"$stage\",\"heartbeat_utc\":\"$(ts)\",\"instance_id\":\"$(curl -s http://169.254.169.254/latest/meta-data/instance-id || echo unknown)\""
+  body="{\"stage\":\"$stage\",\"heartbeat_utc\":\"$(ts)\",\"instance_id\":\"$(ec2_instance_id)\""
   if [[ -n "$extra" ]]; then body+=",\"extra\":$extra"; fi
   body+="}"
   echo "$body" | aws s3 cp - "s3://$S3_BUCKET/state/STATUS.json" --quiet 2>/dev/null || true
@@ -52,7 +78,7 @@ write_sentinel() {
   "kind": "$kind",
   "message": "$msg",
   "completed_utc": "$(ts)",
-  "instance_id": "$(curl -s http://169.254.169.254/latest/meta-data/instance-id || echo unknown)"
+  "instance_id": "$(ec2_instance_id)"
 }
 EOF
 )
@@ -81,7 +107,7 @@ SYNC_PID=$!
 LOG_PID=$!
 
 cleanup_bg() {
-  kill "$SYNC_PID" "$LOG_PID" 2>/dev/null || true
+  kill "$SYNC_PID" "$LOG_PID" "${SPRINT2_HB_PID:-}" "${SPRINT4_HB_PID:-}" 2>/dev/null || true
 }
 trap cleanup_bg EXIT
 
@@ -90,10 +116,20 @@ SPRINT2_START="$(ts)"
 echo "[$(ts)] === SPRINT 2 START ==="
 write_status "sprint2_running"
 
+(
+  while sleep "${SPRINT2_HEARTBEAT_INTERVAL:-120}"; do
+    write_status "sprint2_running" "{\"inner_heartbeat\":true,\"spr\":\"2\"}"
+  done
+) &
+SPRINT2_HB_PID=$!
+
 set +e
 bash sprint2/run_sprint2_all.sh
 SPRINT2_RC=$?
 set -e
+
+kill "${SPRINT2_HB_PID}" 2>/dev/null || true
+unset SPRINT2_HB_PID
 
 echo "[$(ts)] === SPRINT 2 EXIT CODE: $SPRINT2_RC ==="
 sync_results
@@ -116,10 +152,20 @@ if [[ "${RUN_SPRINT_4:-1}" == "1" ]]; then
   echo "[$(ts)] === SPRINT 4 START ==="
   write_status "sprint4_running"
 
+  (
+    while sleep "${SPRINT4_HEARTBEAT_INTERVAL:-180}"; do
+      write_status "sprint4_running" "{\"inner_heartbeat\":true,\"spr\":\"4\"}"
+    done
+  ) &
+  SPRINT4_HB_PID=$!
+
   set +e
   bash sprint4/run_sprint4_all.sh
   SPRINT4_RC=$?
   set -e
+
+  kill "${SPRINT4_HB_PID}" 2>/dev/null || true
+  unset SPRINT4_HB_PID
 
   echo "[$(ts)] === SPRINT 4 EXIT CODE: $SPRINT4_RC ==="
   sync_results

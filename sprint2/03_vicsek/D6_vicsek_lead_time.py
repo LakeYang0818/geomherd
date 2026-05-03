@@ -46,10 +46,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing as mp
+import subprocess
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from dataclasses import dataclass, field
+from collections import defaultdict
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -75,6 +78,172 @@ from common.utils.statistics import (                                    # noqa:
     bca_ci,
     cluster_bootstrap_lead,
 )
+
+# Per-trajectory wall-clock cap (OOM-killed workers surface as hang without this).
+RESULT_TIMEOUT_SEC = 600
+# Avoid infinite retry if a (η, seed) is pathologically slow or broken.
+_MAX_RETRIES_PER_TRAJECTORY = 3
+
+
+def _work_key(w: dict) -> Tuple[float, int]:
+    return (float(w["eta"]), int(w["seed"]))
+
+
+def _physical_memory_bytes() -> Optional[int]:
+    """Best-effort total RAM for worker caps (no extra deps)."""
+    try:
+        if sys.platform == "darwin":
+            out = subprocess.check_output(
+                ["sysctl", "-n", "hw.memsize"], text=True, timeout=5
+            )
+            return int(out.strip())
+        meminfo = Path("/proc/meminfo")
+        if meminfo.is_file():
+            for line in meminfo.read_text().splitlines():
+                if line.startswith("MemTotal:"):
+                    parts = line.split()
+                    return int(parts[1]) * 1024  # kB → bytes
+    except Exception:
+        return None
+    return None
+
+
+def _cap_workers_from_memory(n_requested: int, cfg: dict) -> int:
+    """Cap parallel workers so Vicsek-sized arrays × processes stay under ~half RAM."""
+    mem = _physical_memory_bytes()
+    if mem is None:
+        return max(1, n_requested)
+    params = cfg.get("params", {})
+    n_agents = int(params.get("N", 500))
+    t_steps = int(params.get("T", 1000))
+    # Conservative fudge: several (T,N) float32 buffers + graph overhead in worker.
+    rough_bytes = int(max(200e6, n_agents * t_steps * 48))
+    usable = int(mem * 0.45)
+    cap = max(1, usable // rough_bytes)
+    return max(1, min(n_requested, cap))
+
+
+def _process_pool_executor(max_workers: int) -> ProcessPoolExecutor:
+    """Use spawn on macOS to reduce fork + native-runtime mutex crashes."""
+    if sys.platform == "darwin":
+        return ProcessPoolExecutor(
+            max_workers=max_workers,
+            mp_context=mp.get_context("spawn"),
+        )
+    return ProcessPoolExecutor(max_workers=max_workers)
+
+
+def _run_parallel_pool(work: List[dict], n_workers: int) -> List[dict]:
+    """Run Vicsek workers with per-future timeout and BrokenProcessPool recovery.
+
+    Uses ``wait(..., FIRST_COMPLETED)`` plus per-submit wall times instead of
+    ``as_completed`` alone: a dead worker can orphan a future so ``as_completed``
+    never advances, which would block ``result(timeout=...)`` forever.
+    """
+    rows: List[dict] = []
+    pending: List[dict] = list(work)
+    total = len(work)
+    retries: Dict[Tuple[float, int], int] = defaultdict(int)
+    n_workers = max(1, n_workers)
+    poll_s = min(30, max(5, RESULT_TIMEOUT_SEC // 20))
+
+    def _recycle_unhandled(batch_local: List[dict], handled: set[Tuple[float, int]]) -> None:
+        for w2 in batch_local:
+            if _work_key(w2) not in handled:
+                _requeue_or_drop(w2, pending, retries)
+
+    while pending:
+        batch = pending
+        pending = []
+        use_workers = min(n_workers, len(batch))
+        with _process_pool_executor(use_workers) as ex:
+            fut_to_w = {ex.submit(_run_one_vicsek, w): w for w in batch}
+            t_submit = {f: time.monotonic() for f in fut_to_w}
+            handled_keys: set[Tuple[float, int]] = set()
+            remaining: set = set(fut_to_w.keys())
+            pool_recycle = False
+
+            while remaining and not pool_recycle:
+                now = time.monotonic()
+                overdue = [f for f in remaining if now - t_submit[f] > RESULT_TIMEOUT_SEC]
+                if overdue:
+                    print(
+                        f"  trajectory wall time > {RESULT_TIMEOUT_SEC}s on "
+                        f"{len(overdue)} job(s); recycling pool",
+                        flush=True,
+                    )
+                    _recycle_unhandled(batch, handled_keys)
+                    pool_recycle = True
+                    break
+
+                done, not_done = wait(remaining, timeout=poll_s, return_when=FIRST_COMPLETED)
+                remaining = not_done
+
+                if not done and remaining:
+                    oldest = max(time.monotonic() - t_submit[f] for f in remaining)
+                    print(
+                        f"  ...{len(remaining)} in flight, oldest job {oldest:.0f}s "
+                        f"(wall cap {RESULT_TIMEOUT_SEC}s per job)",
+                        flush=True,
+                    )
+
+                for fut in done:
+                    w = fut_to_w[fut]
+                    try:
+                        rows.append(fut.result(timeout=0))
+                        handled_keys.add(_work_key(w))
+                        print(f"  done {len(rows)} / {total}", flush=True)
+                    except TimeoutError as e:
+                        print(
+                            f"  trajectory timeout ({RESULT_TIMEOUT_SEC}s): {e!r}; "
+                            "recycling pool",
+                            flush=True,
+                        )
+                        _recycle_unhandled(batch, handled_keys)
+                        pool_recycle = True
+                        break
+                    except BrokenProcessPool as e:
+                        print(f"  BrokenProcessPool: {e!r}; recycling pool", flush=True)
+                        _recycle_unhandled(batch, handled_keys)
+                        pool_recycle = True
+                        break
+                    except Exception as e:
+                        print(f"  worker failed: {e!r}; skipping trajectory", flush=True)
+                        handled_keys.add(_work_key(w))
+
+                if pool_recycle:
+                    break
+
+            if pool_recycle:
+                continue
+
+            # Normal exit: every batch item should be handled
+            if remaining:
+                print(
+                    f"  pool finished with {len(remaining)} pending future(s); "
+                    "recycling (orphaned workers)",
+                    flush=True,
+                )
+                _recycle_unhandled(batch, handled_keys)
+
+    return rows
+
+
+def _requeue_or_drop(
+    w: dict,
+    pending: List[dict],
+    retries: Dict[Tuple[float, int], int],
+) -> None:
+    key = _work_key(w)
+    retries[key] += 1
+    if retries[key] > _MAX_RETRIES_PER_TRAJECTORY:
+        print(
+            f"  giving up trajectory η={w['eta']} seed={w['seed']} "
+            f"after {_MAX_RETRIES_PER_TRAJECTORY} failures",
+            flush=True,
+        )
+        return
+    pending.append(w)
 
 
 # =============================================================================
@@ -197,8 +366,15 @@ def kappa_bar_alarm(
 
 
 def _run_one_vicsek(args: dict) -> dict:
+    import os as _os
+    _t_start = time.time()
     eta = float(args["eta"])
     seed = int(args["seed"])
+    print(
+        f"  [worker pid={_os.getpid()}] start eta={eta:.2f} seed={seed} "
+        f"N={int(args['N'])} T={int(args['T'])}",
+        flush=True,
+    )
     params = VicsekParams(
         N=int(args["N"]),
         L=float(args["L"]),
@@ -240,6 +416,13 @@ def _run_one_vicsek(args: dict) -> dict:
         k_sigma=float(args["k_sigma"]),
     )
 
+    _wall = time.time() - _t_start
+    print(
+        f"  [worker pid={_os.getpid()}] end   eta={eta:.2f} seed={seed} "
+        f"tau*={tau_star} alarm={alarm_t} wall={_wall:.1f}s",
+        flush=True,
+    )
+
     return {
         "eta": eta,
         "seed": seed,
@@ -254,6 +437,7 @@ def _run_one_vicsek(args: dict) -> dict:
         "snap_times": snap_t.tolist(),
         "kappa_bar": [None if not np.isfinite(x) else float(x) for x in kb],
         "polarization": pol_h[::10].tolist(),                       # downsample
+        "wall_seconds": float(_wall),
     }
 
 
@@ -399,9 +583,29 @@ def main() -> None:
     ap.add_argument("--config", type=Path, required=True)
     ap.add_argument("--max-trajectories", type=int, default=None,
                     help="cap trajectories for smoke-testing")
+    ap.add_argument(
+        "--n-workers",
+        type=int,
+        default=None,
+        help="override parallel.n_workers (e.g. 1 to force in-process for smoke)",
+    )
+    ap.add_argument(
+        "--quick-budget",
+        type=int,
+        default=None,
+        help="override params.T to this value (smoke only; bypasses YAML)",
+    )
     args = ap.parse_args()
 
+    try:
+        sys.stdout.reconfigure(line_buffering=True)  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
     cfg = yaml.safe_load(args.config.read_text())
+    if args.quick_budget is not None:
+        cfg.setdefault("params", {})["T"] = int(args.quick_budget)
+        print(f"[Vicsek] --quick-budget: T overridden to {args.quick_budget}", flush=True)
     out_dir = Path(cfg["output_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
     plot_dir = out_dir / "plots"
@@ -410,7 +614,16 @@ def main() -> None:
 
     eta_values = cfg["sweep"]["eta_values"]
     n_seeds = int(cfg["sweep"]["n_seeds_per_eta"])
-    n_workers = int(cfg.get("parallel", {}).get("n_workers", 8))
+    raw_workers = int(cfg.get("parallel", {}).get("n_workers", 4))
+    if args.n_workers is not None:
+        raw_workers = int(args.n_workers)
+    n_workers = _cap_workers_from_memory(raw_workers, cfg)
+    if n_workers < raw_workers:
+        print(
+            f"[Vicsek] capping workers {raw_workers} → {n_workers} "
+            "from host RAM vs Vicsek (N,T) footprint",
+            flush=True,
+        )
 
     base_args = {
         "N": cfg["params"]["N"],
@@ -438,28 +651,64 @@ def main() -> None:
     if args.max_trajectories is not None:
         work = work[:args.max_trajectories]
 
-    print(f"[Vicsek] running {len(work)} trajectories on {n_workers} workers")
+    print(
+        f"[Vicsek] running {len(work)} trajectories on {n_workers} workers "
+        f"(per-job timeout {RESULT_TIMEOUT_SEC}s)",
+        flush=True,
+    )
     t0 = time.time()
     rows: List[dict] = []
     if n_workers <= 1:
-        for w in work:
+        for i, w in enumerate(work, start=1):
             rows.append(_run_one_vicsek(w))
+            print(f"  done {i} / {len(work)}", flush=True)
     else:
-        with ProcessPoolExecutor(max_workers=n_workers) as ex:
-            futs = [ex.submit(_run_one_vicsek, w) for w in work]
-            for i, f in enumerate(as_completed(futs)):
-                rows.append(f.result())
-                if (i + 1) % 10 == 0:
-                    print(f"  done {i + 1} / {len(work)}")
+        rows = _run_parallel_pool(work, n_workers)
     elapsed = time.time() - t0
-    print(f"[Vicsek] {len(rows)} trajectories in {elapsed:.1f}s")
+    print(f"[Vicsek] {len(rows)} / {len(work)} trajectories in {elapsed:.1f}s", flush=True)
 
     # Persist per-trajectory rows
     (out_dir / "per_trajectory.json").write_text(json.dumps(rows, indent=2))
 
-    # Aggregate
+    # Always write a meaningful summary, even if zero rows came back.
     eta_critical = float(cfg["params"]["eta_critical"])
+    if not rows:
+        empty_summary = {
+            "per_eta": {},
+            "auroc": None,
+            "auroc_ci": [None, None],
+            "abm_headline_auroc": float(cfg["report"]["abm_headline_auroc"]),
+            "abm_headline_auroc_ci": list(cfg["report"]["abm_headline_auroc_ci"]),
+            "degradation_vs_abm": None,
+            "gate": {
+                "verdict": "FAIL",
+                "reason": "no trajectories produced rows (every worker timed out or crashed)",
+                "ci_excludes_random": False,
+                "degradation_under_threshold": False,
+            },
+            "n_trajectories_attempted": len(work),
+            "n_trajectories_completed": 0,
+            "elapsed_seconds": elapsed,
+        }
+        (out_dir / "summary.json").write_text(json.dumps(empty_summary, indent=2, default=str))
+        (out_dir / "auroc_vs_abm.json").write_text(json.dumps({
+            "auroc_vicsek": None,
+            "auroc_vicsek_ci": [None, None],
+            "auroc_abm_headline": empty_summary["abm_headline_auroc"],
+            "auroc_abm_headline_ci": empty_summary["abm_headline_auroc_ci"],
+            "degradation": None,
+            "gate": empty_summary["gate"],
+        }, indent=2))
+        print("=" * 72, flush=True)
+        print(f"  Vicsek lead-time verdict: FAIL (no rows)", flush=True)
+        print(f"    attempted={len(work)} completed=0 elapsed={elapsed:.1f}s", flush=True)
+        print("=" * 72, flush=True)
+        return
+
     agg = _aggregate(rows, cfg, eta_critical)
+    agg["n_trajectories_attempted"] = len(work)
+    agg["n_trajectories_completed"] = len(rows)
+    agg["elapsed_seconds"] = elapsed
     (out_dir / "summary.json").write_text(json.dumps(agg, indent=2, default=str))
     (out_dir / "auroc_vs_abm.json").write_text(json.dumps({
         "auroc_vicsek": agg["auroc"],
@@ -471,15 +720,22 @@ def main() -> None:
     }, indent=2))
     (out_dir / "eta_sweep_summary.json").write_text(json.dumps(agg["per_eta"], indent=2, default=str))
 
-    _plot_traces(rows, plot_dir)
+    try:
+        _plot_traces(rows, plot_dir)
+    except Exception as e:
+        print(f"[Vicsek] plot failed (non-fatal): {e!r}", flush=True)
 
-    print("=" * 72)
-    print(f"  Vicsek lead-time verdict: {agg['gate']['verdict']}")
-    print(f"    AUROC               : {agg['auroc']:.3f}  CI {agg['auroc_ci']}")
-    print(f"    ABM headline AUROC  : {agg['abm_headline_auroc']:.3f}  CI {agg['abm_headline_auroc_ci']}")
-    print(f"    degradation         : {agg['degradation_vs_abm']:.3f}")
-    print("=" * 72)
+    auroc_str = "n/a" if agg.get("auroc") is None else f"{agg['auroc']:.3f}"
+    deg_str = "n/a" if agg.get("degradation_vs_abm") is None else f"{agg['degradation_vs_abm']:.3f}"
+    print("=" * 72, flush=True)
+    print(f"  Vicsek lead-time verdict: {agg['gate']['verdict']}", flush=True)
+    print(f"    AUROC               : {auroc_str}  CI {agg['auroc_ci']}", flush=True)
+    print(f"    ABM headline AUROC  : {agg['abm_headline_auroc']:.3f}  CI {agg['abm_headline_auroc_ci']}", flush=True)
+    print(f"    degradation         : {deg_str}", flush=True)
+    print(f"    completed           : {len(rows)} / {len(work)}", flush=True)
+    print("=" * 72, flush=True)
 
 
 if __name__ == "__main__":
     main()
+

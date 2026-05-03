@@ -2,7 +2,7 @@
 
 Modules
 -------
-ollivier_ricci      — ORC via Sinkhorn, Ricci flow, τ_sing first-passage
+ollivier_ricci      — ORC via POT exact LP (default) or Sinkhorn, Ricci flow, τ_sing
 csad_bridge         — Proposition 1 functional bridge + augmented CCK +
                       Granger causality + wild bootstrap (D4)
 curvature_features  — robust 5-dim curvature feature set (mean, q10,

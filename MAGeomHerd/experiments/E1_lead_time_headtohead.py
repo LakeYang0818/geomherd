@@ -51,14 +51,36 @@ Usage
 -----
     python -m MAGeomHerd.experiments.E1_lead_time_headtohead --config E1_headtohead
     python -m MAGeomHerd.experiments.E1_lead_time_headtohead --quick
+    python -m MAGeomHerd.experiments.E1_lead_time_headtohead --config MAGeomHerd/configs/E1_headtohead_v34c_cws_scale2.yaml \\
+        --quick --n-seeds-per-value 5 --kappa-bar-k-sigma 2.0 --kappa-bar-direction up \\
+        --output-suffix _calib_k2.0_up
 """
 
 from __future__ import annotations
 
+import os
+import sys
+
+# macOS + conda: pin BLAS/OpenMP *before* NumPy / SciPy / POT load.  Otherwise
+# `libc++abi: mutex lock failed: Invalid argument` can abort when POT's LP
+# backend and MKL/OpenBLAS both initialize OpenMP (E1 is often run directly,
+# unlike parallel_seed_runner which already sets these in its parent).
+_BLAS_ENV_VARS = (
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "BLIS_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+)
+for _k in _BLAS_ENV_VARS:
+    os.environ.setdefault(_k, "1")
+# Intel OpenMP duplicate-runtime guard (harmless if unused).
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
 import argparse
 import importlib
 import json
-import sys
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -74,6 +96,8 @@ from common.baselines import (
     Srinivasan2026Config, srinivasan2026_alarm,
     Tessera2026Config, tessera2026_alarm,
 )
+from common.baselines.jiang2023 import Jiang2023Detector
+from common.baselines.lsv1992 import LSVDetector
 from common.geometry.agent_graph import (
     AgentGraphConfig,
     agent_graph_trajectory,
@@ -300,18 +324,33 @@ def detect_event_onset_llm_agent(
 def detect_event_onset_llm_order_parameter(
     actions: np.ndarray,
     skip_initial: int,
+    *,
+    baseline_window: int = 200,
     k_sigma: float = 2.5,
+    persist_steps: int = 3,
 ) -> int:
-    """CWS-style z-score on M(t) = mean signed action (supercritical onset)."""
+    """CWS-style z-score on M(t) = mean signed action (supercritical onset).
+
+    Matches sprint2 ``llm_event_definition._order_parameter_event``: baseline (μ, σ)
+    on ``M[skip_initial:skip_initial+baseline_window]``, then sustained crossing.
+    """
     M = np.sign(actions).mean(axis=1)
-    if M.size <= skip_initial + 50:
+    ps = max(1, int(persist_steps))
+    start_scan = skip_initial + int(baseline_window)
+    if M.size <= start_scan:
         return -1
-    base = M[skip_initial : skip_initial + 50]
+    base = M[skip_initial : skip_initial + int(baseline_window)]
     mu = float(base.mean())
     sd = float(base.std() + 1e-9)
-    for t in range(skip_initial + 50, M.size):
-        if abs(M[t] - mu) > k_sigma * sd:
-            return int(t)
+    thr = float(k_sigma * sd)
+    run = 0
+    for t in range(start_scan, M.size):
+        if abs(M[t] - mu) > thr:
+            run += 1
+            if run >= ps:
+                return int(t - ps + 1)
+        else:
+            run = 0
     return -1
 
 
@@ -374,12 +413,22 @@ def run_one_trajectory(
                                            ramp_cfg["baseline_T"]))
         llm_event_cfg = ramp_cfg.get("llm_agent_event", {})
         skip_initial = int(llm_event_cfg.get("skip_initial", 100))
-        det = str(llm_event_cfg.get("detector", "majority")).lower()
+        det_raw = llm_event_cfg.get("detector") or llm_event_cfg.get(
+            "definition", "majority"
+        )
+        det = str(det_raw).lower()
         if det == "order_parameter":
             event_t = detect_event_onset_llm_order_parameter(
                 actions,
-                skip_initial=skip_initial,
+                skip_initial,
+                baseline_window=int(llm_event_cfg.get("baseline_window", 200)),
                 k_sigma=float(llm_event_cfg.get("k_sigma", 2.5)),
+                persist_steps=int(
+                    llm_event_cfg.get(
+                        "order_parameter_persist_steps",
+                        llm_event_cfg.get("op_persist_steps", 3),
+                    )
+                ),
             )
         elif det in ("cumulative_drift", "cum_drift"):
             event_t = detect_event_onset_llm_cumulative_drift(
@@ -480,7 +529,8 @@ def diag_geomherd_tau_sing(traj: Dict, baseline_T: int,
 def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
                              agent_graph_cfg: AgentGraphConfig,
                              snap_every: int, k_sigma: float = 3.0,
-                             warmup_steps: Optional[int] = None) -> Dict:
+                             warmup_steps: Optional[int] = None,
+                             direction: str = "up") -> Dict:
     eff_bt = (
         max(int(baseline_T), int(warmup_steps))
         if warmup_steps is not None
@@ -496,17 +546,29 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
         return {"alarm_t": -1, "method": "geomherd_kappa_bar"}
     mu = float(base_vals.mean())
     sigma = float(base_vals.std(ddof=1) + 1e-12)
-    threshold = mu + k_sigma * sigma
+    direction = str(direction or "up").lower().strip()
+    thr_hi = mu + k_sigma * sigma
+    thr_lo = mu - k_sigma * sigma
+
+    def _fires(v: float) -> bool:
+        if not np.isfinite(v):
+            return False
+        if direction == "down":
+            return bool(v <= thr_lo)
+        if direction == "abs":
+            return bool(abs(v - mu) >= k_sigma * sigma)
+        # "up" and any unknown → upper-tail (legacy default)
+        return bool(v >= thr_hi)
+
+    threshold = float(thr_hi if direction != "down" else thr_lo)
     for i, t_snap in enumerate(snap_times):
         if t_snap < eff_bt:
             continue
-        v = kbar[i]
-        if not np.isfinite(v):
-            continue
-        if v >= threshold:
-            return {"alarm_t": int(t_snap), "threshold": float(threshold),
+        v = float(kbar[i])
+        if _fires(v):
+            return {"alarm_t": int(t_snap), "threshold": threshold,
                     "method": "geomherd_kappa_bar"}
-    return {"alarm_t": -1, "threshold": float(threshold),
+    return {"alarm_t": -1, "threshold": threshold,
             "method": "geomherd_kappa_bar"}
 
 
@@ -546,6 +608,10 @@ def diag_gong2023(traj: Dict, baseline_T: int, cfg_dict: Dict,
 
 def diag_tessera2026(traj: Dict, baseline_T: int, cfg_dict: Dict,
                       snap_every: int) -> Dict:
+    # v34d patch: propagate `degenerate` and `baseline_cv` so the diagnostics
+    # aggregator can distinguish "detector never fired because threshold
+    # never crossed" from "detector cannot fire because the saturated
+    # baseline made σ collapse below numerical resolution".
     cfg = Tessera2026Config(
         agent_graph_cfg=normalize_agent_graph_cfg(
             cfg_dict.get("agent_graph_cfg")),
@@ -554,7 +620,56 @@ def diag_tessera2026(traj: Dict, baseline_T: int, cfg_dict: Dict,
         direction=str(cfg_dict.get("direction", "up")),
     )
     res = tessera2026_alarm(traj["actions"], baseline_T, cfg)
-    return {"alarm_t": int(res["alarm_t"]), "method": "tessera2026"}
+    mu = res.get("baseline_mean", float("nan"))
+    sigma_floored = res.get("sigma_floored", float("nan"))
+    if mu == mu and sigma_floored == sigma_floored and abs(mu) > 1e-12:
+        baseline_cv = float(sigma_floored / abs(mu))
+    else:
+        baseline_cv = float("nan")
+    return {
+        "alarm_t": int(res["alarm_t"]),
+        "method": "tessera2026",
+        "degenerate": bool(res.get("degenerate", False)),
+        "baseline_cv": baseline_cv,
+    }
+
+
+def diag_jiang2023(traj: Dict, baseline_T: int, cfg_dict: Dict,
+                   snap_every: int) -> Dict:
+    """Jiang et al. (2023) Ricci-on-cross-excitation baseline (see jiang2023.py)."""
+    _ = baseline_T, snap_every
+    det = Jiang2023Detector(
+        window=int(cfg_dict.get("window", 100)),
+        stride=int(cfg_dict.get("stride", 5)),
+        threshold=float(cfg_dict.get("threshold", 0.3)),
+        alpha_lazy=float(cfg_dict.get("alpha_lazy", 0.5)),
+        baseline_window=int(cfg_dict.get("baseline_window", 200)),
+        k_sigma=float(cfg_dict.get("k_sigma", 2.0)),
+        direction=str(cfg_dict.get("direction", "down")),
+    )
+    alarm_t = det.compute_alarm_t(
+        np.asarray(traj["actions"], dtype=np.float64))
+    return {"alarm_t": int(alarm_t) if alarm_t is not None else -1,
+            "method": "jiang2023"}
+
+
+def diag_lsv1992(traj: Dict, baseline_T: int, cfg_dict: Dict,
+                  snap_every: int) -> Dict:
+    """LSV trading-overlap statistic on the action stream (see lsv1992.py)."""
+    _ = snap_every
+    _ = baseline_T
+    actions = np.asarray(traj["actions"], dtype=np.float64)
+    if actions.ndim == 2:
+        actions = actions[..., np.newaxis]
+    det = LSVDetector(
+        window=int(cfg_dict.get("window", 100)),
+        baseline_window=int(cfg_dict.get("baseline_window", 200)),
+        k_sigma=float(cfg_dict.get("k_sigma", 2.0)),
+        direction=str(cfg_dict.get("direction", "up")),
+    )
+    alarm_t = det.compute_alarm_t(actions)
+    return {"alarm_t": int(alarm_t) if alarm_t is not None else -1,
+            "method": "lsv1992"}
 
 
 # =============================================================================
@@ -579,11 +694,14 @@ DIAG_DISPATCH = {
     "geomherd_kappa_bar": lambda traj, b, c, s: diag_geomherd_kappa_bar(
         traj, b, normalize_agent_graph_cfg(c.get("agent_graph_cfg")), s,
         k_sigma=float(c.get("k_sigma", 3.0)),
-        warmup_steps=c.get("warmup_steps")),
+        warmup_steps=c.get("warmup_steps"),
+        direction=str(c.get("direction", "up"))),
     "srinivasan2026": lambda traj, b, c, s: diag_srinivasan2026(traj, b, c, s),
     "sandhu2016":     lambda traj, b, c, s: diag_sandhu2016(traj, b, c, s),
     "gong2023":       lambda traj, b, c, s: diag_gong2023(traj, b, c, s),
     "tessera2026":    lambda traj, b, c, s: diag_tessera2026(traj, b, c, s),
+    "lsv1992":        lambda traj, b, c, s: diag_lsv1992(traj, b, c, s),
+    "jiang2023":    lambda traj, b, c, s: diag_jiang2023(traj, b, c, s),
 }
 
 
@@ -606,6 +724,9 @@ def run_diagnostics_on_trajectory(
                       "lead_t": lead_time(d["alarm_t"], event_t)}
         if "error" in d:
             out[name]["error"] = d["error"]
+        for k in ("degenerate", "baseline_cv"):
+            if k in d:
+                out[name][k] = d[k]
     return out
 
 
@@ -694,32 +815,82 @@ def compute_delta(per_traj_results: List[Dict],
     return out
 
 
-def diagnostics_health(per_traj_results: List[Dict]) -> Dict[str, Any]:
+def diagnostics_health(
+    per_traj_results: List[Dict],
+    supercrit_cutoff: Optional[float] = None,
+) -> Dict[str, Any]:
     """Per-(substrate, diagnostic) detection rate, used to spot baselines
     that failed to fire — surfaces threshold-tuning issues without re-running
-    everything."""
+    everything.
+
+    When ``supercrit_cutoff`` is set, also report fire rates split by
+    sweep_value >= cutoff (supercritical) vs below (subcritical) for
+    calibration sweeps on κ̄_OR.
+    """
     per_sub: Dict[str, Dict[str, Dict[str, int]]] = {}
+    per_sub_super: Dict[str, Dict[str, Dict[str, int]]] = {}
+    per_sub_sub: Dict[str, Dict[str, Dict[str, int]]] = {}
     for r in per_traj_results:
         sub = r["substrate"]
         per_sub.setdefault(sub, {})
+        if supercrit_cutoff is not None:
+            per_sub_super.setdefault(sub, {})
+            per_sub_sub.setdefault(sub, {})
+        is_super = (
+            supercrit_cutoff is not None
+            and float(r["sweep_value"]) >= float(supercrit_cutoff)
+        )
         for diag, dval in r["diags"].items():
             d_dict = per_sub[sub].setdefault(
-                diag, {"fired": 0, "total": 0, "events": 0})
+                diag, {"fired": 0, "total": 0, "events": 0, "degenerate": 0})
             d_dict["total"] += 1
             if dval["alarm_t"] >= 0:
                 d_dict["fired"] += 1
+            if dval.get("degenerate", False):
+                d_dict["degenerate"] += 1
             if r["event_t"] >= 0:
                 d_dict["events"] += 1
+            if supercrit_cutoff is not None:
+                bucket_super = per_sub_super[sub].setdefault(
+                    diag, {"fired": 0, "total": 0, "events": 0, "degenerate": 0})
+                bucket_sub = per_sub_sub[sub].setdefault(
+                    diag, {"fired": 0, "total": 0, "events": 0, "degenerate": 0})
+                if is_super:
+                    b = bucket_super
+                else:
+                    b = bucket_sub
+                b["total"] += 1
+                if dval["alarm_t"] >= 0:
+                    b["fired"] += 1
+                if dval.get("degenerate", False):
+                    b["degenerate"] += 1
+                if r["event_t"] >= 0:
+                    b["events"] += 1
     out: Dict[str, Any] = {}
     for sub, diags in per_sub.items():
         out[sub] = {}
         for diag, dct in diags.items():
-            out[sub][diag] = {
+            n_deg = dct.get("degenerate", 0)
+            row = {
                 "fire_rate": dct["fired"] / max(dct["total"], 1),
                 "event_rate": dct["events"] / max(dct["total"], 1),
                 "n_fired": dct["fired"],
                 "n_total": dct["total"],
+                "n_degenerate": n_deg,
+                "degenerate_rate": n_deg / max(dct["total"], 1),
             }
+            if supercrit_cutoff is not None:
+                ds = per_sub_super.get(sub, {}).get(diag, {"fired": 0, "total": 0, "degenerate": 0})
+                db = per_sub_sub.get(sub, {}).get(diag, {"fired": 0, "total": 0, "degenerate": 0})
+                row["fire_rate_supercritical"] = ds["fired"] / max(ds["total"], 1)
+                row["n_fired_supercritical"] = ds["fired"]
+                row["n_total_supercritical"] = ds["total"]
+                row["n_degenerate_supercritical"] = ds.get("degenerate", 0)
+                row["fire_rate_subcritical"] = db["fired"] / max(db["total"], 1)
+                row["n_fired_subcritical"] = db["fired"]
+                row["n_total_subcritical"] = db["total"]
+                row["n_degenerate_subcritical"] = db.get("degenerate", 0)
+            out[sub][diag] = row
     return out
 
 
@@ -789,6 +960,31 @@ def main():
                      default="MAGeomHerd/configs/E1_headtohead.yaml")
     ap.add_argument("--out-dir", type=str, default=None)
     ap.add_argument("--quick", action="store_true", help="Tiny smoke run.")
+    ap.add_argument(
+        "--n-seeds-per-value",
+        type=int,
+        default=None,
+        help="Override sweep.n_seeds_per_value after --quick (calibration).",
+    )
+    ap.add_argument(
+        "--kappa-bar-k-sigma",
+        type=float,
+        default=None,
+        help="Override diagnostics.geomherd_kappa_bar.k_sigma.",
+    )
+    ap.add_argument(
+        "--kappa-bar-direction",
+        type=str,
+        default=None,
+        choices=("up", "down", "abs"),
+        help="Override diagnostics.geomherd_kappa_bar.direction.",
+    )
+    ap.add_argument(
+        "--output-suffix",
+        type=str,
+        default=None,
+        help="Append to output_dir basename (e.g. _calib_k2.0_up).",
+    )
     args = ap.parse_args()
 
     cfg_path = Path(args.config)
@@ -798,8 +994,20 @@ def main():
     cfg = load_config(cfg_path)
     if args.quick:
         cfg = apply_quick(cfg)
+    if args.n_seeds_per_value is not None:
+        cfg.setdefault("sweep", {})["n_seeds_per_value"] = int(args.n_seeds_per_value)
 
-    out_dir = Path(args.out_dir or cfg["output_dir"]).resolve()
+    kb = cfg.get("diagnostics", {}).get("geomherd_kappa_bar")
+    if kb is not None:
+        if args.kappa_bar_k_sigma is not None:
+            kb["k_sigma"] = float(args.kappa_bar_k_sigma)
+        if args.kappa_bar_direction is not None:
+            kb["direction"] = str(args.kappa_bar_direction)
+
+    base_out = Path(args.out_dir or cfg["output_dir"])
+    if args.output_suffix:
+        base_out = Path(str(base_out) + str(args.output_suffix))
+    out_dir = base_out.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / "config_used.yaml", "w") as f:
         yaml.safe_dump(cfg, f, sort_keys=False)
@@ -867,7 +1075,7 @@ def main():
     sc = float(cfg.get("report", {}).get("supercritical_cutoff", 1.5))
     summary = aggregate_lead_times(per_traj_results, supercrit_cutoff=sc)
     delta = compute_delta(per_traj_results, supercrit_cutoff=sc)
-    health = diagnostics_health(per_traj_results)
+    health = diagnostics_health(per_traj_results, supercrit_cutoff=sc)
 
     (out_dir / "lead_times_summary.json").write_text(
         json.dumps(summary, indent=2, default=str))

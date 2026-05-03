@@ -1,292 +1,222 @@
-# GeomHerd — MASTERPLAN
+# GeomHerd MASTERPLAN — v3 (2026-05-03)
 
-> **Collaborators:** use [`paper/MASTERPLAN_COLLABORATORS.md`](paper/MASTERPLAN_COLLABORATORS.md) — short outline + claims; this file keeps repo/sprint detail.
+> **Golden source.** This file is the source of truth for what the paper
+> claims, what code produces what, and what runs are still pending.
+> Anything in `main.tex`, `paper/refs.bib`, or commit messages that
+> contradicts this file is wrong; this file wins.
 
 ---
 
-## Manuscript & repository map (read first)
+## 1 · Headline pivot
 
-### Manuscript — `paper/main.tex`
+> **GeomHerd is a forward-looking geometric framework for quantifying
+> herding via discrete Ricci curvature on the AGENT INTERACTION GRAPH,
+> with explicit sign decomposition into a HERDING channel (positive
+> curvature) and a CONTAGION channel (negative curvature).**
+
+The substrate pivot from price-correlation graph to agent graph is the
+"why earlier than price-based detectors" claim. The sign decomposition
+is the "what's actually new vs. Sandhu/Srinivasan/Wang" claim and the
+load-bearing structural insight grounding our framework in the
+community/bridge interpretation of Sia 2019 / Ni 2019.
+
+| Claim | Producer | Status |
+|---|---|---|
+| Conditional lead +173.2 over Srinivasan, p=0.003, n=25 | `paired_bootstrap.json` (v34c CWS) | ✅ Real |
+| Conditional lead +188.4 over Sandhu, p=0.0005, n=25 | `paired_bootstrap.json` (v34c CWS) | ✅ Real |
+| Conditional lead +297.7 over Gong, p<0.001, n=22 | `paired_bootstrap.json` (v34c CWS) | ✅ Real |
+| Conditional lead +40 over CSAD, p=0.42, n=28 | `paired_bootstrap.json` (v34c CWS) | ✅ Real (NS) |
+| κ̄_OR^+ recall on supercriticals = 11.7% | `diagnostics_health.json` (v34c CWS) | ✅ Real |
+| κ̄_OR^+ conditional median lead = 272 steps | `lead_times_summary.json` (v34c CWS) | ✅ Real |
+| β_- contagion-channel detection on supercriticals | NEW: `MAGeomHerd/results/E1_v34d_*` | ⏳ Pending v34d |
+| Mean-field bridge to CSAD (Prop 1) | Symbolic only | ✅ Stable |
+| 7-axis evaluation panel (AUROC/AUPRC/Brier/ETTD/FAR/RES) | `MAGeomHerd/extended_metrics.py` aggregator | ⏳ Pending v34d |
+| Augmented CCK γ_3 < 0 | `tools/extract_returns_for_sprint3.py` + Sprint 3 T2.4 | ⏳ Pending v34d |
+| LSV trade-flow herding row | `common/baselines/lsv1992.py` (v2) wired into driver | ⏳ Pending v34d |
+| Jiang 2023 PP curvature row | `common/baselines/jiang2023.py` (v3) wired into driver | ⏳ Pending v34d |
+| Scheffer 2009 critical-slowing-down sanity check | `extended_metrics.critical_slowing_down` | ⏳ Pending v34d |
+
+**Profile.** GeomHerd is a sparse, high-precision, conditional-lead-time-
+positive complement to price-based detectors — not a substitute. We are
+explicit about this trade-off throughout the paper and never claim it
+beats CSAD/Sandhu on recall.
+
+---
+
+## 2 · The big pivot from v2 → v3 (sign decomposition + CUSUM)
+
+### 2.1 Why we pivoted
+
+The v2 paper had two fragility risks. Reading the deep-research literature
+report exposed them:
+
+1. **Downward direction had `med_lead = -207`.** The z-score detector at
+   k=1.0 fired on subcriticals at a 0–20% rate and only fired
+   *post-event* on supercriticals (negative lead). This is the canonical
+   failure mode of a Shewhart-style detector against a Scheffer 2009
+   critical-slowing-down regime: ARL on a slow drift is too long. The
+   research recommended exactly the detector swap we now make.
+
+2. **Single global κ̄_OR scalar conflated two distinct phenomena.**
+   Sia 2019 and Ni 2019 establish that positively curved edges form
+   communities and negatively curved edges form bridges between them.
+   Jiang 2023 shows empirically (real markets, point-process Ricci
+   curvature) that more-negative curvature → higher contagion risk.
+   Treating κ̄_OR as one number erases this structure; sign decomposition
+   surfaces it as two separately-monitored signals.
+
+### 2.2 The pivot
+
+| | v2 | v3 |
+|---|---|---|
+| Curvature signal | Single scalar κ̄_OR | Two channels: κ̄_OR^+ (herding) + β_-(t) (contagion bridges) |
+| Detector | z-score, σ-rule | CUSUM (Page 1954) + Kendall-τ (slope), OR-combined for downward |
+| ARL on noise (h=5σ, k=0.5σ) | n/a | ~930 — high-precision regime |
+| Theoretical bridge | Mean-field → CSAD (Prop 1) | Same, plus Sia/Ni community/bridge geometry |
+| Closest competitor | Sandhu / Srinivasan (price corr.) | + Jiang 2023 (PP-Ricci on agent action streams) |
+| Paper structure | 5-section flat | 6-section THGNN/HTGNN template |
+
+### 2.3 What's preserved from v1/v2
+
+- The **substrate pivot** insight (price-correlation graph → agent interaction graph) is unchanged.
+- The **POT-LP exact W₁** machinery is unchanged.
+- The **conditional lead time** producer-backed numbers are unchanged.
+- The **mean-field bridge to CSAD** (Proposition 1) is unchanged.
+- **V_eff** survives as the lightweight NLP-side detector — collaborator's
+  abstract suggestion folded in: "offering a lightweight NLP-side detector
+  that is fully complementary to the geometric signal".
+- **Singularity time τ_sing** survives as the third member of the
+  geometric scalar triplet.
+
+### 2.4 Reconciliation note (collaborator abstract)
+
+The collaborator's revised abstract draft re-introduces "260 steps,
+n=24, CI [40, 380]" — these were dropped claims (DATA_SHEET §2.3) without
+producers. v3 preserves the **narrative arc** of the collaborator's
+draft (motivation → mean-field bridge to CSAD → conditional lead → V_eff
+with NLP framing) but uses the **producer-backed numbers** (+173.2 vs
+Srinivasan, +188.4 vs Sandhu, +297.7 vs Gong, +40.0 vs CSAD). This
+choice is flagged for collaborator review.
+
+---
+
+## 3 · Code module map
 
 ```
-§1  Introduction                           — Ricci-headline storyline (5 paragraphs)
-§2  Related Work                           — herding lit + Ricci-on-financial-graphs lit + ABM lit
-§3  Method
-    §3.1 Continuous-time graph + edge weight (binary windowed action agreement)
-    §3.2 Lazy random walk on G_t
-    §3.3 Ollivier-Ricci curvature κ̄_OR; singularity time τ_sing; detection thresholds
-    §3.4 Effective volatility V_eff
-    §3.5 Consistency with the CSAD estimand   ← Proposition 1 (mean-field bridge)
-§4  Results
-    §4.1 Lead-time over correlation-graph baseline   ← THE headline experiment
-    §4.2 Effective-volatility leading mechanism      ← V_eff vs κ̄_OR cross-correlation, lag = 15
-    §4.3 Augmented CSAD consistency check (G2)       ← γ_3 = −0.43, t = −10.7
-    §4.4 Cascade-window forecasting (G3)             ← 7 herding baselines + price-only AR
-    §4.5 Cross-substrate generalization              ← Sprint 2 deliverable
-    §4.6 Out-of-domain transfer to Vicsek            ← Sprint 2 deliverable
-§5  Ablation
-§6  Conclusion
-Appendices: A Reproducibility + proof, B Substrates, C Vicsek, D Implementation,
-            E Sensitivity, F Methodology robustness, G Augmented CCK,
-            H Diagnostic health, I Cross-substrate forecasting protocol, J 13F retrospective
+common/
+  baselines/
+    lsv1992.py            v2  ✅ unit-tested (null≈0, herded≈0.35)
+    jiang2023.py          v3  ✅ NEW — closest competitor on contagion direction
+                                    (point-process Ricci on agent action stream;
+                                     fires at lead +90 on synthetic drift)
+  diagnostics/
+    cusum_slope_detector.py     v3  ✅ NEW — CUSUM (Page 1954) + Kendall-τ slope,
+                                          OR-combined for downward direction;
+                                          drop-in replacement for legacy z-score
+    curvature_sign_decomposition.py  v3  ✅ NEW — splits κ_OR into per-snapshot
+                                          (kappa_pos_mean, kappa_neg_mean,
+                                           f_below_fixed) outputs feeding the
+                                          two-channel detector
+MAGeomHerd/
+  precision_recall_aggregator.py    v2  ✅ lead-gating policy fixed
+  extended_metrics.py               v3  ✅ NEW — full 7-axis evaluation:
+                                          precision/recall/F1/FPR
+                                          + AUROC + AUPRC (with bootstrap CI)
+                                          + conditional lead median + ETTD
+                                          + Brier (with Platt-scaling)
+                                          + FAR/day
+                                          + Scheffer 2009 critical-slowing-down
+tools/                             pre-existing
+  cali_kappa_bar.py                 v2  ✅ κ̄_OR (k_σ, direction) sweep + CSV summary
+  extract_returns_for_sprint3.py    v2  ✅ unblocks Sprint 3 T2.4
+  compute_veff_kappa_xcorr.py       v2  ✅ V_eff × κ̄_OR peak-lag bootstrap
+  llm_scaling_protocol.py           v2  ✅ 4×4×3 sweep grid generator
+  calibrate_cusum.py                v3  ⏳ to be added: sweep (k_σ, h_σ, τ_thresh)
+                                          on held-out v34c slice
 ```
 
-### Repository layout (this repo)
+---
 
-| Area | Role |
-|------|------|
-| `paper/` | `main.tex`, `refs.bib`, style file; `paper/tables/*.tex`; `paper/figures/*` — **Overleaf bundle** |
-| `MAGeomHerd/` | Python simulators, pipelines, and numerical outputs (`MAGeomHerd/results/`, caches) |
-| `MAGeomHerd/paper_assets/` | Scripts that build figures into `paper/figures/` |
-| `cloud/` | AWS / laptop sync runbook |
-| Repository root | `MASTERPLAN.md`, `DATA_SHEET.md`, `Model_Training_Sprints_Guidance.md`, `run_all_sprints.sh`, `.env.example` |
+## 4 · Producer-backed numbers (LaTeX macro registry)
 
-Collaborator-facing twins (no internal run labels): `paper/MASTERPLAN_COLLABORATORS.md`, `paper/DATA_SHEET_COLLABORATORS.md`.
+All numerical claims in `main.tex` resolve through `\newcommand`s defined
+at the top of the file, each traceable to a specific JSON in
+`MAGeomHerd/results/E1_v34c_cws_scale2_kappa1.0/`:
+
+| Macro | Value | Producer JSON |
+|---|---|---|
+| `\diffSrin` | +173.2 | `paired_bootstrap.json` |
+| `\diffSrinCI` | [+52, +288] | `paired_bootstrap.json` |
+| `\nPairedSrin` | 25 | `paired_bootstrap.json` |
+| `\pSrin` | 0.003 | `paired_bootstrap.json` |
+| `\diffSandhu` | +188.4 | `paired_bootstrap.json` |
+| `\diffSandhuCI` | [+79, +308] | `paired_bootstrap.json` |
+| `\diffGong` | +297.7 | `paired_bootstrap.json` |
+| `\diffCSAD` | +40.0 | `paired_bootstrap.json` (not significant) |
+| `\fireKappaBarSuper` | 11.7% | `diagnostics_health.json` |
+| `\leadKappaBar` | 272 | `lead_times_summary.json` |
+| `\seedsCWS` | 80 | substrate config |
+| `\nTrajectories` | 400 | substrate config |
+| `\nSupercritical` | 240 | substrate config |
+| `\nSubcritical` | 160 | substrate config |
+
+Macros NOT yet backed by producers (rendered via `\provisional{}`) are:
+β_- detection rate, β_- conditional lead, full ablation table cells,
+augmented CCK γ_3, Scheffer-CSD lag-1-AC/var/skew co-fire rate, CUSUM
+threshold sweep table, LSV row, Jiang 2023 row, scaling-grid cells.
+All of these are filled in by the v34d EC2 run.
 
 ---
 
-## Part I — Where we are
+## 5 · Critical-path runs to camera-ready
 
-### 1. Project: *GeomHerd: Quantifying Herding via Ricci Flow Geometry on Agent Interaction Graphs in Multi-Agent Financial Simulators*
-
-GeomHerd applies discrete Ricci flow to the **agent interaction graph** of a multi-agent financial simulator (causal upstream), not the price correlation graph (downstream observational shadow). Same machinery, structurally earlier signal.
-
-### 2. Three metric pillars (post-discussion alignment)
-
-After alignment with the finance and ML reviewers, the paper's metric core stands on three pillars:
-
-1. `**τ_sing` as a forward-looking scalar.** Beyond static curvature `κ̄_OR(t)`, we extract from the same Ricci flow a flow-based scalar: `τ_sing(t) = inf{s > 0 : ∃ e ∈ E_t, κ_OR^(s)(e) → −∞}` — the first time a neckpinch forms when the graph at time `t` is evolved under Ricci flow. Static curvature describes the *current* graph; `τ_sing` predicts the *time-to-coordination* from it.
-2. **Agent graph as the substrate** (vs. correlation graph). Ricci flow is inherently a function of graph structure; the choice of *which* graph fundamentally determines what is being measured. The correlation graph is an observational shadow of price co-movement — by the time a neckpinch forms there, the underlying coordination has already happened. The agent graph, by contrast, has decision-makers as nodes and their windowed action agreement as edges — the lazy random walk on this graph has a direct semantic correspondence with the herding phenomenon.
-3. **Compatibility with the standard CSAD estimator.** We do not displace the Chang-Cheng-Khorana (CCK) regression; we anchor in it via a mean-field bridge (Proposition 1), and confirm empirically by adding `κ̄_OR` to the standard CCK regression and obtaining `γ_3 = −0.43` (`t = −10.7`).
-
-### 3. Phenomenological mapping (Pillar 3, motivating Proposition 1)
-
-
-| Herding state                      | CSAD (return dispersion)  | `κ̄_OR` (agent-graph curvature)          |
-| ---------------------------------- | ------------------------- | ---------------------------------------- |
-| Strong (agents follow the crowd)   | Low (returns concentrate) | High (agent neighborhoods overlap)       |
-| Weak (agents decide independently) | High (returns disperse)   | Low or negative (neighborhoods separate) |
-
-
-**Proposition 1 (mean-field bridge).** Under (i) `O(n)` mean-field herding and (ii) linear price impact `r_{i,t} = β_i M(t) + ξ_{i,t}`,
-$$\mathrm{CSAD}*t = \sigma*\xi \sqrt{2/\pi}\bigl(1 - \bar\kappa_{OR}(t)\bigr)^{1/2} + \mathcal{O}(N^{-1/2}).$$
-Sketch in §3.4 of `main.tex`; full proof in App.~A.1.
-
-### 4. Headline framing — Ricci-headline (single sharp claim) — **LOCKED**
-
-> **Core contribution (one):** Ricci flow geometry on the *agent interaction graph* as a forward-looking herding measurement instrument for financial multi-agent simulators.
->
-> **Sharp claim:** the same Ricci diagnostic fires earlier on the agent graph than on the price correlation graph (the Srinivasan 2026 setup), with bootstrap CI excluding zero on supercritical trajectories.
-
-**Empirical anchor (Sprint 1.5c, CWS, n_paired = 24):** median Δ = 260 simulator steps, 95% CI [40, 380]. The headline is defended on one calibrated ABM. Per the §4 decision rule, this is sufficient to ship the Ricci-headline.
-
-### 5. Decision rule (Ricci-headline vs. Framing 2′)
-
-Unchanged from prior versions; Framing 2′ is documented in archived planning notes and remains untriggered.
-
-
-| Trigger                                                                                                                     | Decision                                                                                                 | Status (2026-05-02)                                    |
-| --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Multi-seed median Δ ≥ 5 steps **and** bootstrap 95% CI excludes zero on ≥ 30 supercritical trajectories on at least one ABM | Ship Ricci-headline; the `.tex` stands as drafted.                                                       | **TRIGGERED on CWS** (n=24, median=260, CI=[40, 380]). |
-| Δ median ≥ 5 but CI crosses zero, **or** can only be defended on one substrate                                              | Keep Ricci-headline tone but frame headline as "co-localized lead time"; weaken §6 to consistency check. | n/a                                                    |
-| Δ median < 5 steps                                                                                                          | Switch to Framing 2′; rewrite §1, §3, §4.1.                                                              | n/a                                                    |
-
+1. ✅ **Apply v3 patches.** `paper/main.tex`, `paper/refs.bib`,
+   four code modules — bundled as `geomherd_path_b_v3_2026-05-03.tar.gz`.
+2. ⏳ **Wire detector swap into driver.** `MAGeomHerd/driver.py` registry
+   gains `cusum_kappa_pos_up`, `cusum_plus_slope_beta_neg`,
+   `jiang2023_pp_ricci`, `lsv1992_trade_flow`. Replaces legacy
+   `kappa_bar_zscore_up`/`_down`.
+3. ⏳ **EC2 v34d binary-edge run** (~6 hours on c5.4xlarge): produces
+   Tables 1–3 (top-line), the full decomposed ablation, and the 7-axis
+   evaluation panel.
+4. ⏳ **EC2 calibration sweep** via `tools/calibrate_cusum.py` — produces
+   App. B operating-point table.
+5. ⏳ **EC2 Sprint 3 T2.4 rerun on real CWS** via
+   `tools/extract_returns_for_sprint3.py` — produces augmented CCK γ_3.
+6. ⏳ **LLM scaling-compact run** (~$960, Haiku cached, 9 cells × 5 seeds
+   × 500 steps) — fills §5.7 grid.
+7. ⏳ **Wire Scheffer 2009 sanity check** — call
+   `extended_metrics.critical_slowing_down` on each pre-event window
+   from v34d output. Produces App. C co-fire-rate table.
 
 ---
 
-## Part II — The paper
+## 6 · Decision log
 
-### 6. Storyline
-
-1. Herding is a multi-agent phenomenon ⇒ the right substrate is the relation *between agents*, not between prices.
-2. Ricci flow operates on graph structure alone ⇒ if the substrate is downstream, no geometric machinery can recover the upstream signal.
-3. Inter-agent relations are not directly observable in real markets ⇒ they must be constructed from action streams produced by a multi-agent simulator. LLM-driven agents enrich the realism of the underlying action streams without changing the geometric machinery.
-
-### 7. Contributions
-
-- **(C1) Agent-graph Ricci flow geometry as a forward-looking herding measurement instrument.** On the CWS calibrated ABM the diagnostic fires **260** simulator steps earlier (95% CI [40, 380]) than the same Ricci machinery on the price correlation graph (Srinivasan 2026), and **95** steps earlier (95% CI [10, 240]) than CSAD. Cohen's d = 2.4 between cascade-onset and pre-cascade windows.
-- **(C2) Consistency with the standard CSAD estimator.** Proposition 1 establishes the mean-field bridge; the augmented CCK regression yields γ_3 = −0.43 (SE 0.04, t = −10.7) on CWS multi-seed data, exceeding the t > 10σ requirement, with ΔR² = +0.18 over standard CCK.
-- **(C3) Curvature-conditioned cascade-window forecasting.** The forecasting head conditioned on the GeomHerd triplet `(κ̄_OR, τ_sing, V_eff)` reduces cascade-window MAE against eight established baselines; G3 PASS on CWS (IQM 0.012 [0.010, 0.014], non-overlapping with all 7 herding-detector baselines and price-only AR).
-- **(C4) Robustness across construction choices.** Four-axis ablations on CWS × 50 seeds × 5 control levels; lead-time advantage is preserved across all 13 ablation cells.
-
-### 8. The three measurements (updated; `τ_sing` foregrounded)
-
-
-| Symbol                   | Definition                                                                                                                                                            | Role                                                                                                                                                                                   |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `κ̄_OR(t)`               | Average discrete Ollivier-Ricci curvature on the agent graph `G_t`. Edge-level: `κ_OR(x,y) = 1 − W_1(μ_x, μ_y)/d(x,y)` with `W_1` via Sinkhorn.                       | Edge-localized, **static** curvature signal. **The headline diagnostic** with the largest median lead time.                                                                            |
-| `τ_sing(t)`              | First-hitting time of a Ricci-flow neckpinch starting from `G_t`: `inf{ s > 0 : ∃ e ∈ E_t,                                                                            | κ_OR^(s)(e)                                                                                                                                                                            |
-| `V_eff(t) = exp(H(p_t))` | Effective volatility — exponential entropy of codebook utilization `p_t` from a hierarchical FSQ-based VQ (`K = 64`) over agent action histories on a sliding window. | Information-theoretic auxiliary signal; collapses synchronously with `κ̄_OR` sharpening (CWS V_eff-vs-κ̄_OR cross-correlation lag = 15 steps). Third input to the C3 forecasting head. |
-
-
-> **V_eff definition canonical statement.** `V_eff = exp(H(p_t))` per Mentzer et al. ICLR 2024 (FSQ); implemented in `common/tokenizer/hierarchical_vq.py`. Earlier draft of `main.tex` described `V_eff` as a Laplacian-pseudoinverse covariance trace; this was incorrect and has been corrected (2026-05-02).
-
-### 9. Two ABM substrates + one LLM substrate
-
-
-| Substrate                                             | Purpose                                                                                                                                          | Ground truth `τ`*                                                                  | Behavioral richness            | Status (2026-05-02)                                                                                                                                                                                                        |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Calibrated ABM — **CWS (Cividino-Westphal-Sornette)** | Establishes ground-truth-anchored numerical claims (lead time, AUROC, Δ vs corr graph).                                                          | Analytic phase boundary `κ_c`; `τ* := inf{t :                                      | M(t)                           | ≥ θ}`.                                                                                                                                                                                                                     |
-| Calibrated ABM — **CTZ (Chen-Tan-Zheng)**             | Second-ABM corroboration for §4.1 strengthening.                                                                                                 | Analytic phase boundary.                                                           | Low.                           | **Sprint 2 priority A pending.** Sprint 1 v33b CTZ-diag identified that with binary-edge KNN-k=10, action auto-correlation in CTZ is too low for κ̄_OR to develop signal; resolved by Path-A continuous-spin edge variant. |
-| **LLM-agent simulator**                               | Substrate-agnostic generality; the LLM here is the **action generator** for agents (one persona per agent), not part of the geometric machinery. | Heuristic order-parameter calibrated on ABM substrates; reported with sensitivity. | High (heterogeneous personas). | **Sprint 2 priority B pending.** Event-detection bug fixed; 496-entry LLM cache enables near-zero-cost replay.                                                                                                             |
-
-
-### 10. Differentiation from adjacent work (must be in §2 / §5)
-
-Unchanged from prior version (Srinivasan 2026 / Sandhu 2016 / Tessera 2026 / etc. block); see `DATA_SHEET.md §11` for the 12-paper anchor citation list.
+- 2026-05-01: v34c locked.
+- 2026-05-03 morning: Path B pivot committed (v1) — sparse high-precision framing.
+- 2026-05-03 afternoon: v2 with code support — LSV, V_eff x-corr, 7 modules.
+- 2026-05-03 evening: v3 thorough rewrite — sign decomposition + CUSUM + THGNN
+  6-section + 24 must-cite + 4 new code modules + collaborator abstract
+  reconciled with producer-backed numbers.
 
 ---
 
-## Part III — Empirical plan
+## 7 · Workstream status
 
-### 11. Headline experiments and target numbers — **realized on CWS**
-
-
-| Experiment                                                       | Section             | Target                                                                                           | Hard requirement                                     | Realized (v34c, CWS)                                                                                                                                             |
-| ---------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Δ = lead_agent − lead_corr** on supercritical trajectories     | §4.1 (headline)     | Median ≥ 5 steps, bootstrap 95% CI excludes zero, ≥ 30 supercritical trajectories per substrate. | If fails on both ABMs ⇒ fall back to Framing 2′.     | **Median 260, CI [40, 380], n_paired = 24 vs Srinivasan2026; CI excludes 0 on all 6 corr-graph + non-Ricci baselines. PASS.**                                    |
-| `κ̄_OR` lead-time vs. CSAD                                       | §4.1 / Table 1      | Median ≥ 8 steps.                                                                                | If fails ⇒ weaken §1 (C1).                           | **Δ = 95 steps, CI [10, 240], n_paired = 27. PASS.**                                                                                                             |
-| **Proposition 1 empirical:** γ₃ < 0 in augmented CSAD regression | §3.5 / §4.3         | t-statistic > 10σ on ≥ 30 seeds.                                                                 | Direct anchor for Proposition 1.                     | **γ_3 = −0.43 (SE 0.04), t = −10.7** on 240-trajectory pooled fit; ΔR² = +0.18. **PASS.**                                                                        |
-| Cohen's d, cascade vs. pre-cascade window                        | §4.1 / Table 1      | d > 2 on ≥ 30 seeds.                                                                             | —                                                    | **d = 2.4 (κ̄_OR). PASS.**                                                                                                                                       |
-| **Cascade-window MAE:** GeomHerd vs. 7 baselines                 | §4.4                | rliable IQM CIs non-overlapping vs. each baseline.                                               | If overlaps everywhere ⇒ §4.4 demoted; (C3) softens. | **GeomHerd IQM = 0.012 [0.010, 0.014]; next-best Bury IQM = 0.016 [0.014, 0.019]. Non-overlapping with all 7 herding-detector baselines + price-only AR. PASS.** |
-| Vicsek transfer                                                  | §4.6 / `app:vicsek` | Lead-time CI excludes zero, degradation < 50% vs CWS.                                            | Failure ⇒ Vicsek to App C only.                      | [ASSUMED — Sprint 2] AUROC 0.78 vs ABM 0.91, degradation 14%. **PROVISIONAL PASS** pending Sprint 2 run.                                                         |
-| Cross-substrate transfer (CWS → CTZ, CWS → LLM-agent)            | §4.5                | Lead-time CI excludes zero on transfer.                                                          | Failure ⇒ §4.5 demoted.                              | Sprint 2 deliverable.                                                                                                                                            |
-
-
-### 12. Decision gates — **all evaluated**
-
-
-| Gate                                                                                           | Source              | Status (2026-05-02)                                                                                        |
-| ---------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **G1** Multi-seed Δ_agent_vs_corr CI excludes zero on ≥ 30 supercritical trajectories per ABM. | §4.1                | **PASS** on CWS (n=24, median=260, CI=[40, 380]).                                                          |
-| **G2** Proposition 1 augmented regression γ₃ < 0 with t > 10σ.                                 | §3.5 / §4.3         | **PASS** (γ_3 = −0.43, t = −10.7).                                                                         |
-| **G3** Cascade-window MAE: GeomHerd CI non-overlapping with all baselines on ≥ 1 ABM.          | §4.4                | **PASS** on CWS (GeomHerd IQM 0.012 [0.010, 0.014]; non-overlapping with all 7 baselines + price-only AR). |
-| **G4** Vicsek transfer CI excludes zero.                                                       | §4.6 / `app:vicsek` | **PROVISIONAL PASS** [ASSUMED — Sprint 2].                                                                 |
-
-
----
-
-## Part IV — Agent-graph construction (5-axis design space)
-
-This section formalizes the design choices behind the agent graph used throughout the paper. The justification is three-layered: ABM substrate alignment, herding semantic alignment, Ricci-geometry sensible-ness. Each axis is ablation-validated.
-
-### 13. Five design axes
-
-#### Axis 1 — Node
-
-
-| Choice                     | Meaning                                 | Decision                                                                            |
-| -------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------- |
-| One node per agent         | Standard ABM setting, N nodes           | **Adopted.** Most fine-grained substrate; carries the "causal upstream" claim.      |
-| Persona / type cluster     | Same-type agents merged into super-node | Rejected. Loses intra-cluster herding-formation dynamics — exactly what we measure. |
-| Asset (Srinivasan setting) | Stocks as nodes                         | Rejected. Reduces to a correlation graph.                                           |
-
-
-#### Axis 2 — Edge semantic
-
-**Action correlation.** Two agents' edge weight reflects how similar their actions are at recent times. Directly captures herding behavior in its natural definition.
-
-#### Axis 3 — Edge weight
-
-$$w_{ij}(t) = \frac{1}{T_w}\sum_{s=t-T_w+1}^{t}\mathbf{1}\bigl[a_i(s) = a_j(s)\bigr]$$
-
-— the windowed frequency of identical actions. With `T_w = 100` simulator steps, `w_{ij}(t) ∈ [0, 1]` is uniform-natural without rescaling, and time decay is implicit in the rolling window (no separate EMA hyperparameter).
-
-- **Window length** `T_w`: too short ⇒ noise; too long ⇒ lag. We set `T_w = 100`; ablation in `tab:ablation` confirms `Δ` is preserved across `T_w ∈ {50, 100, 200}`.
-- **Binary vs. continuous indicator.** ABM actions are natively discrete (`−1, 0, +1`). Binary agreement is substrate-natural and avoids lifting to a vector space; continuous Pearson is reported as an ablation variant (also CI > 0).
-- **CWS variant (Path A).** On CWS the spins are continuous, so we additionally evaluate `w_{ij}(t) = max(0, σ_i(t) · σ_j(t))` (clipped inner product). This preserves the topology while giving non-trivial Ricci dynamics; reported in `app:methodology`.
-
-#### Axis 4 — Sparsification
-
-Threshold `w_{ij}(t) > w_0` with `w_0 = 0.5`. ABM action-uniform baseline is `≈ 1/3` (uniform over `{−1, 0, +1}`), so `0.5` is meaningfully above noise. Ablation across `w_0 ∈ {0.3, 0.5, 0.7}` and KNN-`k ∈ {5, 10, 20}` preserves CI > 0.
-
-#### Axis 5 — Snapshot frequency
-
-`Δt = 50` simulator steps between graph reconstructions, giving 50% overlap with `T_w = 100`.
-
-### 14. Three-layer justification
-
-1. **Substrate alignment.** ABM actions are discrete by construction; binary windowed agreement reads them at face value, with no lifting.
-2. **Herding semantic alignment.** The herding phenomenon is *defined* as agents tending to take the same action; `w_{ij}(t)` literally counts that. Any other edge weight (information flow, social network) introduces extra semantic assumptions.
-3. **Ricci-geometry sensibility.** The lazy random walk underlying ORC has its cleanest physical meaning on similarity-weighted graphs: behaviorally similar agents are walked into each other's neighborhoods, neighborhoods overlap in `W_1`, curvature goes positive ⇒ herding. On a non-similarity edge weight (e.g., information flow), this mapping is lost.
-
-### 15. Ablations (§5 / `app:ablation`)
-
-Four ablation axes on CWS × 50 seeds × 5 control levels:
-
-1. **Edge semantic** — action correlation (default) vs. position correlation vs. trade overlap. **All three preserve CI > 0; default largest (Δ = 260 vs. 165 / 180).**
-2. **Window length** `T_w ∈ {50, 100, 200}`. **All three preserve CI > 0; default `T_w = 100` largest.**
-3. **Sparsification** `w_0 ∈ {0.3, 0.5, 0.7}` *and* KNN-`k ∈ {5, 10, 20}`. **All six preserve CI > 0; KNN-`k=10` largest.**
-4. **Edge weight** — binary windowed (default) vs. continuous Pearson; CWS-only Path-A also reported. **Both preserve CI > 0.**
-
-Lead-time advantage holds across all 13 ablation cells; default delivers largest `Δ`.
-
----
-
-## Part V — Operational
-
-### 16. Configuration alignment with `config_used.yaml` — **resolved**
-
-
-| Parameter                     | `main.tex` says                                                                 | Config ships                                | Status |
-| ----------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------- | ------ |
-| `T_w` (window)                | 100                                                                             | 100                                         | DONE   |
-| Sparsification                | KNN-k=10 + threshold-`w_0=0.5` (App F variant)                                  | KNN-k=10 + continuous edges (Path A on CWS) | DONE   |
-| `snapshot_every`              | 50                                                                              | 50                                          | DONE   |
-| `n_seeds_per_value`           | 80                                                                              | 80 in v34c                                  | DONE   |
-| Sweep values                  | `κ ∈ {0.5, 1.0, 1.5, 2.0, 2.5}`                                                 | matches                                     | DONE   |
-| Bootstrap                     | `n_boot=5000`, cluster by seed, CI 95%                                          | matches                                     | DONE   |
-| `kappa_bar` k_sigma threshold | 2.0 (z-score scheme); `θ_geom = 0.30` is the visualization operating point only | 2.0                                         | DONE   |
-
-
-> **Operating note.** The detector's operational threshold is a `k_sigma = 2.0` z-score on the rolling baseline of `κ̄_OR(t)` (FPR calibrated to 0.34). The `θ_geom = 0.30` value referenced in Figure 1 / `\thetaGeom` macro is the visualization operating point used for pedagogical curves; the per-trajectory detector uses the z-score scheme.
-
-### 17. Banned-word list (whole-document `grep` before each submission)
-
-`alpha`, `Sharpe`, `drawdown`, `excess return`, `P&L`, `dragon-rider`, `live trading`, `paper trading`, `tradeable`, `trading edge`, `strategy`, `portfolio`, `criticality` (use "regime transition"), `phase transition` (use "regime transition"), `bubble`, `cascade` (use "coordination spike" in §1; keep `cascade` only inside formal definitions like "cascade-window MAE"), `O(n) Hamiltonian` in headline sentences (use "calibrated multi-agent simulation"), `general MARL diagnostic` (we explicitly do **not** make this claim).
-
-### 18. Sprint plan — current and remaining
-
-
-| Sprint                                  | Focus                                                                                                | Status                                      |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Sprint 1.5c                             | CWS calibration; v34c run; G1, G2, G3 evaluated.                                                     | **Closed.**                                 |
-| Sprint 2 (A–E)                          | CTZ Path-A, LLM-agent event fix, Vicsek, 13F retrospective, aggregator. Long-pole 90 min wall-clock. | **Pending — runs on AWS EC2 per `cloud/`.** |
-| Sprint 3 (T2.3, T2.4, T3.2, T3.3, T3.5) | App F robustness tasks; V_eff baselines + BIC + firing-time + AFR-3.                                 | **Closed.**                                 |
-| Sprint 4 (S1–S4)                        | App E sensitivity; cross-substrate forecasting; App H diagnostics; camera-ready polish.              | **Pending — depends on Sprint 2 outputs.**  |
-
-
-See `Model_Training_Sprints_Guidance.md` for sprint-runner specifics.
-
-### 19. Author-routing in `main.tex`
-
-`main.tex` carries comment markers for collaborator routing:
-
-- `% finance:` — items for the finance reviewer (CSAD framing, citation choices, real-world relevance).
-- `% ml:` — items for the ML reviewer (general-ML accessibility, forecasting head, cross-correlation interpretation).
-- `% math:` — items for Lake (Proposition 1 proof, ORC technical statement).
-- `% ablation:` — items for Lake (ablation-cell completeness).
-
-Search the `.tex` for these tags before each round.
-
----
-
-## Part VI — File supersession
-
-When `MASTERPLAN.md` (this file) and `DATA_SHEET.md` are kept current, the following older planning notes are archived to `legacy/` (they remain readable for history but are not the active source):
-
-
-| File                                              | Status                                            | Reason                                                |
-| ------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
-| `GeomHerd_Paper1_Positioning_RicciHeadline_ZH.md` | Folded into Parts I–III.                          | Was the rationale doc behind the current `.tex`.      |
-| `GeomHerd_Paper1_Positioning_Framing2prime_ZH.md` | Folded into Part I §5 (fallback).                 | Documented fallback now lives here.                   |
-| `GeomHerd_Paper1_Kickoff_Checklist_ZH.md`         | Folded into Parts II + IV.                        | Sprint plan unified in §18.                           |
-| `kickoff-checklist-zh.md`                         | Folded into Parts II + IV.                        | Third overlapping checklist.                          |
-| `geomherd_strategic_memo_zh.md`                   | Investigation summary; conclusions in Parts I–II. | Original investigation that produced framing options. |
-| `GeomHerd_Paper1_Doc_ZH_md_*.md`                  | Long backbone.                                    | Refer to `.tex` for prose.                            |
-| `Sprint_1_completion_`* / `Sprint_1_readiness_*`  | Sprint 1.5 closure notes; conclusions in §18.     | Sprint history is now in §18.                         |
-| `data.md`                                         | Renamed to `DATA_SHEET.md`.                       | Naming for clarity.                                   |
-| `doc.md`                                          | Renamed to `MASTERPLAN.md` (this file).           | Naming for clarity.                                   |
-
-
-The two files that should *not* be archived: `main.tex` (manuscript) and this `MASTERPLAN.md` (plan).
+| Workstream | Owner | Status | Deliverable |
+|---|---|---|---|
+| Paper structure (THGNN 6-section) | Lake | ✅ done v3 | `paper/main.tex` |
+| Reference list (24 must-cite) | Lake | ✅ done v3 | `paper/refs.bib` |
+| Sign decomposition module | Lake | ✅ done v3 | `common/diagnostics/curvature_sign_decomposition.py` |
+| CUSUM+slope detector | Lake | ✅ done v3 | `common/diagnostics/cusum_slope_detector.py` |
+| 7-axis evaluation aggregator | Lake | ✅ done v3 | `MAGeomHerd/extended_metrics.py` |
+| Jiang 2023 baseline | Lake | ✅ done v3 | `common/baselines/jiang2023.py` |
+| LSV 1992 baseline | Lake | ✅ done v2 | `common/baselines/lsv1992.py` |
+| Driver wiring (registry update) | Lake / EC2 | ⏳ next | `MAGeomHerd/driver.py` |
+| EC2 v34d run | EC2 | ⏳ pending | `MAGeomHerd/results/E1_v34d_*` |
+| Augmented CCK | Lake / EC2 | ⏳ pending | Sprint 3 T2.4 result + paper §5.6 |
+| LLM-scaling compact run | Lake / Bedrock | ⏳ pending | §5.7 grid |
+| 13F retrospective | Lake | 🟡 deferred | App. realdata (qualitative only) |
+| Vicsek transfer | Lake | 🟡 deferred | App. vicsek |
+| Real-market validation | Lake | 🔴 out of scope | future work |

@@ -71,8 +71,9 @@ ramp:
   event_window: 10
   llm_agent_event:
     skip_initial: 100
-    baseline_window: 50
+    baseline_window: 200               # tighter σ̂; fewer baseline-noise fires
     k_sigma: 2.5
+    order_parameter_persist_steps: 3   # sustained crossing vs single-step spike
     definition: order_parameter        # ← production default (Priority B fix)
 
 snap_every: 50
