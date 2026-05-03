@@ -140,6 +140,17 @@ def build_table2(panel: Dict, lead: Dict, health: Dict, substrate: str) -> str:
             lines.append(" & ".join(cells) + r" \\")
         lines.append(r"\addlinespace")
 
+    # P6 β_- row (macros from scripts/beta_minus_detector.py; placeholders in main.tex if missing).
+    lines.append(
+        r"\multicolumn{7}{l}{\textit{Sign-decomposed contagion-bridge detector "
+        r"(post-hoc on v34d trajectories)}} \\"
+    )
+    lines.append(
+        r"GeomHerd $\beta_{-}$ ($\tau_{\mathrm{neg}}{=}\betaMinusTauNeg$, CUSUM+slope, up)"
+        r" & \betaMinusPrecision{} & \betaMinusRecall{} & \betaMinusFAR{} & \textit{n/a}"
+        r" & \betaMinusLead{} & \betaMinusLeadCI{} \\"
+    )
+
     lines.append(r"\bottomrule")
     lines.append(r"\end{tabular}")
     return "\n".join(lines)

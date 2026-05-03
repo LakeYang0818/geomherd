@@ -66,6 +66,7 @@ diagnostics:
       sparsification: threshold
       threshold_w0: 0.5
     k_sigma: 2.0
+    detector_kind: cusum
 
   geomherd_tau_sing:
     enabled: true

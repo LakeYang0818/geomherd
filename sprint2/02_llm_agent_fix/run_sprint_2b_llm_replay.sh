@@ -87,7 +87,9 @@ stream_run "${LOG_DIR}/event_definition_smoketest.log" \
 # ---- Step 2 : single-trajectory event_t verification ----------------------
 log "Step 2: single-trajectory event_t verification..."
 ensure_python_path
-"${PYTHON:-python3}" -u - 2>&1 | tee "${LOG_DIR}/event_t_verification.log" <<'PYEOF'
+# Here-doc must attach to python (before `|`), not to tee — otherwise tee
+# echoes the script text into run_sprint2_all.log and python gets no stdin.
+"${PYTHON:-python3}" -u - <<'PYEOF' 2>&1 | tee "${LOG_DIR}/event_t_verification.log"
 import importlib, json, sys
 from pathlib import Path
 import numpy as np

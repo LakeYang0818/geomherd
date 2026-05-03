@@ -1,0 +1,24 @@
+\begin{tabular}{lccccc}
+\toprule
+Configuration & Precision & Recall & AUROC & Med.\ lead & 95\% CI \\
+\midrule
+\textbf{Headline} ($\bar{\kappa}_{\mathrm{OR}}^{+}$, $w_t$=binary, LP $W_1$, z-score, 80 seeds) & 0.37 & 0.12 & 0.41 & 272 & [160, 364] \\
+\midrule
+\multicolumn{6}{l}{\textit{Detector ablations}} \\
+$\to$ z-score (current production default) & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+$\to$ CUSUM (Page 1954)\textsuperscript{$\ddagger$} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+$\to$ EWMA (exponentially weighted)\textsuperscript{$\ddagger$} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+$\to$ Kendall-$\tau$ slope-only\textsuperscript{$\ddagger$} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+\addlinespace
+\multicolumn{6}{l}{\textit{Geometry ablations}} \\
+$\to$ $w_t$ cosine (vs binary) & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+$\to$ $T_w$=50 (vs 100) & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+$\to$ $T_w$=200 (vs 100) & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+$\to$ Sinkhorn $W_1$ (vs LP) & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+$\to$ no sign decomposition (abs upward+downward) & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+\addlinespace
+\multicolumn{6}{l}{\textit{Triplet ablations}} \\
+$\to$ remove $\tau_{\text{sing}}$ from triplet & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+\addlinespace
+\bottomrule
+\end{tabular}
