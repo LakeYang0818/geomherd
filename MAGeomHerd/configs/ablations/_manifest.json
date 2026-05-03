@@ -1,0 +1,72 @@
+[
+  {
+    "id": "A01_cosine_edge",
+    "section": "Geometry",
+    "label": "$w_t$ cosine (vs binary)",
+    "note": "yaml-only",
+    "path": "MAGeomHerd/configs/ablations/A01_cosine_edge.yaml"
+  },
+  {
+    "id": "A02_window_50",
+    "section": "Geometry",
+    "label": "$T_w$=50 (vs 100)",
+    "note": "yaml-only",
+    "path": "MAGeomHerd/configs/ablations/A02_window_50.yaml"
+  },
+  {
+    "id": "A03_window_200",
+    "section": "Geometry",
+    "label": "$T_w$=200 (vs 100)",
+    "note": "yaml-only",
+    "path": "MAGeomHerd/configs/ablations/A03_window_200.yaml"
+  },
+  {
+    "id": "A04_sinkhorn",
+    "section": "Geometry",
+    "label": "Sinkhorn $W_1$ (vs LP)",
+    "note": "yaml-only",
+    "path": "MAGeomHerd/configs/ablations/A04_sinkhorn.yaml"
+  },
+  {
+    "id": "A05_no_sign_decomp",
+    "section": "Geometry",
+    "label": "no sign decomposition (abs upward+downward)",
+    "note": "yaml-only",
+    "path": "MAGeomHerd/configs/ablations/A05_no_sign_decomp.yaml"
+  },
+  {
+    "id": "A06_zscore",
+    "section": "Detector",
+    "label": "z-score (current production default)",
+    "note": "matches headline if no patch",
+    "path": "MAGeomHerd/configs/ablations/A06_zscore.yaml"
+  },
+  {
+    "id": "A07_cusum",
+    "section": "Detector",
+    "label": "CUSUM (Page 1954)",
+    "note": "REQUIRES detector_kind patch",
+    "path": "MAGeomHerd/configs/ablations/A07_cusum.yaml"
+  },
+  {
+    "id": "A08_ewma",
+    "section": "Detector",
+    "label": "EWMA (exponentially weighted)",
+    "note": "REQUIRES detector_kind patch",
+    "path": "MAGeomHerd/configs/ablations/A08_ewma.yaml"
+  },
+  {
+    "id": "A09_slope_only",
+    "section": "Detector",
+    "label": "Kendall-$\\tau$ slope-only",
+    "note": "REQUIRES detector_kind patch",
+    "path": "MAGeomHerd/configs/ablations/A09_slope_only.yaml"
+  },
+  {
+    "id": "A10_no_tau_sing",
+    "section": "Triplet",
+    "label": "remove $\\tau_{\\text{sing}}$ from triplet",
+    "note": "yaml-only; symbolic",
+    "path": "MAGeomHerd/configs/ablations/A10_no_tau_sing.yaml"
+  }
+]

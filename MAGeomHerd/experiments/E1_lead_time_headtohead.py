@@ -530,7 +530,16 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
                              agent_graph_cfg: AgentGraphConfig,
                              snap_every: int, k_sigma: float = 3.0,
                              warmup_steps: Optional[int] = None,
-                             direction: str = "up") -> Dict:
+                             direction: str = "up",
+                             detector_kind: str = "zscore",
+                             ewma_alpha: float = 0.1,
+                             kendall_window: int = 50,
+                             kendall_threshold: float = 0.5) -> Dict:
+    """v34d ablation: dispatch κ̄_OR alarm by ``detector_kind``.
+
+    ``detector_kind`` ∈ {"zscore", "cusum", "ewma", "kendall_tau"}.
+    Default ``"zscore"`` preserves legacy production behavior.
+    """
     eff_bt = (
         max(int(baseline_T), int(warmup_steps))
         if warmup_steps is not None
@@ -543,33 +552,140 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
     base_vals = kbar[base_mask]
     base_vals = base_vals[np.isfinite(base_vals)]
     if len(base_vals) < 4:
-        return {"alarm_t": -1, "method": "geomherd_kappa_bar"}
+        return {"alarm_t": -1, "method": "geomherd_kappa_bar",
+                "detector_kind": detector_kind}
     mu = float(base_vals.mean())
     sigma = float(base_vals.std(ddof=1) + 1e-12)
     direction = str(direction or "up").lower().strip()
-    thr_hi = mu + k_sigma * sigma
-    thr_lo = mu - k_sigma * sigma
+    detector_kind = str(detector_kind or "zscore").lower().strip()
 
-    def _fires(v: float) -> bool:
-        if not np.isfinite(v):
-            return False
-        if direction == "down":
-            return bool(v <= thr_lo)
-        if direction == "abs":
-            return bool(abs(v - mu) >= k_sigma * sigma)
-        # "up" and any unknown → upper-tail (legacy default)
-        return bool(v >= thr_hi)
+    # ---- z-score (legacy default) ------------------------------------------
+    if detector_kind == "zscore":
+        thr_hi = mu + k_sigma * sigma
+        thr_lo = mu - k_sigma * sigma
 
-    threshold = float(thr_hi if direction != "down" else thr_lo)
-    for i, t_snap in enumerate(snap_times):
-        if t_snap < eff_bt:
-            continue
-        v = float(kbar[i])
-        if _fires(v):
-            return {"alarm_t": int(t_snap), "threshold": threshold,
-                    "method": "geomherd_kappa_bar"}
-    return {"alarm_t": -1, "threshold": threshold,
-            "method": "geomherd_kappa_bar"}
+        def _fires(v: float) -> bool:
+            if not np.isfinite(v):
+                return False
+            if direction == "down":
+                return bool(v <= thr_lo)
+            if direction == "abs":
+                return bool(abs(v - mu) >= k_sigma * sigma)
+            return bool(v >= thr_hi)
+
+        threshold = float(thr_hi if direction != "down" else thr_lo)
+        for i, t_snap in enumerate(snap_times):
+            if t_snap < eff_bt:
+                continue
+            if _fires(float(kbar[i])):
+                return {"alarm_t": int(t_snap), "threshold": threshold,
+                        "method": "geomherd_kappa_bar",
+                        "detector_kind": "zscore"}
+        return {"alarm_t": -1, "threshold": threshold,
+                "method": "geomherd_kappa_bar",
+                "detector_kind": "zscore"}
+
+    # ---- CUSUM (Page 1954, via OneSidedCUSUM) -----------------------------
+    if detector_kind == "cusum":
+        try:
+            from common.diagnostics.cusum_slope_detector import OneSidedCUSUM
+        except Exception as exc:
+            print(f"[diag_geomherd_kappa_bar] WARN: CUSUM unavailable "
+                  f"({exc}); falling back to z-score.", flush=True)
+            return diag_geomherd_kappa_bar(
+                traj, baseline_T, agent_graph_cfg, snap_every,
+                k_sigma=k_sigma, warmup_steps=warmup_steps,
+                direction=direction, detector_kind="zscore")
+        trace = np.asarray(kbar, dtype=np.float64)
+        n_base = int(np.sum(base_mask))
+        if n_base < 4:
+            return {"alarm_t": -1, "method": "geomherd_kappa_bar",
+                    "detector_kind": "cusum"}
+        cusum_dir = "up" if direction != "down" else "down"
+        det = OneSidedCUSUM(
+            direction=cusum_dir,
+            baseline_window=n_base,
+            k_sigma=float(k_sigma),
+        )
+        alarm_idx = det.compute_alarm_t(trace)
+        if alarm_idx is None:
+            return {"alarm_t": -1, "method": "geomherd_kappa_bar",
+                    "detector_kind": "cusum"}
+        alarm_idx = int(alarm_idx)
+        if 0 <= alarm_idx < len(snap_times):
+            return {"alarm_t": int(snap_times[alarm_idx]),
+                    "method": "geomherd_kappa_bar",
+                    "detector_kind": "cusum"}
+        return {"alarm_t": -1, "method": "geomherd_kappa_bar",
+                "detector_kind": "cusum"}
+
+    # ---- EWMA --------------------------------------------------------------
+    if detector_kind == "ewma":
+        alpha = float(ewma_alpha)
+        if not (0 < alpha <= 1):
+            alpha = 0.1
+        sigma_ewma = sigma * np.sqrt(alpha / max(2.0 - alpha, 1e-9))
+        ewma = mu
+        for i, t_snap in enumerate(snap_times):
+            if t_snap < eff_bt:
+                continue
+            v = float(kbar[i])
+            if not np.isfinite(v):
+                continue
+            ewma = (1 - alpha) * ewma + alpha * v
+            dev = ewma - mu
+            if direction == "down":
+                fires = dev <= -k_sigma * sigma_ewma
+            elif direction == "abs":
+                fires = abs(dev) >= k_sigma * sigma_ewma
+            else:
+                fires = dev >= k_sigma * sigma_ewma
+            if fires:
+                return {"alarm_t": int(t_snap),
+                        "method": "geomherd_kappa_bar",
+                        "detector_kind": "ewma"}
+        return {"alarm_t": -1, "method": "geomherd_kappa_bar",
+                "detector_kind": "ewma"}
+
+    # ---- Kendall-τ slope-only ---------------------------------------------
+    if detector_kind == "kendall_tau":
+        try:
+            from common.diagnostics.cusum_slope_detector import _kendall_tau
+        except Exception as exc:
+            print(f"[diag_geomherd_kappa_bar] WARN: kendall unavailable "
+                  f"({exc}); falling back to z-score.", flush=True)
+            return diag_geomherd_kappa_bar(
+                traj, baseline_T, agent_graph_cfg, snap_every,
+                k_sigma=k_sigma, warmup_steps=warmup_steps,
+                direction=direction, detector_kind="zscore")
+        win = int(kendall_window)
+        thr = float(kendall_threshold)
+        for i, t_snap in enumerate(snap_times):
+            if t_snap < eff_bt:
+                continue
+            if i < win:
+                continue
+            window = kbar[i - win + 1: i + 1]
+            tau = _kendall_tau(np.asarray(window, dtype=np.float64))
+            if direction == "down":
+                fires = tau <= -thr
+            elif direction == "abs":
+                fires = abs(tau) >= thr
+            else:
+                fires = tau >= thr
+            if fires:
+                return {"alarm_t": int(t_snap),
+                        "method": "geomherd_kappa_bar",
+                        "detector_kind": "kendall_tau"}
+        return {"alarm_t": -1, "method": "geomherd_kappa_bar",
+                "detector_kind": "kendall_tau"}
+
+    print(f"[diag_geomherd_kappa_bar] WARN: unknown detector_kind="
+          f"{detector_kind!r}; falling back to z-score.", flush=True)
+    return diag_geomherd_kappa_bar(
+        traj, baseline_T, agent_graph_cfg, snap_every,
+        k_sigma=k_sigma, warmup_steps=warmup_steps,
+        direction=direction, detector_kind="zscore")
 
 
 def diag_srinivasan2026(traj: Dict, baseline_T: int, cfg_dict: Dict,
@@ -695,7 +811,12 @@ DIAG_DISPATCH = {
         traj, b, normalize_agent_graph_cfg(c.get("agent_graph_cfg")), s,
         k_sigma=float(c.get("k_sigma", 3.0)),
         warmup_steps=c.get("warmup_steps"),
-        direction=str(c.get("direction", "up"))),
+        direction=str(c.get("direction", "up")),
+        detector_kind=str(c.get("detector_kind", "zscore")),
+        ewma_alpha=float(c.get("ewma_alpha", 0.1)),
+        kendall_window=int(c.get("kendall_window", 50)),
+        kendall_threshold=float(c.get("kendall_threshold", 0.5)),
+    ),
     "srinivasan2026": lambda traj, b, c, s: diag_srinivasan2026(traj, b, c, s),
     "sandhu2016":     lambda traj, b, c, s: diag_sandhu2016(traj, b, c, s),
     "gong2023":       lambda traj, b, c, s: diag_gong2023(traj, b, c, s),
