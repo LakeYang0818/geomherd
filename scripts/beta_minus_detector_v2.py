@@ -181,10 +181,6 @@ def _emit_macros(
     ci_body = f"[{int(ci_lower)},\\,{int(ci_upper)}]" if np.isfinite(ci_lower) else r"\textsc{n/a}"
 
     lines = [
-        "% β_- contagion-bridge detector — Table 2/3 row macros (auto-generated)",
-        "% Source: scripts/beta_minus_detector_v2.py",
-        f"% Cache profile: n_super = {n_super}, n_sub = {n_sub} ({'SUPER-ONLY' if super_only else 'BOTH'})",
-        "",
         rf"\newcommand{{\betaMinusRecall}}{{{fmt(recall, 2)}\xspace}}",
         rf"\newcommand{{\betaMinusLead}}{{{int(median_lead) if np.isfinite(median_lead) else 'n/a'}\xspace}}",
         rf"\newcommand{{\betaMinusLeadCI}}{{{ci_body}\xspace}}",
@@ -193,11 +189,9 @@ def _emit_macros(
         rf"\newcommand{{\betaMinusNSuper}}{{{n_super}\xspace}}",
         rf"\newcommand{{\betaMinusNSub}}{{{n_sub}\xspace}}",
         "",
-        "% Honest precision / FAR — n/a when subcritical cache absent",
         rf"\newcommand{{\betaMinusPrecision}}{{{fmt(precision_value, 2)}\xspace}}",
         rf"\newcommand{{\betaMinusFAR}}{{{fmt(far_sub, 2)}\xspace}}",
         "",
-        "% Caveat flag — paper text branches on this (\\if\\betaMinusCaveatActive 1)",
         rf"\newcommand{{\betaMinusCaveatActive}}{{{1 if super_only else 0}}}",
     ]
     tex_out.write_text("\n".join(lines) + "\n")

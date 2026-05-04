@@ -294,9 +294,6 @@ def main() -> int:
             return f"{x:.{prec}f}" if np.isfinite(x) else "n/a"
 
         lines = [
-            "% Scheffer triplet headline macros (auto-generated)",
-            "% Source: scripts/scheffer_triplet.py",
-            "",
             rf"\newcommand{{\schefferAcOneSlope}}{{{fmt(super_ac1['median'], 3)}\xspace}}",
             rf"\newcommand{{\schefferVarSlope}}{{{fmt(super_var['median'], 3)}\xspace}}",
             rf"\newcommand{{\schefferSkewSlope}}{{{fmt(super_skew['median'], 3)}\xspace}}",

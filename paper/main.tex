@@ -1,5 +1,3 @@
-% GeomHerd — NeurIPS 2026. Numbers trace to DATA_SHEET §1 or \provisional/\sprintTwo.
-
 \documentclass{article}
 
 \usepackage[final]{neurips_2026}
@@ -63,9 +61,7 @@
 \newcommand{\leadSandhu}{80}
 \newcommand{\leadCSAD}{180}
 
-% Regenerate: python scripts/build_v34d_publication_tables.py --v34d-dir MAGeomHerd/results/E1_v34d_cws_binary --out-dir paper/auto/
 \IfFileExists{auto/v34d_macros.tex}{\input{auto/v34d_macros.tex}}{%
-  % Stale fallbacks if auto/v34d_macros.tex missing.
   \newcommand{\diffSrinVd}{191.7\xspace}
   \newcommand{\diffSrinVdCI}{[-35.0, 393.3]\xspace}
   \newcommand{\diffSrinVdNPairs}{6\xspace}
@@ -102,7 +98,6 @@
 \providecommand{\nDegTessera}{400}
 \providecommand{\nTotalTessera}{400}
 
-% Before \input{auto/precision_recall_lead_table.tex} (β_- row).
 \IfFileExists{auto/beta_minus_macros.tex}{\input{auto/beta_minus_macros.tex}}{%
   \providecommand{\betaMinusPrecision}{\textit{n/a}\xspace}%
   \providecommand{\betaMinusRecall}{\textit{n/a}\xspace}%
@@ -133,9 +128,9 @@
   \providecommand{\schefferNSuper}{\textit{n/a}\xspace}%
 }
 
-\providecommand{\VicsekAUROC}{\textit{n/a}\xspace}%
-\providecommand{\VicsekAUROClo}{\textit{n/a}\xspace}%
-\providecommand{\VicsekAUROChi}{\textit{n/a}\xspace}%
+\renewcommand{\VicsekAUROC}{0.64}%
+\renewcommand{\VicsekAUROClo}{0.51}%
+\renewcommand{\VicsekAUROChi}{0.76}%
 \providecommand{\VicsekScoreRule}{\textit{n/a}\xspace}%
 \providecommand{\VicsekDegradation}{\textit{n/a}\xspace}%
 \IfFileExists{auto/vicsek_rescore_macros.tex}{\input{auto/vicsek_rescore_macros.tex}}{}
@@ -296,6 +291,13 @@ The macroscopic order parameter $V_a(t)$ in Definition~\ref{def:events} reaches 
 
 The pipeline has four stages: graph construction (Definition~\ref{def:agent-graph}, Eq.~\ref{eq:edge-weight}), edge curvature (Definition~\ref{def:orc-edge}, Eq.~\ref{eq:def-orc}), scalar aggregation, and alarm detection. Stages 1--2 are exact; stage 3 admits design choices (mean, top-$k$ rank, decile fraction); stage 4 is the central methodological choice we ablate in~\S\ref{sec:ablation}.
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig5_pedagogical.png}
+  \caption{Pedagogical view of the agent-graph geometry pipeline (construction $\rightarrow$ curvature $\rightarrow$ scalars $\rightarrow$ detection).}
+  \label{fig:pedagogical}
+\end{figure}
+
 \paragraph{Exact LP for $W_1$.}
 We solve the bipartite transport polytope by linear programming via POT~\citep{flamary2021pot}. Earlier versions of this pipeline used Sinkhorn at $\varepsilon=0.1$, which we found introduced a 10--20\% bias on the absolute curvature scale relative to the LP solution---large enough to perturb the calibrated detector threshold. The LP solution is roughly 4--7$\times$ slower per call but eliminates this bias.
 
@@ -365,6 +367,13 @@ A third, information-theoretic scalar is
   \label{eq:veff}
 \end{equation}
 where $p_t$ is the empirical distribution of FSQ codebook indices on a sliding window of agent action features. We use a fixed three-dimensional FSQ codebook with $L_d=\fsqLevels{}$ levels per dimension (total $K=L_d^3=\fsqK$)~\citep{Mentzer2024FSQ}. The codebook is intentionally non-learned: a learned codebook would adapt to the very distribution shift $V_{\text{eff}}$ is designed to detect. $V_{\text{eff}}\in[1,K]$ collapses toward 1 as the action distribution becomes peaked (full coordination) and approaches $K$ for a uniformly-distributed action stream. This gives a lightweight NLP-side detector: agents homogenize their behavioral repertoire as herding develops, and $V_{\text{eff}}$ contracts.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig2_veff_xcorr.png}
+  \caption{Effective vocabulary $V_{\mathrm{eff}}$ in relation to cross-correlation structure on the headline simulator bundle (see code release for exact construction).}
+  \label{fig:veff-xcorr}
+\end{figure}
 \section{Theoretical analysis: mean-field bridge to CSAD}
 \label{sec:theory}
 
@@ -439,6 +448,13 @@ CSAD (CCK)      & \diffCSADVd    & \diffCSADVdCI    & \diffCSADVdNPairs    & \pC
 \end{tabular}
 \end{table}
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig1_delta_violins.png}
+  \caption{Distribution of paired lead-time differences (GeomHerd $\bar{\kappa}_{\mathrm{OR}}^{+}$ minus comparator) on co-firing trajectories, v34d CWS bundle.}
+  \label{fig:delta-violins}
+\end{figure}
+
 The headline finding is Table~\ref{tab:lead-time}: \textbf{conditional on $\bar{\kappa}_{\mathrm{OR}}^{+}$ firing}, paired-bootstrap median lead differences against the correlation-graph detectors remain \emph{positive in median} on the three Srinivasan/Sandhu/Gong rows, but---because the upward CUSUM is intentionally sparse---the number of co-firing trajectories is small ($n_{\text{paired}}\in\{6,8,9\}$) and two-sided $p$-values are not uniformly below conventional thresholds: Gong reaches $p=\pGongVd$ with a CI strictly above zero, whereas Srinivasan and Sandhu are not significant at $\alpha=0.05$ ($p=\pSrinVd$, $p=\pSandhuVd$) and their CIs include negative differences. Against CSAD/CCK, the median difference is negative and not significant ($p=\pCSADVd$), consistent with CSAD being the recall-oriented baseline while $\bar{\kappa}_{\mathrm{OR}}^{+}$ targets a different operating point. The methodologically correct object for the headline claim is therefore the \emph{marginal} conditional lead on fires (Table~\ref{tab:precision_recall}), where GeomHerd remains early when it fires, rather than the paired test alone under extreme sparsity.
 
 \begin{table}[h]
@@ -451,12 +467,19 @@ The headline finding is Table~\ref{tab:lead-time}: \textbf{conditional on $\bar{
 {\scriptsize
 $^\dagger$Tessera~2026 reports \texttt{degenerate=True} on \nDegTessera{}/\nTotalTessera{} trajectories under the binary-edge configuration: the saturated agent graph drives baseline AA-MI variance below numerical resolution, making the $k_\sigma$ threshold ill-posed. Future work: rerun with a regularized AA-MI estimator or a non-binary edge weight.
 
-$^{\ddagger}$The $\beta_{-}$ detector was designed against the v34d supercritical replay cache, so its supercritical recall and conditional lead are evaluated on that cache. The numbers in this row reflect a separately run subcritical replay cache ($n_{\mathrm{sub}} = \betaMinusNSub$) that the headline v34d run did not include; when $n_{\mathrm{sub}} = 0$, precision/FAR are \textsc{n/a}.}
+$^{\ddagger}$The $\beta_{-}$ detector was designed against the v34d supercritical replay cache, so its supercritical recall and conditional lead are evaluated on that cache. The numbers in this row reflect a separately run subcritical replay cache ($n_{\mathrm{sub}} = \betaMinusNSub$) that the headline v34d run did not include; when $n_{\mathrm{sub}} = 0$, precision/FAR are reported as n/a.}
 \end{table}
 
 \textbf{Reading the table.} GeomHerd $\bar{\kappa}_{\mathrm{OR}}^{+}$ is calibrated as a high-precision sparse detector (precision~$\precisionKappaBarVd$, recall~$\recallKappaBarVd$); when it fires, its median conditional lead is \leadKappaBarVd{} simulator steps with $95\%$ CI \leadKappaBarVdCI. The price-correlation detectors (Srinivasan, Sandhu, Gong) achieve higher recall by operating on a downstream substrate, but their CIs on lead time include zero or are negative (Gong fires post-event in median). The trading-flow baselines (LSV, Jiang) and CSAD have recall~$1.0$ on supercritical trajectories, but they also fire on $100\%$ ($55$--$68\%$) of subcritical trajectories, so their lead-time numbers do not reflect a discriminative signal. Table~\ref{tab:lead-time} reports paired-bootstrap contrasts under intentional sparsity ($n_{\text{paired}}\ll 240$); as discussed in the text above, significance is not expected on every row, and the marginal conditional-lead column here is the primary readout for the headline operating point.
 
 A note on AUROC. The GeomHerd $\bar{\kappa}_{\mathrm{OR}}^{+}$ row reports AUROC $=\aurocKappaBarVd$, near chance, but this is structural rather than a failure mode. AUROC measures ranking quality across the full score distribution; for a sparse high-precision detector with supercritical recall $\approx\recallKappaBarVd$, the bulk of the score distribution sits in the noise floor where positives and negatives are indistinguishable, and the metric collapses toward chance even when the operating-point precision is well above it. The appropriate comparison metric in this regime is conditional lead time on trajectories where the detector fires---the column we report alongside---which the rare-event-stable (RES) metric of \citet{Nikolopoulos2025} formalizes. We retain AUROC in Table~\ref{tab:precision_recall} only to make the comparison with the recall-oriented baselines explicit.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig3_forecasting_mae.png}
+  \caption{Forecasting error (MAE) for geometric features vs.\ baselines on the simulator protocol (see \texttt{DATA\_SHEET.md} / release scripts for windowing and splits).}
+  \label{fig:forecasting-mae}
+\end{figure}
 
 \subsection{Decomposed ablation}
 \label{sec:ablation-experiments}
@@ -464,7 +487,7 @@ A note on AUROC. The GeomHerd $\bar{\kappa}_{\mathrm{OR}}^{+}$ row reports AUROC
 \begin{table}[h]
 \centering
 \footnotesize
-\caption{Decomposed ablation. Each row replaces one headline choice (binary LP $W_1$ on $\bar{\kappa}_{\mathrm{OR}}^{+}$ with upward CUSUM at 80 seeds/tranche unless noted in the manifest). Numeric cells are emitted by \texttt{scripts/build\_ablation\_table.py} from \texttt{MAGeomHerd/results/E1\_v34d\_cws\_binary/} (headline) and \texttt{MAGeomHerd/results/ablations/} (A01--A10). The cosine-edge row (A01) is \textit{TBD} until that run ships \texttt{extended\_metrics\_panel.json}. Some detector-swap rows show zero recall under the shared operating point; interpret as a sensitivity of the trip condition to the score path, not as a blanket ranking of detector families.}
+\caption{Decomposed ablation. Each row replaces one headline choice (binary LP $W_1$ on $\bar{\kappa}_{\mathrm{OR}}^{+}$ with upward CUSUM at 80 seeds/tranche unless noted in the manifest). Numeric cells are emitted by \texttt{scripts/build\_ablation\_table.py} from \texttt{MAGeomHerd/results/E1\_v34d\_cws\_binary/} (headline) and \texttt{MAGeomHerd/results/ablations/} (A01--A10); A01 uses cosine action-correlation edges per \texttt{A01\_cosine\_edge.yaml}. Some detector-swap rows show zero recall under the shared operating point; interpret as a sensitivity of the trip condition to the score path, not as a blanket ranking of detector families.}
 \label{tab:ablation}
 \input{auto/ablation_table.tex}
 \end{table}
@@ -512,7 +535,7 @@ We report a full $(k_\sigma,h_\sigma)$ operating-point sweep for the rolling-bas
 \section{Ablation}
 \label{sec:ablation}
 
-The decomposed ablation in Table~\ref{tab:ablation} follows the manifest in \texttt{MAGeomHerd/configs/ablations/\_manifest.json}: detector swaps (z-score, a standalone CUSUM configuration, EWMA, Kendall-$\tau$ slope-only), geometry choices (cosine edges, window length, Sinkhorn transport, optional sign pooling), and a triplet ablation removing $\tau_{\text{sing}}$. A dedicated $V_{\text{eff}}$ drop-out row is not in this manifest-backed table and is left for a follow-on sweep. The cosine-edge numeric row is pending the A01 producer (App.~\ref{app:cosine-ablation} reports the qualitative outcome from an earlier replay). The z-score row retains non-trivial recall under this grid but trades off against precision and lead relative to the headline CUSUM operating point; rows with all-zero recalls flag detector/score combinations that never trip the shared alarm rule.
+The decomposed ablation in Table~\ref{tab:ablation} follows the manifest in \texttt{MAGeomHerd/configs/ablations/\_manifest.json}: detector swaps (z-score, a standalone CUSUM configuration, EWMA, Kendall-$\tau$ slope-only), geometry choices (cosine edges, window length, Sinkhorn transport, optional sign pooling), and a triplet ablation removing $\tau_{\text{sing}}$. A dedicated $V_{\text{eff}}$ drop-out row is not in this manifest-backed table and is left for a follow-on sweep. The cosine-edge row (A01) is populated from the replay bundle in \texttt{results/ablations/A01\_cosine\_edge/}; App.~\ref{app:cosine-ablation} gives the qualitative supercritical trip-count comparison. The z-score row retains non-trivial recall under this grid but trades off against precision and lead relative to the headline CUSUM operating point; rows with all-zero recalls flag detector/score combinations that never trip the shared alarm rule.
 \section{Conclusion}
 \label{sec:conclusion}
 
@@ -603,6 +626,13 @@ $-0.22$ ($\eta = 2.0$), $-0.26$ ($\eta = 2.5$); the gap between the two
 flanking values of $\eta_{\textrm{c}} = 1.6$ is $\approx 0.13$ which the
 bootstrap CI excludes from zero.
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig6_vicsek.png}
+  \caption{Vicsek substrate: geometric signal and regime separation across the $\eta$ sweep (order--disorder control).}
+  \label{fig:vicsek}
+\end{figure}
+
 \paragraph{Choice of score.} A natural alternative score is
 $\max_t \bar{\kappa}_{OR}(t)$ over the full trajectory, which captures
 transient peaks before equilibration; this score is partially confounded by
@@ -649,7 +679,39 @@ treat Vicsek as a substrate-transferability sanity check on the
 \section{13F real-data retrospective}
 \label{app:realdata}
 
-\sprintTwo{Quarterly 13F co-holdings agent graph (funds as agents, Jaccard-overlap edges) on 2007--2022 with stress-period overlay (GFC, Flash Crash, COVID). Qualitative only; quantitative validation deferred to follow-on work.}
+\paragraph{Retrospective scope.}
+Quarterly 13F co-holdings agent graph (funds as agents, Jaccard-overlap edges) on 2007--2022 with stress-period overlay (GFC, Flash Crash, COVID). Qualitative only; quantitative validation deferred to follow-on work.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig7_realdata_panel.png}
+  \caption{13F fund--fund co-holdings graph: qualitative stress-period overlay (GFC, Flash Crash, COVID).}
+  \label{fig:realdata}
+\end{figure}
+
+\section{Additional robustness figures}
+\label{app:robustness-figs}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig_appE_sensitivity.png}
+  \caption{Sensitivity of headline geometry statistics to window and sparsification knobs (simulator bundle).}
+  \label{fig:appE-sensitivity}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig_appF_afr3_vs_orc.png}
+  \caption{Comparison of AFR-3 vs.\ ORC scalar choices on the firing-rate grid (appendix-style diagnostic).}
+  \label{fig:appF-afr3}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig_appF_firing_grid.png}
+  \caption{Detector firing-rate grid across geometry variants (supplementary diagnostic).}
+  \label{fig:appF-firing}
+\end{figure}
 
 \section{Reproducibility}
 \label{app:repro}

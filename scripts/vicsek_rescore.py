@@ -248,10 +248,6 @@ def main() -> int:
     a = chosen_au
     lo, hi = chosen_ci
     lines = [
-        f"% Vicsek rescore — recommended rule: {chosen}",
-        f"% Source: scripts/vicsek_rescore.py from per_trajectory.json",
-        f"% n_trajectories = {len(rows)}, eta_critical = {args.eta_critical}",
-        "",
         rf"\renewcommand{{\VicsekAUROC}}{{{a:.2f}}}",
         rf"\renewcommand{{\VicsekAUROClo}}{{{lo:.2f}}}",
         rf"\renewcommand{{\VicsekAUROChi}}{{{hi:.2f}}}",
