@@ -198,6 +198,7 @@ MAGeomHerd/results/ablations/A01_cosine_edge/auroc_at_horizons.json
 MAGeomHerd/results/ablations/A01_cosine_edge/config_used.yaml
 MAGeomHerd/results/ablations/A01_cosine_edge/delta_agent_vs_corr.json
 MAGeomHerd/results/ablations/A01_cosine_edge/diagnostics_health.json
+MAGeomHerd/results/ablations/A01_cosine_edge/extended_metrics_panel.json
 MAGeomHerd/results/ablations/A01_cosine_edge/lead_times_summary.json
 MAGeomHerd/results/ablations/A01_cosine_edge/paired_bootstrap.json
 MAGeomHerd/results/ablations/A01_cosine_edge/per_trajectory.csv
@@ -493,6 +494,7 @@ MAGeomHerd/results/v34d_aug_cck/per_seed_aug_cck.csv
 MAGeomHerd/results/v34d_aug_cck/summary.json
 MAGeomHerd/results/v34d_beta_minus/beta_minus_per_traj.csv
 MAGeomHerd/results/v34d_beta_minus/beta_minus_summary.json
+MAGeomHerd/results/v34d_calibration_sweep/calibration_summary.json
 MAGeomHerd/results/v34d_kappa_pos_mean_diag/diagnostic_per_traj.csv
 MAGeomHerd/results/v34d_kappa_pos_mean_diag/diagnostic_summary.json
 MAGeomHerd/results/v34d_scheffer/per_traj_scheffer.csv
@@ -909,6 +911,7 @@ paper/auto/ablation_table.tex
 paper/auto/beta_minus_macros.tex
 paper/auto/calibration_sweep_table.tex
 paper/auto/cck_augmented_macros.tex
+paper/auto/main_tex_macros_patch.tex
 paper/auto/precision_recall_lead_table.tex
 paper/auto/scheffer_macros.tex
 paper/auto/v34d_macros.tex

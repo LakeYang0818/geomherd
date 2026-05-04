@@ -20,7 +20,11 @@ def main() -> int:
     plt = setup_mpl()
     import numpy as np
 
-    summary, status = load_summary("sprint_2", "C_vicsek")
+    summary, status = None, "tbd"
+    for task in ("v35_vicsek", "C_vicsek"):
+        summary, status = load_summary("sprint_2", task)
+        if status != "tbd":
+            break
     if status == "tbd":
         # Show the planned chart structure, not just a watermark — the η-axis
         # range and the AUROC = 0.5 / 0.78 reference lines clarify what the

@@ -328,11 +328,7 @@ def main() -> int:
 
     if args.tex_out is not None:
         args.tex_out.parent.mkdir(parents=True, exist_ok=True)
-        lines = [
-            "% Augmented CCK headline macros (auto-generated)",
-            "% Source: scripts/augmented_cck.py",
-            "",
-        ]
+        lines = []
 
         def _emit(name: str, value: str) -> None:
             lines.append(rf"\newcommand{{\{name}}}{{{value}\xspace}}")

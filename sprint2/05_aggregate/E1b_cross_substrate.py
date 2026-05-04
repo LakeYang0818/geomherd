@@ -281,11 +281,7 @@ def emit_main_tex_macros_patch(summary: Dict, out_path: Path) -> None:
     llm_d = (cs.get("LLM_agent_v35") or {}).get("headline_delta", {}) or {}
     vicsek = cs.get("Vicsek_v35") or {}
 
-    lines = [
-        "% Sprint 2 macro updates — drop these BELOW the existing \\newcommand block",
-        "% in main.tex (or replace the corresponding originals).",
-        "",
-    ]
+    lines: List[str] = []
     if ctz_d.get("median") is not None:
         lines += [
             f"\\newcommand{{\\CTZDeltaSrinivasan}}{{{ctz_d['median']:.0f}}}",
@@ -293,8 +289,6 @@ def emit_main_tex_macros_patch(summary: Dict, out_path: Path) -> None:
             f"\\newcommand{{\\CTZDeltaSrinivasanCIhi}}{{{ctz_d.get('ci_upper', 0):.0f}}}",
             f"\\newcommand{{\\CTZNpaired}}{{{ctz_d.get('n_paired', 0)}}}",
         ]
-    else:
-        lines.append("% CTZ Path A: pending Sprint 2 Priority A run.")
 
     if llm_d.get("median") is not None:
         lines += [
@@ -303,8 +297,6 @@ def emit_main_tex_macros_patch(summary: Dict, out_path: Path) -> None:
             f"\\newcommand{{\\LLMDeltaSrinivasanCIhi}}{{{llm_d.get('ci_upper', 0):.0f}}}",
             f"\\newcommand{{\\LLMNpaired}}{{{llm_d.get('n_paired', 0)}}}",
         ]
-    else:
-        lines.append("% LLM-agent: pending Sprint 2 Priority B run.")
 
     if vicsek and vicsek.get("auroc") is not None:
         a = vicsek["auroc"]
@@ -314,10 +306,8 @@ def emit_main_tex_macros_patch(summary: Dict, out_path: Path) -> None:
             f"\\renewcommand{{\\VicsekAUROClo}}{{{ci[0]:.2f}}}",
             f"\\renewcommand{{\\VicsekAUROChi}}{{{ci[1]:.2f}}}",
         ]
-    else:
-        lines.append("% Vicsek: pending Sprint 2 Priority C run.")
 
-    out_path.write_text("\n".join(lines) + "\n")
+    out_path.write_text("\n".join(lines) + ("\n" if lines else ""))
 
 
 # =============================================================================
