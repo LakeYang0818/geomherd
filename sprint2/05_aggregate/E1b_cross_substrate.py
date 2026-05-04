@@ -103,7 +103,8 @@ def _format_delta(d: Dict) -> str:
     median_s = f"{median:.0f}" if isinstance(median, (int, float)) else "—"
     lo_s = f"{lo:.0f}" if isinstance(lo, (int, float)) else "—"
     hi_s = f"{hi:.0f}" if isinstance(hi, (int, float)) else "—"
-    return f"{n} & {median_s} & [{lo_s}, {hi_s}] & {'\\\\checkmark' if d.get('ci_excludes_zero') else '\\\\xmark'}"
+    mark = "\\checkmark" if d.get("ci_excludes_zero") else "\\xmark"
+    return f"{n} & {median_s} & [{lo_s}, {hi_s}] & {mark}"
 
 
 def aggregate(out_dir: Path) -> Dict:

@@ -1,0 +1,962 @@
+[
+  {
+    "quarter": "2007Q3",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2007Q3",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2007Q4",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2008Q1",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2008Q2",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2008Q3",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2008Q4",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2009Q1",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2010Q1",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2010Q2",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2010Q3",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2020Q1",
+    "fund": "Bridgewater"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "BlackRock"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Vanguard"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "State Street"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Fidelity (FMR)"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "T. Rowe Price"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Wellington"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Capital Group"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Geode Capital"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "JPMorgan AM"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Morgan Stanley IM"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Goldman Sachs AM"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "PIMCO"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Invesco"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Northern Trust"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Bank of New York Mellon"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Berkshire Hathaway"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Renaissance Technologies"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Two Sigma"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "AQR Capital"
+  },
+  {
+    "quarter": "2020Q2",
+    "fund": "Bridgewater"
+  }
+]

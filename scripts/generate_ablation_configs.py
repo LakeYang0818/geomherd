@@ -13,9 +13,8 @@ budget. CIs will widen by ~√(80/30) ≈ 1.6×, which is acceptable for
 sensitivity analysis.
 
 Three detector ablations (CUSUM, EWMA, Kendall) require ``detector_kind``
-wiring in ``E1_lead_time_headtohead.diag_geomherd_kappa_bar`` (see
-``apply_detector_kind_patch.py``). If the patch is not applied, those
-runs fall back to z-score and the sweep log warns.
+in ``E1_lead_time_headtohead.diag_geomherd_kappa_bar``. If the driver
+does not expose it, those runs fall back to z-score and the sweep log warns.
 
 Usage:
     python scripts/generate_ablation_configs.py \\

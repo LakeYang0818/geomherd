@@ -91,10 +91,10 @@ if grep -q "detector_kind" "${E1_DRIVER}" 2>/dev/null; then
     patched_detector_kind=1
 fi
 if (( patched_detector_kind )); then
-    log "Detector-kind patch: APPLIED — A07/A08/A09 will use CUSUM/EWMA/Kendall."
+    log "Detector-kind dispatch: present — A07/A08/A09 will use CUSUM/EWMA/Kendall."
 else
-    log "Detector-kind patch: NOT APPLIED — A07/A08/A09 will fall back to z-score."
-    log "  (To enable: python3 apply_detector_kind_patch.py)"
+    log "Detector-kind wiring: NOT FOUND in E1 driver — A07/A08/A09 will fall back to z-score."
+    log "  (Fix: ensure diag_geomherd_kappa_bar accepts detector_kind in E1_lead_time_headtohead.py.)"
 fi
 
 declare -a TO_RUN_IDX=()

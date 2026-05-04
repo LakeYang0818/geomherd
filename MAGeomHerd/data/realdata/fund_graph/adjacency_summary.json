@@ -1,0 +1,9 @@
+{
+  "n_quarters": 12,
+  "n_funds": 20,
+  "n_securities": 0,
+  "n_quarters_with_signal": 0,
+  "kappa_bar_min": null,
+  "kappa_bar_max": null,
+  "kappa_bar_min_quarter": null
+}

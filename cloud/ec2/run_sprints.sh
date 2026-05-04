@@ -3,11 +3,12 @@
 #
 #   1. starts a background results-sync loop (results → S3 every N seconds)
 #   2. starts a background log-sync loop (this script's stdout → S3 every 60 s)
-#   3. runs sprint2/run_sprint2_all.sh
-#   4. on success, runs sprint4/run_sprint4_all.sh (unless RUN_SPRINT_4=0)
-#   5. final S3 sync
-#   6. writes DONE.json or ERROR.json sentinel
-#   7. waits POST_RUN_GRACE seconds, then `sudo shutdown -h now`
+#   3. if RUN_E1_V34D_ONLY=1: runs cloud/ec2/run_e1_v34d_headline.sh only (skip sprints)
+#   4. else: runs sprint2/run_sprint2_all.sh
+#   5. on success, runs sprint4/run_sprint4_all.sh (unless RUN_SPRINT_4=0)
+#   6. final S3 sync
+#   7. writes DONE.json or ERROR.json sentinel
+#   8. waits POST_RUN_GRACE seconds, then `sudo shutdown -h now`
 
 set -uo pipefail
 # Note: we deliberately don't `set -e` at the top — we want to continue past
@@ -111,6 +112,39 @@ cleanup_bg() {
 }
 trap cleanup_bg EXIT
 
+# ── E1 v34d headline only (skip Sprint 2 / 4) ───────────────────────────────
+if [[ "${RUN_E1_V34D_ONLY:-0}" == "1" ]]; then
+  echo "[$(ts)] RUN_E1_V34D_ONLY=1 — E1 headline + optional publication tables only"
+  write_status "e1_v34d_running"
+  set +e
+  bash "$REPO_DIR/cloud/ec2/run_e1_v34d_headline.sh" >>"$LOG_FILE" 2>&1
+  E1_RC=$?
+  set -e
+  sync_results
+  sync_log
+  if (( E1_RC != 0 )); then
+    write_status "e1_v34d_failed" "{\"rc\":$E1_RC}"
+    write_sentinel "ERROR" "E1 v34d headline run failed (exit $E1_RC)"
+    echo "[$(ts)] E1 failed; see $LOG_FILE"
+    echo "[$(ts)] Sleeping ${POST_RUN_GRACE:-1800}s before shutdown."
+    sleep "${POST_RUN_GRACE:-1800}"
+    sync_log
+    sudo shutdown -h now
+    exit "$E1_RC"
+  fi
+  echo "[$(ts)] === E1 V34D HEADLINE COMPLETE ==="
+  write_status "complete"
+  sync_results
+  sync_log
+  write_sentinel "DONE" "E1 v34d headline run complete"
+  echo "[$(ts)] Sleeping ${POST_RUN_GRACE:-1800}s before shutdown."
+  echo "[$(ts)] Pull results: bash cloud/laptop/5_pull_results.sh"
+  sleep "${POST_RUN_GRACE:-1800}"
+  sync_log
+  sudo shutdown -h now
+  exit 0
+fi
+
 # ── Sprint 2 ───────────────────────────────────────────────────────────────
 SPRINT2_START="$(ts)"
 echo "[$(ts)] === SPRINT 2 START ==="
@@ -183,6 +217,29 @@ if [[ "${RUN_SPRINT_4:-1}" == "1" ]]; then
   fi
 else
   echo "[$(ts)] RUN_SPRINT_4=0 — skipping Sprint 4."
+fi
+
+# ── v34d β⁻ subcritical + honest macros (optional; must run on EC2 per policy) ──
+if [[ "${RUN_V34D_BETA_MINUS_ON_EC2:-0}" == "1" ]]; then
+  echo "[$(ts)] === V34D β⁻ (subcritical cache + beta_minus_detector_v2) ==="
+  write_status "v34d_beta_minus"
+  set +e
+  bash "$REPO_DIR/cloud/ec2/run_v34d_beta_minus.sh" >>"$LOG_FILE" 2>&1
+  V34D_RC=$?
+  set -e
+  sync_results
+  sync_log
+  if (( V34D_RC != 0 )); then
+    write_status "v34d_beta_minus_failed" "{\"rc\":$V34D_RC}"
+    write_sentinel "ERROR" "v34d β⁻ pipeline failed with exit code $V34D_RC (sprints succeeded)"
+    echo "[$(ts)] v34d β⁻ failed; see $LOG_FILE and cloud/ec2/run_v34d_beta_minus.sh"
+    echo "[$(ts)] Sleeping ${POST_RUN_GRACE:-1800}s before shutdown so you can SSH in."
+    sleep "${POST_RUN_GRACE:-1800}"
+    sync_log
+    sudo shutdown -h now
+    exit "$V34D_RC"
+  fi
+  echo "[$(ts)] v34d β⁻ complete (rc=0)"
 fi
 
 # ── Success ────────────────────────────────────────────────────────────────

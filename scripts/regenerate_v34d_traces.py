@@ -8,7 +8,8 @@ Why this exists
 v34d's `raw_results.json` only stores metadata (alarm times, event time).
 It does not save the underlying signals. To run post-hoc analyses (the
 augmented CCK regression, the Scheffer triplet, the β_- contagion-bridge
-detector), we need the price series, action series, and κ̄_OR(t) trace.
+detector), we need the price series, action series, and κ̄_OR(t) / κ̄⁺_OR(t)
+traces.
 Because OnVectorABM is deterministic given a seed, we can regenerate
 these byte-identical to the original v34d run by re-running the simulator
 with the saved config — without going through the full diagnostic pipeline.
@@ -29,7 +30,8 @@ report.supercritical_cutoff), writes:
     <cache_root>/seed_<seed>_sweep_<sv>.npz
         prices       (T+1, n_assets) float32 — matches E1 ``price_history``
         actions      (T, N_noise) int8
-        kappa_bar    (n_snaps,) float32
+        kappa_bar       (n_snaps,) float32 — global mean κ̄_OR
+        kappa_pos_mean  (n_snaps,) float32 — κ̄⁺_OR (mean over κ>0 edges)
         snap_times   (n_snaps,) int32
         event_t      int  (-1 if no event)
 
@@ -103,6 +105,7 @@ def _run_trajectory(cfg: Dict[str, Any], sweep_value: float, seed: int) -> Dict[
         "prices": np.asarray(traj["prices"], dtype=np.float32),
         "actions": np.asarray(traj["actions"], dtype=np.int8),
         "kappa_bar": np.asarray(tr["kappa_bar"], dtype=np.float32),
+        "kappa_pos_mean": np.asarray(tr["kappa_pos_mean"], dtype=np.float32),
         "snap_times": np.asarray(tr["snap_times"], dtype=np.int32),
     }
 
@@ -137,6 +140,7 @@ def _process_one(args_tuple: Tuple[Any, ...]) -> Dict[str, Any]:
             prices=out["prices"],
             actions=out["actions"],
             kappa_bar=out["kappa_bar"],
+            kappa_pos_mean=out["kappa_pos_mean"],
             snap_times=out["snap_times"],
             event_t=np.int32(ev),
         )

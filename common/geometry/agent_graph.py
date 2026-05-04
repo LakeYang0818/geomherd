@@ -356,7 +356,9 @@ def agent_graph_trajectory(
     -------
     dict with arrays of length n_snapshots:
         snap_times : int     — t at each snapshot
-        kappa_bar  : float   — mean ORC per snapshot
+        kappa_bar  : float   — mean ORC over all edges (global \\bar\\kappa_{OR})
+        kappa_pos_mean : float — mean ORC over edges with \\kappa_{OR}>0 only
+            (\\bar\\kappa_{OR}^{+}; NaN if no positive edges at that snapshot)
         kappa_var  : float   — ORC variance per snapshot
         kappa_p    : float   — pinch-point min curvature (np.inf if none)
         n_edges    : int     — edge count per snapshot
@@ -368,6 +370,7 @@ def agent_graph_trajectory(
     T, N = actions.shape
     snap_times: List[int] = []
     kappa_bar: List[float] = []
+    kappa_pos_mean: List[float] = []
     kappa_var: List[float] = []
     kappa_p: List[float] = []
     n_edges: List[int] = []
@@ -380,6 +383,7 @@ def agent_graph_trajectory(
         if G.number_of_edges() < 2:
             snap_times.append(t)
             kappa_bar.append(np.nan)
+            kappa_pos_mean.append(np.nan)
             kappa_var.append(np.nan)
             kappa_p.append(float("inf"))
             n_edges.append(G.number_of_edges())
@@ -388,8 +392,17 @@ def agent_graph_trajectory(
         metrics = compute_geometric_metrics(G, curvature_computer=orc)
         _, kp = detect_pinch_points(G, metrics["full_curvatures"], pinch_cfg)
 
+        ks = np.asarray(metrics.get("kappa_distribution", []), dtype=np.float64)
+        ks = ks[np.isfinite(ks)]
+        if ks.size == 0:
+            kpm = float("nan")
+        else:
+            pos = ks[ks > 0.0]
+            kpm = float(np.mean(pos)) if pos.size > 0 else float("nan")
+
         snap_times.append(t)
         kappa_bar.append(float(metrics["kappa_mean"]))
+        kappa_pos_mean.append(kpm)
         kappa_var.append(float(metrics["kappa_var"]))
         kappa_p.append(float(kp))
         n_edges.append(int(metrics["n_edges"]))
@@ -397,6 +410,7 @@ def agent_graph_trajectory(
     return {
         "snap_times": np.asarray(snap_times),
         "kappa_bar": np.asarray(kappa_bar),
+        "kappa_pos_mean": np.asarray(kappa_pos_mean),
         "kappa_var": np.asarray(kappa_var),
         "kappa_p": np.asarray(kappa_p),
         "n_edges": np.asarray(n_edges),

@@ -205,6 +205,33 @@ def build_abm_for_seed(
         cache_block = p_dict.pop("cache", {})
         llm_block = p_dict.pop("llm", {})
 
+        # >>> sprint2_fix::market_block_filter >>>
+        # Filter YAML blocks to fields that the dataclass actually accepts.
+        # Without this, an unknown YAML key (e.g. `execution_cost: 0.0005`)
+        # raises TypeError. Unknown keys are dropped with a stderr warning so
+        # they're visible without breaking the run.
+        import dataclasses as _dc
+        import sys as _sys
+
+        def _filter_known(block, cls, name):
+            try:
+                known = {f.name for f in _dc.fields(cls)}
+            except TypeError:
+                return dict(block)
+            unknown = [k for k in block if k not in known]
+            if unknown:
+                print(
+                    f"  [build_abm_for_seed] {name}: dropping unknown YAML "
+                    f"keys {unknown}",
+                    file=_sys.stderr,
+                )
+            return {k: v for k, v in block.items() if k in known}
+
+        market_block = _filter_known(market_block, MarketClearingConfig, "market")
+        cache_block = _filter_known(cache_block, SemanticCacheConfig, "cache")
+        llm_block = _filter_known(llm_block, LLMClientConfig, "llm")
+        # <<< sprint2_fix::market_block_filter <<<
+
         market_cfg = MarketClearingConfig(**market_block)
         cache_cfg = SemanticCacheConfig(**cache_block)
         llm_cfg = LLMClientConfig(**llm_block)
@@ -534,11 +561,16 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
                              detector_kind: str = "zscore",
                              ewma_alpha: float = 0.1,
                              kendall_window: int = 50,
-                             kendall_threshold: float = 0.5) -> Dict:
+                             kendall_threshold: float = 0.5,
+                             curvature_scalar: str = "kappa_bar") -> Dict:
     """v34d ablation: dispatch κ̄_OR alarm by ``detector_kind``.
 
     ``detector_kind`` ∈ {"zscore", "cusum", "ewma", "kendall_tau"}.
     Default ``"zscore"`` preserves legacy production behavior.
+
+    ``curvature_scalar`` selects which per-snapshot series feeds the rule:
+    ``kappa_bar`` (global mean over edges) or ``kappa_pos_mean`` (mean over
+    edges with κ_OR>0 only; §4.2 κ̄⁺_OR headline path).
     """
     eff_bt = (
         max(int(baseline_T), int(warmup_steps))
@@ -547,7 +579,11 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
     )
     tr = agent_graph_trajectory(traj["actions"], snap_every=snap_every,
                                  cfg=agent_graph_cfg)
-    snap_times = tr["snap_times"]; kbar = tr["kappa_bar"]
+    snap_times = tr["snap_times"]
+    cs = str(curvature_scalar or "kappa_bar").strip()
+    if cs not in ("kappa_bar", "kappa_pos_mean"):
+        cs = "kappa_bar"
+    kbar = np.asarray(tr[cs], dtype=np.float64)
     base_mask = snap_times < eff_bt
     base_vals = kbar[base_mask]
     base_vals = base_vals[np.isfinite(base_vals)]
@@ -595,7 +631,8 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
             return diag_geomherd_kappa_bar(
                 traj, baseline_T, agent_graph_cfg, snap_every,
                 k_sigma=k_sigma, warmup_steps=warmup_steps,
-                direction=direction, detector_kind="zscore")
+                direction=direction, detector_kind="zscore",
+                curvature_scalar=cs)
         trace = np.asarray(kbar, dtype=np.float64)
         n_base = int(np.sum(base_mask))
         if n_base < 4:
@@ -657,7 +694,8 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
             return diag_geomherd_kappa_bar(
                 traj, baseline_T, agent_graph_cfg, snap_every,
                 k_sigma=k_sigma, warmup_steps=warmup_steps,
-                direction=direction, detector_kind="zscore")
+                direction=direction, detector_kind="zscore",
+                curvature_scalar=cs)
         win = int(kendall_window)
         thr = float(kendall_threshold)
         for i, t_snap in enumerate(snap_times):
@@ -685,7 +723,8 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
     return diag_geomherd_kappa_bar(
         traj, baseline_T, agent_graph_cfg, snap_every,
         k_sigma=k_sigma, warmup_steps=warmup_steps,
-        direction=direction, detector_kind="zscore")
+        direction=direction, detector_kind="zscore",
+        curvature_scalar=cs)
 
 
 def diag_srinivasan2026(traj: Dict, baseline_T: int, cfg_dict: Dict,
@@ -816,6 +855,7 @@ DIAG_DISPATCH = {
         ewma_alpha=float(c.get("ewma_alpha", 0.1)),
         kendall_window=int(c.get("kendall_window", 50)),
         kendall_threshold=float(c.get("kendall_threshold", 0.5)),
+        curvature_scalar=str(c.get("curvature_scalar", "kappa_bar")),
     ),
     "srinivasan2026": lambda traj, b, c, s: diag_srinivasan2026(traj, b, c, s),
     "sandhu2016":     lambda traj, b, c, s: diag_sandhu2016(traj, b, c, s),
@@ -1258,6 +1298,11 @@ def main():
         paired_all[sub_name] = sub_paired
     (out_dir / "paired_bootstrap.json").write_text(
         json.dumps(paired_all, indent=2, default=str))
+
+    # Seven-axis panel for `build_ablation_table.py` (lazy import avoids cycles).
+    from MAGeomHerd.driver import write_extended_metrics_panel
+
+    write_extended_metrics_panel(per_traj_results, out_dir, cfg)
 
     # Headline print
     print("\n[E1] HEADLINE")

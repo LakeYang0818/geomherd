@@ -74,7 +74,7 @@ from common.geometry.agent_graph import (                                # noqa:
 )
 from common.geometry.pinch_points import PinchConfig                    # noqa: E402
 from common.utils.statistics import (                                    # noqa: E402
-    auroc_ews,
+    _auroc,
     bca_ci,
     cluster_bootstrap_lead,
 )
@@ -463,7 +463,36 @@ def _aggregate(rows: List[dict], cfg: dict, eta_critical: float) -> dict:
             else:
                 leads.append(np.nan)
         leads = np.asarray(leads, dtype=float)
-        cb = cluster_bootstrap_lead(leads, n_boot=int(cfg["report"]["bootstrap"]["n_boot"]))
+        try:
+            cb = cluster_bootstrap_lead(
+                leads,
+                n_boot=int(cfg["report"]["bootstrap"]["n_boot"]),
+            )
+            # Defensive: cluster_bootstrap_lead must return a dict of floats.
+            if not isinstance(cb, dict):
+                raise TypeError(
+                    f"cluster_bootstrap_lead returned {type(cb).__name__}, expected dict"
+                )
+        except Exception as _cb_exc:
+            print(
+                f"  [_aggregate] cluster_bootstrap_lead failed for eta={eta}: "
+                f"{_cb_exc!r}; emitting empty lead_time block",
+                flush=True,
+            )
+            cb = {
+                "median_lead": float("nan"),
+                "ci_lower": float("nan"),
+                "ci_upper": float("nan"),
+                "iqm_lead": float("nan"),
+                "iqm_ci_lower": float("nan"),
+                "iqm_ci_upper": float("nan"),
+                "detection_rate": 0.0,
+                "det_ci_lower": 0.0,
+                "det_ci_upper": 0.0,
+                "n_seeds": int(len(group)),
+                "n_detected_seeds": 0,
+                "n_detected_events": 0,
+            }
         per_eta[float(eta)] = {
             "n_seeds": len(group),
             "supercritical": bool(is_super),
@@ -479,23 +508,45 @@ def _aggregate(rows: List[dict], cfg: dict, eta_critical: float) -> dict:
         y.append(1 if r["eta"] < eta_critical else 0)
         kb = np.array([x for x in r["kappa_bar"] if x is not None], dtype=float)
         scores.append(float(np.nanmax(kb)) if len(kb) and np.isfinite(np.nanmax(kb)) else 0.0)
-    y = np.asarray(y, dtype=int)
+    y = np.asarray(y, dtype=float)
     scores = np.asarray(scores, dtype=float)
-    auroc = auroc_ews(y, scores) if len(y) and y.min() != y.max() else float("nan")
+    # AUROC computation (hardened: must return a finite float or NaN)
+    try:
+        if len(y) and y.min() != y.max():
+            _au_raw = _auroc(y, scores)
+            auroc = float(_au_raw) if _au_raw is not None else float("nan")
+        else:
+            auroc = float("nan")
+    except Exception as _au_exc:
+        print(f"  [_aggregate] _auroc failed: {_au_exc!r}", flush=True)
+        auroc = float("nan")
 
-    # AUROC CI via bootstrap
+    # AUROC CI via bootstrap (hardened)
     rng = np.random.default_rng(0)
-    boots = []
+    boots: list = []
     n = len(y)
-    for _ in range(int(cfg["report"]["bootstrap"]["n_boot"])):
-        idx = rng.integers(0, n, size=n)
-        yb, sb = y[idx], scores[idx]
-        if yb.min() == yb.max():
-            continue
-        boots.append(auroc_ews(yb, sb))
-    boots = np.asarray(boots)
-    if len(boots) > 0:
-        a_lo, a_hi = float(np.quantile(boots, 0.025)), float(np.quantile(boots, 0.975))
+    if n > 0 and np.isfinite(auroc):
+        for _ in range(int(cfg["report"]["bootstrap"]["n_boot"])):
+            idx = rng.integers(0, n, size=n)
+            yb, sb = y[idx], scores[idx]
+            if yb.min() == yb.max():
+                continue
+            try:
+                v = _auroc(yb.astype(float), sb)
+            except Exception:
+                continue
+            # Coerce to plain finite Python float; drop anything else so the
+            # downstream np.asarray cannot become an object array.
+            try:
+                vf = float(v)
+            except (TypeError, ValueError):
+                continue
+            if np.isfinite(vf):
+                boots.append(vf)
+    boots_arr = np.asarray(boots, dtype=float) if boots else np.empty(0, dtype=float)
+    if boots_arr.size > 0:
+        a_lo = float(np.quantile(boots_arr, 0.025))
+        a_hi = float(np.quantile(boots_arr, 0.975))
     else:
         a_lo, a_hi = float("nan"), float("nan")
 

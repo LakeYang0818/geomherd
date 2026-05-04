@@ -14,10 +14,10 @@ Emits:
   paper/auto/ablation_table.tex
 
 Usage:
-    python scripts/build_ablation_table.py \\
-        --headline-dir MAGeomHerd/results/E1_v34d_cws_binary \\
-        --ablations-root MAGeomHerd/results/ablations \\
-        --manifest MAGeomHerd/configs/ablations/_manifest.json \\
+    python scripts/build_ablation_table.py \
+        --headline-dir MAGeomHerd/results/E1_v34d_cws_binary \
+        --ablations-root MAGeomHerd/results/ablations \
+        --manifest MAGeomHerd/configs/ablations/_manifest.json \
         --out-file paper/auto/ablation_table.tex
 """
 from __future__ import annotations
@@ -105,7 +105,7 @@ def main() -> int:
     lines.append(r"\midrule")
     lines.append(
         rf"\textbf{{Headline}} ($\bar{{\kappa}}_{{\mathrm{{OR}}}}^{{+}}$, "
-        rf"$w_t$=binary, LP $W_1$, z-score, 80 seeds) & "
+        rf"$w_t$=binary, LP $W_1$, CUSUM, 80 seeds) & "
         rf"{h_metrics['precision']} & {h_metrics['recall']} & "
         rf"{h_metrics['auroc']} & {h_metrics['median_lead']} & {h_metrics['ci']} \\"
     )

@@ -1,10 +1,18 @@
-% β_- contagion-bridge detector — Table 2 row macros (auto-generated)
-% Source: scripts/beta_minus_detector.py
+% β_- contagion-bridge detector — Table 2/3 row macros (auto-generated)
+% Source: scripts/beta_minus_detector_v2.py
+% Cache profile: n_super = 240, n_sub = 160 (BOTH)
 
-\newcommand{\betaMinusPrecision}{1.00\xspace}
-\newcommand{\betaMinusRecall}{0.88\xspace}
-\newcommand{\betaMinusFAR}{0.00\xspace}
-\newcommand{\betaMinusLead}{246\xspace}
-\newcommand{\betaMinusLeadCI}{[66,\,754]\xspace}
-\newcommand{\betaMinusNLead}{7\xspace}
+\newcommand{\betaMinusRecall}{0.65\xspace}
+\newcommand{\betaMinusLead}{318\xspace}
+\newcommand{\betaMinusLeadCI}{[272,\,344]\xspace}
+\newcommand{\betaMinusNLead}{157\xspace}
 \newcommand{\betaMinusTauNeg}{-0.4\xspace}
+\newcommand{\betaMinusNSuper}{240\xspace}
+\newcommand{\betaMinusNSub}{160\xspace}
+
+% Honest precision / FAR — n/a when subcritical cache absent
+\newcommand{\betaMinusPrecision}{0.55\xspace}
+\newcommand{\betaMinusFAR}{0.81\xspace}
+
+% Caveat flag — paper text branches on this (\if\betaMinusCaveatActive 1)
+\newcommand{\betaMinusCaveatActive}{0}
