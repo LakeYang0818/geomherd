@@ -59,6 +59,8 @@ diagnostics:
 
   geomherd_kappa_bar:
     enabled: true
+    # Paper §4.2 headline: upward rule on κ̄⁺_OR (positive-edge mean), not global κ̄.
+    curvature_scalar: kappa_pos_mean
     agent_graph_cfg:
       edge_semantic: action_corr
       edge_weight: binary          # ← was cosine in v34c (paper §3.1 says binary)

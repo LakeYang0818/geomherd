@@ -38,7 +38,9 @@ import json
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
@@ -72,7 +74,8 @@ TOP_FUND_CIKS_SEED: Dict[str, str] = {
     "Fidelity (FMR)":         "0000315066",
     "T. Rowe Price":          "0000080255",
     "Wellington":             "0000902219",
-    "Capital Group":          "0000200238",
+    # Capital Research & Management Co (13F filer); 0000200238 is not a valid submissions CIK → 404.
+    "Capital Group":          "0000017283",
     "Geode Capital":          "0001656456",
     "JPMorgan AM":            "0001485894",
     "Morgan Stanley IM":      "0001000275",
@@ -107,9 +110,23 @@ class IngestConfig:
     fund_ciks: Dict[str, str] = field(default_factory=lambda: dict(TOP_FUND_CIKS_SEED))
     rate_limit_sec: float = 0.15
     request_timeout: float = 30.0
+    # Retry policy for transient HTTP failures (429/5xx). Total attempts
+    # = max_retries + 1; backoff is exponential starting at retry_base_sec.
+    max_retries: int = 3
+    retry_base_sec: float = 1.5
+    # Fail-fast: if the first `fail_fast_window` distinct URLs ALL return
+    # the same non-200 status, abort instead of plowing through every
+    # filing producing a 100% deficit. Set to 0 to disable.
+    fail_fast_window: int = 5
     # Set to False to operate offline; the ingest will skip un-cached items
     # and emit a deficit report rather than fail.
     fetch_remote: bool = True
+    # Per-run HTTP outcome tally; not user-set. Populated by _safe_get and
+    # surfaced at end of run via http_status_summary.json.
+    _http_status_counter: Counter = field(default_factory=Counter)
+    # Tracks unique URLs seen for the fail-fast window.
+    _seen_urls: set = field(default_factory=set)
+    _fail_fast_tripped: bool = False
 
 
 # =============================================================================
@@ -120,26 +137,126 @@ class IngestConfig:
 def _safe_get(url: str, cache_path: Path, cfg: IngestConfig) -> Optional[bytes]:
     """Fetch url with the EDGAR-required User-Agent and cache locally.
 
-    Honors `cfg.rate_limit_sec`. If `cfg.fetch_remote=False`, returns the
-    cached bytes if present, otherwise None.
+    Honors `cfg.rate_limit_sec`. Retries 429 and 5xx with exponential
+    backoff (max_retries attempts, honoring Retry-After header).
+    Logs HTTP status codes distinctly so the per-URL failure mode is
+    visible. If `cfg.fetch_remote=False`, returns the cached bytes if
+    present, otherwise None.
     """
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     if cache_path.exists():
         with gzip.open(cache_path, "rb") as f:
+            cfg._http_status_counter["cache_hit"] += 1
             return f.read()
     if not cfg.fetch_remote:
+        cfg._http_status_counter["offline_skip"] += 1
         return None
+
+    # Fail-fast guard: abort if every URL we've seen so far has failed
+    # the same way. This stops 1-error-per-filing from drowning the run.
+    if cfg._fail_fast_tripped:
+        cfg._http_status_counter["aborted_after_fail_fast"] += 1
+        return None
+
     req = urllib.request.Request(url, headers=EDGAR_HEADERS)
-    try:
-        with urllib.request.urlopen(req, timeout=cfg.request_timeout) as resp:
-            data = resp.read()
-    except Exception as e:                                                        # noqa: BLE001
-        print(f"[13f] HTTP fetch failed: {url}  ({e})")
-        return None
-    with gzip.open(cache_path, "wb") as f:
-        f.write(data)
-    time.sleep(cfg.rate_limit_sec)
-    return data
+    last_status: Optional[int] = None
+    last_reason: str = ""
+
+    for attempt in range(cfg.max_retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=cfg.request_timeout) as resp:
+                data = resp.read()
+                cfg._http_status_counter[f"http_{resp.status}"] += 1
+                cfg._seen_urls.add(url)
+                # Persist (gzip-wrap; SEC payload may already be gzip).
+                with gzip.open(cache_path, "wb") as f:
+                    f.write(data)
+                time.sleep(cfg.rate_limit_sec)
+                return data
+        except urllib.error.HTTPError as e:
+            last_status = int(getattr(e, "code", 0))
+            last_reason = str(getattr(e, "reason", ""))
+            cfg._http_status_counter[f"http_{last_status}"] += 1
+            cfg._seen_urls.add(url)
+            # Honor Retry-After on 429.
+            retry_after = None
+            if last_status == 429:
+                hdr = e.headers.get("Retry-After") if hasattr(e, "headers") and e.headers else None
+                if hdr:
+                    try:
+                        retry_after = float(hdr)
+                    except (TypeError, ValueError):
+                        retry_after = None
+            # Retryable: 429 and 5xx.
+            if last_status == 429 or (500 <= last_status < 600):
+                if attempt < cfg.max_retries:
+                    sleep_s = (
+                        retry_after
+                        if retry_after is not None
+                        else cfg.retry_base_sec * (2 ** attempt)
+                    )
+                    print(
+                        f"[13f] HTTP {last_status} {last_reason}: {url}  "
+                        f"(attempt {attempt+1}/{cfg.max_retries+1}, "
+                        f"retry in {sleep_s:.1f}s)",
+                        flush=True,
+                    )
+                    time.sleep(sleep_s)
+                    continue
+            # Non-retryable (403/404/etc) — log and surrender quietly.
+            print(f"[13f] HTTP {last_status} {last_reason}: {url}", flush=True)
+            break
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            cfg._http_status_counter["network_error"] += 1
+            cfg._seen_urls.add(url)
+            if attempt < cfg.max_retries:
+                sleep_s = cfg.retry_base_sec * (2 ** attempt)
+                print(
+                    f"[13f] network error on {url}: {e!r}  "
+                    f"(attempt {attempt+1}/{cfg.max_retries+1}, "
+                    f"retry in {sleep_s:.1f}s)",
+                    flush=True,
+                )
+                time.sleep(sleep_s)
+                continue
+            print(f"[13f] network error giving up: {url}: {e!r}", flush=True)
+            break
+        except Exception as e:                                                        # noqa: BLE001
+            cfg._http_status_counter["unknown_error"] += 1
+            cfg._seen_urls.add(url)
+            print(f"[13f] HTTP fetch failed: {url}  ({type(e).__name__}: {e})", flush=True)
+            break
+
+    # Fail-fast check: if we've seen `fail_fast_window` distinct URLs and
+    # NONE of them returned 200, the run is structurally broken — abort.
+    if (
+        cfg.fail_fast_window > 0
+        and not cfg._fail_fast_tripped
+        and len(cfg._seen_urls) >= cfg.fail_fast_window
+    ):
+        n_2xx = sum(
+            v for k, v in cfg._http_status_counter.items()
+            if k.startswith("http_2") or k == "cache_hit"
+        )
+        if n_2xx == 0:
+            cfg._fail_fast_tripped = True
+            print(
+                f"[13f] FAIL-FAST: {len(cfg._seen_urls)} distinct URLs attempted, "
+                f"0 successful 2xx responses. Counter: {dict(cfg._http_status_counter)}. "
+                f"Aborting remaining requests.",
+                flush=True,
+            )
+    return None
+
+
+def _unwrap_gzip_json_bytes(body: bytes) -> bytes:
+    """Strip nested gzip wrappers until JSON (SEC may return gzip; cache gzip-wraps too)."""
+    for _ in range(4):
+        if len(body) >= 2 and body[:2] == b"\x1f\x8b":
+            body = gzip.decompress(body)
+        else:
+            break
+    return body
 
 
 # =============================================================================
@@ -147,42 +264,43 @@ def _safe_get(url: str, cache_path: Path, cfg: IngestConfig) -> Optional[bytes]:
 # =============================================================================
 
 
-def _discover_filings(cik: str, quarter: str, cfg: IngestConfig) -> List[Dict]:
-    """Discover 13F-HR filings for a given (CIK, quarter) pair.
+def _submission_recent_block(root: dict) -> Optional[dict]:
+    """Normalize SEC submissions JSON to the 'recent' array block.
 
-    Implementation: hits the EDGAR submissions JSON endpoint, filters for
-    form 13F-HR or 13F-HR/A, and matches the period-of-report against the
-    end-of-quarter date.
+    Primary CIK JSON nests arrays under ``filings.recent``.  Historical shards
+    (``CIK##########-submissions-NNN.json``) expose the same arrays at the top
+    level (no ``filings`` wrapper).
     """
-    cik_int = int(cik)
-    cache_path = cfg.out_dir / "submissions_cache" / f"CIK{cik_int:010d}.json.gz"
-    url = f"https://data.sec.gov/submissions/CIK{cik_int:010d}.json"
-    raw = _safe_get(url, cache_path, cfg)
-    if raw is None:
-        return []
-    try:
-        data = json.loads(raw.decode("utf-8"))
-    except json.JSONDecodeError:
-        return []
+    if not isinstance(root, dict):
+        return None
+    filings = root.get("filings")
+    if isinstance(filings, dict):
+        recent = filings.get("recent")
+        if isinstance(recent, dict) and isinstance(recent.get("form"), list):
+            return recent
+    if isinstance(root.get("form"), list):
+        return root
+    return None
 
-    filings = data.get("filings", {}).get("recent", {})
-    forms = filings.get("form", [])
-    accessions = filings.get("accessionNumber", [])
-    periods = filings.get("periodOfReport", [])
-    primary_docs = filings.get("primaryDocument", [])
-    primary_doc_descs = filings.get("primaryDocDescription", [])
 
-    end_of_quarter = _quarter_end_date(quarter)
+def _match_13f_hr_for_quarter(recent: dict, end_of_quarter: str, cik_int: int) -> List[Dict]:
+    """Return 13F-HR / 13F-HR/A rows whose report date equals ``end_of_quarter``."""
+    forms = recent.get("form", [])
+    accessions = recent.get("accessionNumber", [])
+    # SEC switched the submissions API from ``periodOfReport`` to ``reportDate``.
+    periods = recent.get("reportDate") or recent.get("periodOfReport", [])
+    primary_docs = recent.get("primaryDocument", [])
+    primary_doc_descs = recent.get("primaryDocDescription", [])
 
     matched: List[Dict] = []
     for i, form in enumerate(forms):
         if form not in ("13F-HR", "13F-HR/A"):
             continue
-        if i >= len(periods):
+        if i >= len(periods) or i >= len(accessions):
             continue
         if periods[i] != end_of_quarter:
             continue
-        accession = accessions[i].replace("-", "")
+        accession = str(accessions[i]).replace("-", "")
         matched.append({
             "cik": cik_int,
             "form": form,
@@ -192,6 +310,64 @@ def _discover_filings(cik: str, quarter: str, cfg: IngestConfig) -> List[Dict]:
             "description": primary_doc_descs[i] if i < len(primary_doc_descs) else None,
         })
     return matched
+
+
+def _discover_filings(cik: str, quarter: str, cfg: IngestConfig) -> List[Dict]:
+    """Discover 13F-HR filings for a given (CIK, quarter) pair.
+
+    Loads ``data.sec.gov/submissions/CIK##########.json``, matches
+    ``reportDate`` (legacy: ``periodOfReport``) to the calendar quarter end.
+    GFC-era filings often fall outside the truncated ``filings.recent``
+    window; in that case we walk ``filings.files`` shard JSONs until a match
+    is found.
+    """
+    cik_int = int(cik)
+    cache_path = cfg.out_dir / "submissions_cache" / f"CIK{cik_int:010d}.json.gz"
+    url = f"https://data.sec.gov/submissions/CIK{cik_int:010d}.json"
+    raw = _safe_get(url, cache_path, cfg)
+    if raw is None:
+        return []
+    raw = _unwrap_gzip_json_bytes(raw)
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return []
+
+    end_of_quarter = _quarter_end_date(quarter)
+
+    recent = _submission_recent_block(data)
+    if recent:
+        matched = _match_13f_hr_for_quarter(recent, end_of_quarter, cik_int)
+        if matched:
+            return matched
+
+    filings_meta = data.get("filings") if isinstance(data.get("filings"), dict) else {}
+    shard_files = list(filings_meta.get("files") or [])
+    # filing shards are newest-first; for pre-2015 report dates scan oldest-first.
+    if end_of_quarter < "2015-01-01":
+        shard_files.reverse()
+    for finfo in shard_files:
+        name = finfo.get("name")
+        if not name or not isinstance(name, str):
+            continue
+        shard_url = f"https://data.sec.gov/submissions/{name}"
+        shard_cache = cfg.out_dir / "submissions_cache" / f"{name}.gz"
+        raw_s = _safe_get(shard_url, shard_cache, cfg)
+        if raw_s is None:
+            continue
+        raw_s = _unwrap_gzip_json_bytes(raw_s)
+        try:
+            shard = json.loads(raw_s.decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        recent_s = _submission_recent_block(shard)
+        if not recent_s:
+            continue
+        matched = _match_13f_hr_for_quarter(recent_s, end_of_quarter, cik_int)
+        if matched:
+            return matched
+
+    return []
 
 
 def _quarter_end_date(quarter: str) -> str:
@@ -267,51 +443,130 @@ def _safe_float(x) -> float:
 # =============================================================================
 
 
+def _filing_asset_cache_path(cache_root: Path, accession: str, url: str) -> Path:
+    """One cache file per URL so a failed candidate cannot clobber a good one."""
+    h = hashlib.sha256(url.encode("utf-8")).hexdigest()[:24]
+    return cache_root / f"{accession}__{h}.gz"
+
+
+def _is_bad_archive_body(data: Optional[bytes]) -> bool:
+    """Reject S3/CloudFront error XML and generic HTML error pages."""
+    if not data:
+        return True
+    head = data[:8000].lower()
+    if b"nosuchkey" in head or b"<code>nosuchkey</code>" in head:
+        return True
+    if b"<error>" in head and b"</error>" in head and b"nosuchkey" in head:
+        return True
+    if b"accessdenied" in head:
+        return True
+    if b"<html" in head and b"<?xml" not in data[:500]:
+        if b"infotable" not in head and b"informationtable" not in head:
+            return True
+    return False
+
+
+def _xml_urls_from_index_html(html: bytes, base: str) -> List[str]:
+    """Pull .xml document links from an EDGAR filing index.htm / index.html page."""
+    text = html.decode("utf-8", errors="ignore")
+    out: List[str] = []
+    seen: set[str] = set()
+    for m in re.finditer(r'href\s*=\s*"([^"]+\.xml)"', text, flags=re.I):
+        href = m.group(1).strip()
+        if href.startswith("http://") or href.startswith("https://"):
+            url = href
+        else:
+            url = f"{base}/{href.lstrip('./')}"
+        if url not in seen:
+            seen.add(url)
+            out.append(url)
+    return out
+
+
+def _try_parse_information_xml(url: str, cache_root: Path, accession: str, cfg: IngestConfig) -> List[Dict]:
+    cache_path = _filing_asset_cache_path(cache_root, accession, url)
+    data = _safe_get(url, cache_path, cfg)
+    if not data or b"<" not in data or _is_bad_archive_body(data):
+        return []
+    return parse_13f_xml(data)
+
+
 def _fetch_information_table(filing: Dict, cfg: IngestConfig) -> List[Dict]:
-    cik = filing["cik"]
-    accession = filing["accession"]
+    """Download the 13F information table (XML) for one filing accession.
+
+    Paths vary: submissions ``primaryDocument`` (often under ``xslForm13F_*``),
+    flat ``informationtable.xml``, ``*-index.json`` (newer), or ``*-index.html``
+    (older).  Plain-text-only legacy 13Fs are skipped here.
+    """
+    cik = int(filing["cik"])
+    accession = str(filing["accession"]).replace("-", "")
     accession_dashed = (
         f"{accession[:10]}-{accession[10:12]}-{accession[12:]}"
         if len(accession) == 18 else accession
     )
 
     base = f"{SEC_ARCHIVE_URL}/{cik}/{accession}"
-    # 1) Try the conventional informationtable.xml
-    candidates = [
+    cache_root = cfg.out_dir / "filings"
+    cache_root.mkdir(parents=True, exist_ok=True)
+
+    primary = filing.get("primary_document")
+    urls: List[str] = []
+    if primary and isinstance(primary, str) and primary.strip():
+        urls.append(f"{base}/{primary.strip().lstrip('/')}")
+    urls.extend([
         f"{base}/informationtable.xml",
         f"{base}/InformationTable.xml",
         f"{base}/information_table.xml",
-        f"{base}/{accession_dashed}-index.json",
-    ]
-    cache_root = cfg.out_dir / "filings"
-    rows: List[Dict] = []
-    for url in candidates[:3]:
-        cache_path = cache_root / f"{accession}.xml.gz"
-        data = _safe_get(url, cache_path, cfg)
-        if data and b"<" in data:
-            rows = parse_13f_xml(data)
-            if rows:
-                return rows
+    ])
+    seen: set[str] = set()
+    deduped: List[str] = []
+    for u in urls:
+        if u not in seen:
+            seen.add(u)
+            deduped.append(u)
 
-    # 2) Fall back to the filing index and pick the first XML named like info table
-    idx_cache = cache_root / f"{accession}-index.json.gz"
-    idx_data = _safe_get(candidates[3], idx_cache, cfg)
-    if idx_data:
+    for url in deduped:
+        rows = _try_parse_information_xml(url, cache_root, accession, cfg)
+        if rows:
+            return rows
+
+    idx_json = f"{base}/{accession_dashed}-index.json"
+    idx_cache = _filing_asset_cache_path(cache_root, accession, idx_json)
+    idx_data = _safe_get(idx_json, idx_cache, cfg)
+    if idx_data and not _is_bad_archive_body(idx_data):
         try:
             idx = json.loads(idx_data.decode("utf-8"))
             items = idx.get("directory", {}).get("item", [])
+            if isinstance(items, dict):
+                items = [items]
             for it in items:
-                name = it.get("name", "").lower()
-                if name.endswith(".xml") and ("info" in name or "table" in name):
-                    url = f"{base}/{it['name']}"
-                    data = _safe_get(url, cache_root / f"{accession}_{it['name']}.gz", cfg)
-                    if data:
-                        rows = parse_13f_xml(data)
-                        if rows:
-                            return rows
+                name = (it.get("name") or "").strip()
+                if not name:
+                    continue
+                low = name.lower()
+                if not low.endswith(".xml"):
+                    continue
+                if "info" not in low and "table" not in low and "13f" not in low:
+                    continue
+                url = f"{base}/{name}"
+                rows = _try_parse_information_xml(url, cache_root, accession, cfg)
+                if rows:
+                    return rows
         except Exception as e:                                                       # noqa: BLE001
-            print(f"[13f] index probe failed: {e}")
-    return rows
+            print(f"[13f] index.json probe failed: {e}")
+
+    for idx_suffix in (f"{accession_dashed}-index.html", f"{accession_dashed}-index.htm"):
+        idx_url = f"{base}/{idx_suffix}"
+        idx_cache = _filing_asset_cache_path(cache_root, accession, idx_url)
+        html = _safe_get(idx_url, idx_cache, cfg)
+        if not html or _is_bad_archive_body(html):
+            continue
+        for url in _xml_urls_from_index_html(html, base):
+            rows = _try_parse_information_xml(url, cache_root, accession, cfg)
+            if rows:
+                return rows
+
+    return []
 
 
 # =============================================================================
@@ -348,9 +603,16 @@ def build_holdings_tensor(cfg: Optional[IngestConfig] = None) -> Dict:
                 deficit.append((q, name))
                 quarter_filing[(q, name)] = []
                 continue
-            # If multiple (e.g. 13F-HR + amendment), take the latest amendment
+            # If multiple (e.g. 13F-HR + amendment), prefer latest accession but skip
+            # legacy plain-text-only filings that have no information-table XML.
             filings.sort(key=lambda f: f["accession"], reverse=True)
-            rows = _fetch_information_table(filings[0], cfg)
+            rows: List[Dict] = []
+            for fil in filings:
+                rows = _fetch_information_table(fil, cfg)
+                if rows:
+                    break
+            if not rows:
+                deficit.append((q, name))
             for r in rows:
                 if r["cusip"] and r["cusip"] not in cusip_to_idx:
                     cusip_to_idx[r["cusip"]] = len(cusip_to_idx)
@@ -408,6 +670,17 @@ def build_holdings_tensor(cfg: Optional[IngestConfig] = None) -> Dict:
         (cfg.out_dir / "deficit.json").write_text(
             json.dumps([{"quarter": q, "fund": f} for q, f in deficit], indent=2)
         )
+
+    # Surface HTTP outcome tally so failures don't get lost in the log.
+    http_summary = {
+        "counter": dict(cfg._http_status_counter),
+        "n_distinct_urls": len(cfg._seen_urls),
+        "fail_fast_tripped": bool(cfg._fail_fast_tripped),
+    }
+    (cfg.out_dir / "http_status_summary.json").write_text(
+        json.dumps(http_summary, indent=2)
+    )
+    print(f"[13f] HTTP outcomes: {http_summary['counter']}", flush=True)
 
     return {
         "quarters": cfg.quarters,

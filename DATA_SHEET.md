@@ -1,4 +1,4 @@
-# GeomHerd DATA_SHEET — v3 (2026-05-03)
+# GeomHerd DATA_SHEET — v3.2 (2026-05-04)
 
 > **Purpose.** Every numeric claim in `paper/main.tex` is registered here
 > with its producer file. If a claim's producer is missing, the claim
@@ -8,12 +8,29 @@
 
 ---
 
-## §1 · Producer-backed claims (v34c CWS, real)
+## §1 · Producer-backed claims
 
-All paths below are relative to the EC2 results root
+### §1.1 Paper Table 1 — v34d paired bootstrap (κ̄⁺ headline, current)
+
+`paper/main.tex` table `tab:lead-time` uses the `*Vd` macros from
+`paper/auto/v34d_macros.tex` (generator: `scripts/build_v34d_publication_tables.py`).
+
+| Bundle | Producer JSON |
+|--------|---------------|
+| v34d binary-edge CWS | `MAGeomHerd/results/E1_v34d_cws_binary/paired_bootstrap.json` |
+
+Keys under `cws`: `srinivasan2026`, `sandhu2016`, `gong2023`, `csad_simple`, …
+Each supplies `diff`, `ci_lower`, `ci_upper`, `n_pairs`, `p_value` →
+`\diffSrinVd`, `\diffSrinVdCI`, `\diffSrinVdNPairs`, `\pSrinVd`, etc.
+
+**Note.** Sparse κ̄⁺ headline yields small `n_pairs`; not all paired $p$-values
+are significant at $\alpha=0.05$ (see paper text). Legacy v34c paired numbers
+remain in `main.tex` as `\diffSrin`, … for archival comparison only.
+
+### §1.1a Archived — v34c paired bootstrap (not used in Table 1 after v3.2)
+
+All paths below are relative to
 `MAGeomHerd/results/E1_v34c_cws_scale2_kappa1.0/`.
-
-### §1.1 Top-line conditional lead-time table (Table 1)
 
 | LaTeX macro | Value | Producer JSON | Field |
 |---|---|---|---|
@@ -34,7 +51,15 @@ All paths below are relative to the EC2 results root
 | `\nPairedCSAD` | 28 | `paired_bootstrap.json` | `csad_cck.n_paired` |
 | `\pCSAD` | 0.42 | `paired_bootstrap.json` | `csad_cck.p_value` (NS) |
 
-### §1.2 Detection rates and operating-point profile (Table 2)
+### §1.2 Detection rates and operating-point profile (Table 2 — v34c archive for intro macros)
+
+The macros `\fireKappaBarSuper`, `\leadKappaBar`, … below are still **v34c**
+`lead_times_summary.json` / `diagnostics_health.json` paths used for
+introduction copy where explicitly hard-coded in `main.tex`. The **v34d**
+Table `tab:precision_recall` row uses `\precisionKappaBarVd`,
+`\recallKappaBarVd`, `\leadKappaBarVd`, … from `paper/auto/v34d_macros.tex`
+(producer: `E1_v34d_cws_binary/extended_metrics_panel.json` +
+`lead_times_summary.json`).
 
 | LaTeX macro | Value | Producer JSON | Field |
 |---|---|---|---|
@@ -66,101 +91,145 @@ All paths below are relative to the EC2 results root
 | `\fsqK` | 64 | method default |
 | `\fsqLevels` | 4 | method default |
 
+### §1.4 v34d β_- contagion-bridge detector (super-only at present)
+
+| LaTeX macro | Value | Producer JSON | Field |
+|---|---|---|---|
+| `\betaMinusRecall` | 0.65 | `v34d_beta_minus/beta_minus_summary.json` | `recall_super` |
+| `\betaMinusLead` | 318 | same | `median_lead` |
+| `\betaMinusLeadCI` | [272, 344] | same | `ci_lower`, `ci_upper` |
+| `\betaMinusNLead` | 157 | same | `n_lead` |
+| `\betaMinusTauNeg` | -0.4 | same | `detector.tau_neg` |
+| `\betaMinusNSuper` | 240 | same | `n_supercritical` |
+| `\betaMinusNSub` | 0 | same | `n_subcritical` ⚠️ |
+| `\betaMinusFAR` | n/a | same | `far_sub` is null when n_sub=0 ⚠️ |
+| `\betaMinusPrecision` | n/a | same | `precision` is null when n_sub=0 ⚠️ |
+| `\betaMinusCaveatActive` | 1 | computed | `1` iff `n_sub == 0` |
+
+**Caveat.** The current v34d trace cache contains 240 supercritical
+trajectories and 0 subcritical (`--supercritical-only` flag in cache
+generation). Precision and FAR cannot be honestly estimated under this cache;
+the macros emit `\textsc{n/a}` and a `\betaMinusCaveatActive` flag the paper
+text uses to render an inline caveat. To resolve: run
+`bash scripts/regenerate_v34d_subcritical.sh` then re-run
+`beta_minus_detector_v2.py`. After that, the macros above will resolve to
+real numbers and `\betaMinusCaveatActive` flips to 0.
+
+### §1.5 v34d augmented CCK
+
+| Macro | Value | Producer JSON | Field |
+|---|---|---|---|
+| `\augCCKGammaThree` | -0.0072 | `v34d_aug_cck/summary.json` | `gamma_3_estimate_median` |
+| `\augCCKGammaThreeCI` | [-0.00769, -0.00602] | same | `gamma_3_ci_95` |
+| `\augCCKBetaTwoChange` | -8% | same | `beta_2_pct_change_median` |
+| `\augCCKSeedSigFraction` | 0% | same | `frac_seeds_significant` |
+
+### §1.6 v34d Scheffer triplet sanity
+
+| Macro | Value | Producer JSON | Field |
+|---|---|---|---|
+| `\schefferAcOne` | 0.028 | `v34d_scheffer/summary.json` | `mean_normalized_slope.lag1_ac` |
+| `\schefferVar` | -0.044 | same | `mean_normalized_slope.variance` |
+| `\schefferSkew` | -0.041 | same | `mean_normalized_slope.skewness` |
+| `\schefferAllThreeRate` | 0.00 | same | `co_fire_rate_strict` |
+| `\schefferAtLeastOneRate` | 0.37 | same | `co_fire_rate_loose` |
+
+### §1.7 Sprint 2 producer-backed rows
+
+| Row | Producer JSON |
+|---|---|
+| Vicsek η-sweep AUROC table | `sprint_2/v35_vicsek/eta_sweep_summary.json` |
+| 13F retrospective qualitative | `sprint_2/v35_realdata/retrospective.json` |
+| LLM-agent pilot summary | `sprint_2/v35_llm_agent/summary.json` |
+| Cross-substrate aggregation | `sprint_2/cross_substrate_summary.json` |
+| Sprint 2 decision | `sprint_2/sprint2_decision.json` (verdict: SHIP_RICCI_HEADLINE) |
+
 ---
 
-## §2 · Pending v34d EC2 run (rendered as `\provisional{}`)
+## §2 · Pending producers (`\provisional{}` where surfaced in text)
 
-These claims require the v34d EC2 binary-edge run with the new detector
-modules wired in. Each is currently surfaced as `\provisional{TBD}` in
-`main.tex` so reviewers see the gap.
+### §2.1 Decomposed ablation table (Table 4)
 
-### §2.1 Contagion-channel detector (β_-)
+Producer (will be): `MAGeomHerd/results/ablations/A02_*`, …,
+`A10_*`, then `paper/auto/ablation_table.tex` via `scripts/build_ablation_table.py`.
+Run via `scripts/run_ablations_A02_A10.sh`.
 
-| Macro / claim | Producer (will be) |
-|---|---|
-| β_- recall on supercriticals | `MAGeomHerd/results/E1_v34d_*/diagnostics_health.json` (`beta_neg_cusum_slope.fire_rate_super`) |
-| β_- conditional lead | `MAGeomHerd/results/E1_v34d_*/lead_times_summary.json` (`beta_neg_cusum_slope.cond_median_lead`) |
-| β_- detection on subcriticals | `MAGeomHerd/results/E1_v34d_*/diagnostics_health.json` (`beta_neg_cusum_slope.fire_rate_sub`) |
-
-### §2.2 Decomposed ablation table (Table 3)
-
-Every cell of `\begin{tabular}` in §5.4. Producer:
-`MAGeomHerd/results/E1_v34d_ablation_*/aggregated_metrics.json` for each
-of:
-- `cusum_replaced_by_zscore`
-- `cusum_replaced_by_ewma`
-- `cusum_replaced_by_kendall_tau_only`
-- `no_sign_decomposition`
-- `lp_replaced_by_sinkhorn`
-- `binary_edge_replaced_by_cosine`
-- `Tw_50` / `Tw_200`
-- `triplet_minus_veff` / `triplet_minus_tau_sing`
-
-### §2.3 Augmented CCK (§5.6)
-
-| Claim | Producer (will be) |
-|---|---|
-| γ_3 estimate | `MAGeomHerd/results/sprint3_t24/cck_augmented.json` (`gamma_3_estimate`) |
-| γ_3 95% CI | same (`gamma_3_ci_95`) |
-| γ_3 p-value | same (`gamma_3_p_value`) |
-| γ_3 expected sign | NEGATIVE (per Eq 6, the mean-field bridge) |
-
-### §2.4 Critical-slowing-down sanity check (§5.7)
-
-Producer: `MAGeomHerd/results/E1_v34d_*/scheffer_sanity.json` with fields
-`lag1_ac_pre`, `lag1_ac_drift`, `lag1_ac_delta`, `var_pre`, `var_drift`,
-`var_delta`, `skew_pre`, `skew_drift`, `skew_delta`, `co_fire_rate`.
-
-### §2.5 7-axis evaluation panel
+### §2.2 7-axis evaluation panel
 
 Producer: `MAGeomHerd/extended_metrics.aggregate_extended_metrics(records)`
-output, fed by the v34d driver. Per-detector fields:
-`{tp, fp, fn, tn, n_super, n_sub, precision, recall, f1, fpr,
-auroc, auroc_ci, auprc, conditional_lead, brier_score, far_per_day}`.
+output, fed by the v34d driver; headline bundle under `E1_v34d_cws_binary/extended_metrics_panel.json`. The **first agent-graph row** (detector key `geomherd_kappa_bar`) aggregates the upward rule on the series selected by `diagnostics.geomherd_kappa_bar.curvature_scalar` in the E1 YAML (`kappa_pos_mean` = κ̄⁺ for headline v34d). After any change to that field, **re-run the full E1 job**, then `python scripts/build_v34d_publication_tables.py`, so Table~2 numerics and `paper/auto/v34d_macros.tex` match the new bundle.
 
-### §2.6 Calibration sweep (App. B)
+### §2.3 Calibration sweep (App. B)
 
 Producer: `MAGeomHerd/results/E1_v34d_calib_*/calibration_grid.json` with
-sweep points `(k_sigma, h_sigma, tau_thresh, W_tau)`.
+sweep points `(k_sigma, h_sigma, tau_thresh, W_tau)` — or implement `tools/calibrate_cusum.py`.
 
-### §2.7 LSV trade-flow row (Table 2 second-to-last)
+### §2.4 LSV trade-flow row (Table 2 second-to-last)
 
 Producer: `MAGeomHerd/results/E1_v34d_*/lsv1992_metrics.json` from
 `common/baselines/lsv1992.py` wired into `MAGeomHerd/driver.py` as
 `lsv1992_trade_flow` detector.
 
-### §2.8 Jiang 2023 PP-curvature row (Table 2 last)
+### §2.5 Jiang 2023 PP-curvature row (Table 2 last)
 
 Producer: `MAGeomHerd/results/E1_v34d_*/jiang2023_metrics.json` from
 `common/baselines/jiang2023.py` wired into `MAGeomHerd/driver.py` as
 `jiang2023_pp_ricci` detector.
 
+### §2.9 β_- subcritical FAR (pending)
+
+Producer (will be): `v34d_beta_minus/beta_minus_summary.json` after
+running `scripts/regenerate_v34d_subcritical.sh` to extend the trace
+cache to subcritical sweep values. Requires no code change to
+`beta_minus_detector_v2.py` — the script already detects `n_sub > 0`
+and switches from `n/a` macros to estimated macros.
+
+### §2.10 κ̄⁺_OR vs κ̄_OR diagnostic (complete)
+
+Producer: `MAGeomHerd/results/v34d_kappa_pos_mean_diag/diagnostic_summary.json` from
+`scripts/kappa_pos_mean_diagnostic.py` (input cache e.g. `MAGeomHerd/results/v34d_traces_cache`).
+
+**Verdict (2026-05-04).** Headline **upward** CUSUM should use **κ̄⁺** (mean curvature over edges with κ>0). On 240 supercritical v34d replays: recall ≈0.046 (global κ̄) vs ≈0.458 (κ̄⁺); paired lead (κ̄⁺ − κ̄) median +30 steps, 95% CI [10, 50], `n_paired=11` where both detectors fire pre-event.
+
+**Implementation** (config + code; refresh Table~2 via §2.2): `curvature_scalar: kappa_pos_mean` under `geomherd_kappa_bar` in `MAGeomHerd/configs/E1_headtohead_v34d_cws_binary.yaml`; `common/geometry/agent_graph.py` emits `kappa_pos_mean`; `MAGeomHerd/experiments/E1_lead_time_headtohead.py` reads `curvature_scalar` (default `kappa_bar` for legacy YAML).
+
+### §2.11 Decomposed ablation Table 4 (pending sweep detail)
+
+Producer: `ablations/A02_window_50/`, …, `ablations/A10_no_tau_sing/`
+diagnostic + lead-time JSONs, then `paper/auto/ablation_table.tex`
+emitted by `scripts/build_ablation_table.py`.
+Run via `scripts/run_ablations_A02_A10.sh`.
+
+The detector-swap subset (A06_zscore, A07_cusum, A08_ewma,
+A09_slope_only) is the LOAD-BEARING comparison for the v2→v3
+detector pivot. Run these four FIRST so we know early whether
+the pivot is empirically supported. If A06_zscore − A07_cusum
+does not show z-score losing meaningful conditional lead time,
+the §1 / §2 framing of v3 needs to be revisited.
+
+### §2.12 v34d trace cache `.npz` (post-κ̄⁺ wiring)
+
+Producer: `scripts/regenerate_v34d_traces.py` → `MAGeomHerd/results/v34d_traces_cache/seed_*_sweep_*.npz`.
+
+Each file stores **`kappa_bar`** (global mean; still used e.g. by augmented CCK) and **`kappa_pos_mean`** (κ̄⁺). NPZ written before this column existed omit `kappa_pos_mean` — delete those shards and regenerate if a consumer requires it.
+
 ---
 
-## §3 · Pending Sprint 2 (rendered as `\sprintTwo{}`)
+## §3 · Pending Sprint 2 (`\sprintTwo{}` where still applicable)
 
-These claims require runs that are not on the camera-ready critical path.
-Currently surfaced as `\sprintTwo{}` in `main.tex`.
-
-### §3.1 Cross-substrate replication (§5.5)
-
-- CTZ substrate (Chen-Zheng-Tan order-book ABM) — replays headline protocol.
-- LLM-agent substrate (Bedrock Claude Haiku, 8 personas) — tests whether
-  the geometric signal survives a substantially richer behavioral spec.
-
-### §3.2 LLM-agent N×P×|A| scaling (§5.7)
+### §3.1 LLM-agent N×P×|A| scaling (§5.7)
 
 Producer: `tools/llm_scaling_protocol.py` outputs at
 `MAGeomHerd/results/llm_scaling_compact_*/scaling_grid.json`.
 Compact preset costs ~$960 (Haiku, prompt caching, 9 cells × 5 seeds × 500 steps).
 
-### §3.3 Vicsek out-of-domain transfer (App. D)
+### §3.2 Vicsek out-of-domain transfer (App. D)
 
 Producer: `vicsek/results/noise_sweep_*/auroc_grid.json`. Vicsek noise
 sweep η ∈ [0.5, 2.5] — tests whether the detector calibrated on financial
 substrates generalizes to a self-driven-particle dynamical system.
 
-### §3.4 13F real-data retrospective (App. E)
+### §3.3 13F real-data retrospective (App. E)
 
 Producer: `realdata/results/13f_2007_2022_retrospective_*.json`.
 Quarterly 13F co-holdings agent graph (funds as agents, Jaccard-overlap
@@ -182,6 +251,7 @@ have **no producer** and **must not be put back into the paper**.
 | "GeomHerd outperforms baselines on lead time" (unconditional) | Conflates conditional-on-firing comparison (where GeomHerd wins) with overall recall (where it does not). | Explicit "conditional on firing" framing throughout abstract and §5.3. |
 | "GeomHerd is a forward-looking herding detector" (without sparsity caveat) | The 11.7% recall on supercriticals is a load-bearing number; abstract must not hide it. | Limitations paragraph explicit about sparsity. Profile column in Table 2. |
 | "40-step earlier than price-correlation signals" (V_eff vs price corr.) | Citation of `compute_veff_kappa_xcorr.py` output but the +40 number is from the v2 dropped-claim batch. | V_eff framing is preserved as the lightweight NLP-side detector; the +40 cross-correlation peak-lag claim has been kept in the abstract draft as collaborator-suggested but is wrapped in language ("agent-level volatility signals emerge earlier") that does not commit to a specific step-count until Sprint 2 V_eff/κ̄ x-corr producer is online. |
+| "β_- precision = 1.00, FAR = 0.00" (v3.0 abstract & Table 3) | Producer `beta_minus_summary.json` had `n_sub = 0`; the v1 of `beta_minus_detector.py` silently emitted `precision = 1.00` from `tp / (tp + 0)`, which is mechanically true but vacuous (the cache contains no opportunity for false positives). | The v3.1 `beta_minus_detector_v2.py` emits `n/a` macros when `n_sub = 0` and `\betaMinusCaveatActive = 1` for inline paper text. After running the subcritical extension, real numbers replace the `n/a` macros. |
 
 ---
 
@@ -195,12 +265,9 @@ have **no producer** and **must not be put back into the paper**.
 
 ---
 
-## §6 · v3 changelog
+## §6 · Changelog
 
-- Added §2.1 contagion-channel detector pending macros (β_- detector).
-- Added §2.4 critical-slowing-down sanity check producer.
-- Added §2.5 7-axis evaluation panel mapping.
-- Added §2.6 calibration sweep producer.
-- Added §2.7 LSV trade-flow row producer.
-- Added §2.8 Jiang 2023 PP-curvature row producer.
-- §4: explicit dropped-claims registry from collaborator abstract reconciliation.
+- **v3.2:** κ̄⁺ Priority~0 diagnostic; `curvature_scalar: kappa_pos_mean`; EC2 **E1 v34d headline rerun complete (2026-05-04)** → `E1_v34d_cws_binary/*.json` + `paper/auto/v34d_macros.tex` + Table~\texttt{tab:lead-time} now v34d paired; `5_pull_results.sh` syncs `E1_v34d_cws_binary/` from S3; builder emits paired $p$-values and `\recallKappaBarPctSuperVd`.
+- **v3.2 (doc):** Table~2 numerics tied to last `E1_v34d_cws_binary` bundle — re-run E1 + builder after headline config changes.
+- **v3.1:** Honest β_- macros (`beta_minus_detector_v2.py`); DATA_SHEET sync with v34d/Sprint 2 producers; dropped-claims row for vacuous β_- precision; pending §2.9–§2.11; MASTERPLAN v3.1 alignment.
+- v3.0: Initial §2 pending-v34d registry; collaborator dropped-claims registry.

@@ -59,9 +59,10 @@ fi
 
 # ---- Step 1 : 13F ingest -------------------------------------------------
 log "Step 1: 13F ingest..."
+# Bash 3.2 + set -u: empty "${OFFLINE_FLAG[@]}" is "unbound"; use conditional expansion.
 stream_run "${LOG_DIR}/ingest.log" \
     pyrun -m sprint2.04_realdata.sec_13f_ingest \
-        --out-dir "${INGEST_DIR}" "${OFFLINE_FLAG[@]}"
+        --out-dir "${INGEST_DIR}" ${OFFLINE_FLAG[@]+"${OFFLINE_FLAG[@]}"}
 
 # ---- Step 2 : fund graph + κ̄_OR ----------------------------------------
 log "Step 2: fund agent graph + κ̄_OR..."

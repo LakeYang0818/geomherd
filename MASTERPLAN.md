@@ -1,4 +1,4 @@
-# GeomHerd MASTERPLAN — v3 (2026-05-03)
+# GeomHerd MASTERPLAN — v3.2 (2026-05-04)
 
 > **Golden source.** This file is the source of truth for what the paper
 > claims, what code produces what, and what runs are still pending.
@@ -28,13 +28,26 @@ community/bridge interpretation of Sia 2019 / Ni 2019.
 | Conditional lead +40 over CSAD, p=0.42, n=28 | `paired_bootstrap.json` (v34c CWS) | ✅ Real (NS) |
 | κ̄_OR^+ recall on supercriticals = 11.7% | `diagnostics_health.json` (v34c CWS) | ✅ Real |
 | κ̄_OR^+ conditional median lead = 272 steps | `lead_times_summary.json` (v34c CWS) | ✅ Real |
-| β_- contagion-channel detection on supercriticals | NEW: `MAGeomHerd/results/E1_v34d_*` | ⏳ Pending v34d |
+| β_- supercritical recall = 0.65 | `v34d_beta_minus/beta_minus_summary.json` | ✅ Real |
+| β_- median lead = 318 steps, CI [272, 344] | `v34d_beta_minus/beta_minus_summary.json` | ✅ Real |
+| β_- subcritical FAR | `v34d_beta_minus/beta_minus_summary.json` | ⚠️ n_sub=0 in current cache |
+| β_- precision | `v34d_beta_minus/beta_minus_summary.json` | ⚠️ n_sub=0 — cannot estimate honestly |
+| Augmented CCK γ_3 = -0.0072, CI [-0.00769, -0.00602] | `v34d_aug_cck/summary.json` | ✅ Real |
+| Scheffer triplet slopes (AC1 / var / skew) | `v34d_scheffer/summary.json` | ✅ Real |
+| Vicsek η-sweep AUROC | `sprint_2/v35_vicsek/summary.json` | ✅ Real (Sprint 2) |
+| 13F retrospective qualitative consistency | `sprint_2/v35_realdata/summary.json` | ✅ Real (Sprint 2) |
+| LLM-agent pilot signal survives | `sprint_2/v35_llm_agent/summary.json` | ✅ Real (Sprint 2 pilot) |
+| LLM-agent N×P×|A| compact grid | `tools/llm_scaling_protocol.py` (Bedrock $960) | ⏳ Pending |
+| CTZ head-to-head | `sprint_2/v35_ctz_path_a/` (sanity only) | ⚠️ Deferred to follow-on |
+| Tessera 2026 head-to-head row (degenerate=True) | `E1_v34d_cws_binary` | ⚠️ Needs regularized AA-MI rerun |
+| 7-axis evaluation panel | `E1_v34d_cws_binary/extended_metrics_panel.json` | ✅ Real |
+| Decomposed ablation (Table 4) | `ablations/AXX_*` | 🟡 A01 done, A02-A10 queued |
+| LSV trade-flow row | `common/baselines/lsv1992.py` | ⏳ Pending wire-in |
+| Jiang 2023 PP curvature row | `common/baselines/jiang2023.py` | ⏳ Pending wire-in |
+| κ̄⁺ vs κ̄ diagnostic (Priority 0) | `scripts/kappa_pos_mean_diagnostic.py` → `v34d_kappa_pos_mean_diag/diagnostic_summary.json` | ✅ Complete — adopt κ̄⁺ for upward CUSUM |
+| v34d Table~1 paired + Table~2 headline (κ̄⁺) | `E1_v34d_cws_binary/paired_bootstrap.json` + `extended_metrics_panel.json` → `paper/auto/v34d_macros.tex` | ✅ Real (2026-05-04 E1 rerun) |
+| v34d Table~2 headline row = κ̄⁺ (code + config) | `E1_headtohead_v34d_cws_binary.yaml` + `E1_lead_time_headtohead.py` + `agent_graph_trajectory` | ✅ Complete |
 | Mean-field bridge to CSAD (Prop 1) | Symbolic only | ✅ Stable |
-| 7-axis evaluation panel (AUROC/AUPRC/Brier/ETTD/FAR/RES) | `MAGeomHerd/extended_metrics.py` aggregator | ⏳ Pending v34d |
-| Augmented CCK γ_3 < 0 | `tools/extract_returns_for_sprint3.py` + Sprint 3 T2.4 | ⏳ Pending v34d |
-| LSV trade-flow herding row | `common/baselines/lsv1992.py` (v2) wired into driver | ⏳ Pending v34d |
-| Jiang 2023 PP curvature row | `common/baselines/jiang2023.py` (v3) wired into driver | ⏳ Pending v34d |
-| Scheffer 2009 critical-slowing-down sanity check | `extended_metrics.critical_slowing_down` | ⏳ Pending v34d |
 
 **Profile.** GeomHerd is a sparse, high-precision, conditional-lead-time-
 positive complement to price-based detectors — not a substitute. We are
@@ -88,15 +101,16 @@ report exposed them:
 - **Singularity time τ_sing** survives as the third member of the
   geometric scalar triplet.
 
-### 2.4 Reconciliation note (collaborator abstract)
+### 2.4 Reconciliation note (collaborator abstract → v3.1)
 
-The collaborator's revised abstract draft re-introduces "260 steps,
-n=24, CI [40, 380]" — these were dropped claims (DATA_SHEET §2.3) without
-producers. v3 preserves the **narrative arc** of the collaborator's
-draft (motivation → mean-field bridge to CSAD → conditional lead → V_eff
-with NLP framing) but uses the **producer-backed numbers** (+173.2 vs
-Srinivasan, +188.4 vs Sandhu, +297.7 vs Gong, +40.0 vs CSAD). This
-choice is flagged for collaborator review.
+The collaborator abstract's "260 step lead, 95% CI [40, 380], n=24" reads as
+a paired-bootstrap claim. The producer-backed numbers we ship are:
+GeomHerd's marginal conditional median lead is 272 steps, CI [160, 364]
+(`lead_times_summary.json`), which is comparable in spirit. The "n=24" is
+from §2.3 of the dropped-claims register and is not a producer-backed
+number. v3.1 abstract uses `n_paired = 22-25` for the three correlation-
+graph paired comparisons and `n_paired = 28` for CSAD, which are the
+correct producer values.
 
 ---
 
@@ -160,34 +174,38 @@ at the top of the file, each traceable to a specific JSON in
 | `\nSupercritical` | 240 | substrate config |
 | `\nSubcritical` | 160 | substrate config |
 
-Macros NOT yet backed by producers (rendered via `\provisional{}`) are:
-β_- detection rate, β_- conditional lead, full ablation table cells,
-augmented CCK γ_3, Scheffer-CSD lag-1-AC/var/skew co-fire rate, CUSUM
-threshold sweep table, LSV row, Jiang 2023 row, scaling-grid cells.
-All of these are filled in by the v34d EC2 run.
+Macros rendered via `\provisional{}` in `main.tex` where applicable include:
+full decomposed ablation table cells (until `run_ablations_A02_A10.sh`
+finishes), calibration sweep table, and LLM scaling grid. v34d-backed rows
+for augmented CCK, Scheffer, Table 2 trading-flow baselines, and the headline
+7-axis panel are now producer-backed (see §1 claim table above).
 
 ---
 
 ## 5 · Critical-path runs to camera-ready
 
-1. ✅ **Apply v3 patches.** `paper/main.tex`, `paper/refs.bib`,
-   four code modules — bundled as `geomherd_path_b_v3_2026-05-03.tar.gz`.
-2. ⏳ **Wire detector swap into driver.** `MAGeomHerd/driver.py` registry
-   gains `cusum_kappa_pos_up`, `cusum_plus_slope_beta_neg`,
-   `jiang2023_pp_ricci`, `lsv1992_trade_flow`. Replaces legacy
-   `kappa_bar_zscore_up`/`_down`.
-3. ⏳ **EC2 v34d binary-edge run** (~6 hours on c5.4xlarge): produces
-   Tables 1–3 (top-line), the full decomposed ablation, and the 7-axis
-   evaluation panel.
-4. ⏳ **EC2 calibration sweep** via `tools/calibrate_cusum.py` — produces
-   App. B operating-point table.
-5. ⏳ **EC2 Sprint 3 T2.4 rerun on real CWS** via
-   `tools/extract_returns_for_sprint3.py` — produces augmented CCK γ_3.
-6. ⏳ **LLM scaling-compact run** (~$960, Haiku cached, 9 cells × 5 seeds
-   × 500 steps) — fills §5.7 grid.
-7. ⏳ **Wire Scheffer 2009 sanity check** — call
-   `extended_metrics.critical_slowing_down` on each pre-event window
-   from v34d output. Produces App. C co-fire-rate table.
+1. ✅ v3 patches applied: paper/main.tex, refs.bib, four code modules.
+2. ✅ Detector swap wired: `MAGeomHerd/driver.py` registers
+   `cusum_kappa_pos_up`, `cusum_plus_slope_beta_neg`, `jiang2023_pp_ricci`,
+   `lsv1992_trade_flow`. (Verify via grep before running.)
+3. ✅ EC2 v34d binary-edge run: `E1_v34d_cws_binary/` complete.
+4. ✅ Augmented CCK rerun: `v34d_aug_cck/summary.json`.
+5. ✅ Scheffer sanity: `v34d_scheffer/summary.json`.
+6. ✅ β_- post-hoc on supercritical cache: `v34d_beta_minus/`.
+7. ⏳ **β_- subcritical extension**: run
+   `bash scripts/regenerate_v34d_subcritical.sh` then
+   `python scripts/beta_minus_detector_v2.py ...`. ~1 hour total.
+8. ✅ **κ̄⁺ vs κ̄ diagnostic (Priority 0)** — `kappa_pos_mean_diagnostic.py` complete; decision: headline upward CUSUM on κ̄⁺.
+9. ✅ **E1 `E1_v34d_cws_binary` headline rerun (κ̄⁺)** — EC2 + `build_v34d_publication_tables.py`; pull via `cloud/laptop/5_pull_results.sh` (includes `E1_v34d_cws_binary/`). Optionally delete `v34d_traces_cache/*.npz` and rerun `regenerate_v34d_traces.py` for `kappa_pos_mean` shards.
+10. ⏳ **Ablation sweep A02–A10**: run
+   `bash scripts/run_ablations_A02_A10.sh`. ~6-10 hours overnight.
+   Order is detector-swap first (A06–A09) so the v2→v3 framing's
+   load-bearing claim is decided early.
+11. ⏳ Calibration sweep via `tools/calibrate_cusum.py` — fills App. B.
+    Implementation pending.
+12. ⏳ LLM-agent compact grid — Bedrock $960. Defer until items 7–10 land.
+13. ⚠️ CTZ head-to-head — deferred to follow-on note. §6.5 rewritten to
+    reflect this.
 
 ---
 
@@ -196,27 +214,19 @@ All of these are filled in by the v34d EC2 run.
 - 2026-05-01: v34c locked.
 - 2026-05-03 morning: Path B pivot committed (v1) — sparse high-precision framing.
 - 2026-05-03 afternoon: v2 with code support — LSV, V_eff x-corr, 7 modules.
-- 2026-05-03 evening: v3 thorough rewrite — sign decomposition + CUSUM + THGNN
-  6-section + 24 must-cite + 4 new code modules + collaborator abstract
-  reconciled with producer-backed numbers.
-
----
+- 2026-05-04 (pm): E1 v34d κ̄⁺ headline EC2 rerun complete; `paper/auto/v34d_macros.tex` + Table~1 paired synced to `paired_bootstrap.json`; `build_v34d_publication_tables.py` emits $p$-value macros.
+- 2026-05-04: Priority~0 κ̄⁺ diagnostic shipped; headline v34d uses `curvature_scalar: kappa_pos_mean`.
 
 ## 7 · Workstream status
 
-| Workstream | Owner | Status | Deliverable |
-|---|---|---|---|
-| Paper structure (THGNN 6-section) | Lake | ✅ done v3 | `paper/main.tex` |
-| Reference list (24 must-cite) | Lake | ✅ done v3 | `paper/refs.bib` |
-| Sign decomposition module | Lake | ✅ done v3 | `common/diagnostics/curvature_sign_decomposition.py` |
-| CUSUM+slope detector | Lake | ✅ done v3 | `common/diagnostics/cusum_slope_detector.py` |
-| 7-axis evaluation aggregator | Lake | ✅ done v3 | `MAGeomHerd/extended_metrics.py` |
-| Jiang 2023 baseline | Lake | ✅ done v3 | `common/baselines/jiang2023.py` |
-| LSV 1992 baseline | Lake | ✅ done v2 | `common/baselines/lsv1992.py` |
-| Driver wiring (registry update) | Lake / EC2 | ⏳ next | `MAGeomHerd/driver.py` |
-| EC2 v34d run | EC2 | ⏳ pending | `MAGeomHerd/results/E1_v34d_*` |
-| Augmented CCK | Lake / EC2 | ⏳ pending | Sprint 3 T2.4 result + paper §5.6 |
-| LLM-scaling compact run | Lake / Bedrock | ⏳ pending | §5.7 grid |
-| 13F retrospective | Lake | 🟡 deferred | App. realdata (qualitative only) |
-| Vicsek transfer | Lake | 🟡 deferred | App. vicsek |
-| Real-market validation | Lake | 🔴 out of scope | future work |
+| Workstream | v3.0 Status | v3.2 Status |
+|---|---|---|
+| Sign decomposition module | ✅ done v3 | ✅ used by β_-; ✅ headline κ̄⁺ via `curvature_scalar` |
+| CUSUM+slope detector | ✅ done v3 | ✅ used by β_-; ⏳ A07_cusum ablation pending |
+| 7-axis evaluation aggregator | ✅ done v3 | ✅ output in v34d/extended_metrics_panel.json |
+| Driver wiring (registry update) | ⏳ next | ✅ headline scalar = κ̄⁺; ✅ E1 JSON + `v34d_macros` refreshed (2026-05-04) |
+| EC2 v34d run | ⏳ pending | ✅ headline κ̄⁺ bundle complete |
+| Augmented CCK | ⏳ pending | ✅ complete |
+| β_- subcritical FAR | not in v3 plan | ⏳ Priority 1 — see scripts/ |
+| Sprint 2 cross-substrate | 🟡 deferred | 🟢 Vicsek + 13F + LLM pilot done; CTZ deferred |
+| Decomposed ablation | ⏳ pending | 🟡 A01 done; A02-A10 queued |

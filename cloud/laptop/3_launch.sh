@@ -31,6 +31,8 @@ sed \
   -e "s|__S3_BUCKET__|$S3_BUCKET|g" \
   -e "s|__AWS_REGION__|$AWS_REGION|g" \
   -e "s|__RUN_SPRINT_4__|${RUN_SPRINT_4:-1}|g" \
+  -e "s|__RUN_V34D_BETA_MINUS_ON_EC2__|${RUN_V34D_BETA_MINUS_ON_EC2:-0}|g" \
+  -e "s|__RUN_E1_V34D_ONLY__|${RUN_E1_V34D_ONLY:-0}|g" \
   -e "s|__RESULTS_SYNC_INTERVAL__|${RESULTS_SYNC_INTERVAL:-300}|g" \
   -e "s|__POST_RUN_GRACE__|${POST_RUN_GRACE:-1800}|g" \
   "$USER_DATA_TPL" > "$USER_DATA_RENDERED"

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# 5_pull_results.sh — sync sprint 2 + sprint 4 results from S3 back to local.
+# 5_pull_results.sh — sync cloud results from S3 back to local.
 #
-# Pulls into MAGeomHerd/results/sprint_{2,4}/ and the cloud-side logs into
-# MAGeomHerd/results/cloud_logs/. The Sprint 1.5c and Sprint 3 dirs are not
-# touched (cloud doesn't write them).
+# Pulls into MAGeomHerd/results/sprint_{2,4}/, E1_v34d_cws_binary/ (when present
+# on S3), and cloud-side logs into MAGeomHerd/results/cloud_logs/.
 
 set -euo pipefail
 
@@ -30,6 +29,17 @@ aws s3 sync "s3://$S3_BUCKET/results/sprint_4/" "$LOCAL_RESULTS/sprint_4/" --del
 # Logs (additive — keep history across runs by not using --delete)
 aws s3 sync "s3://$S3_BUCKET/logs/" "$LOCAL_RESULTS/cloud_logs/"
 
+# E1 v34d headline bundle (written under MAGeomHerd/results/ on EC2; synced to
+# s3://$S3_BUCKET/results/E1_v34d_cws_binary/ by run_sprints background sync)
+if aws s3 ls "s3://$S3_BUCKET/results/E1_v34d_cws_binary/" &>/dev/null; then
+  mkdir -p "$LOCAL_RESULTS/E1_v34d_cws_binary"
+  echo "[5_pull] s3://$S3_BUCKET/results/E1_v34d_cws_binary/  →  $LOCAL_RESULTS/E1_v34d_cws_binary/"
+  aws s3 sync "s3://$S3_BUCKET/results/E1_v34d_cws_binary/" \
+    "$LOCAL_RESULTS/E1_v34d_cws_binary/" --delete
+else
+  echo "[5_pull] (skip) no s3://$S3_BUCKET/results/E1_v34d_cws_binary/"
+fi
+
 # Sentinel files (DONE.json or ERROR.json + STATUS.json)
 mkdir -p "$LOCAL_RESULTS/cloud_logs/state"
 aws s3 sync "s3://$S3_BUCKET/state/" "$LOCAL_RESULTS/cloud_logs/state/" \
@@ -42,6 +52,10 @@ echo "Sprint 2 outputs:"
 find "$LOCAL_RESULTS/sprint_2" -name 'summary.json' -o -name '*_summary.json' 2>/dev/null | sort | sed 's/^/  /'
 echo "Sprint 4 outputs:"
 find "$LOCAL_RESULTS/sprint_4" -name 'summary.json' -o -name '*_summary.json' 2>/dev/null | sort | sed 's/^/  /'
-
-echo
+echo "E1 v34d (if pulled):"
+if [[ -f "$LOCAL_RESULTS/E1_v34d_cws_binary/extended_metrics_panel.json" ]]; then
+  echo "  $LOCAL_RESULTS/E1_v34d_cws_binary/extended_metrics_panel.json"
+else
+  echo "  (none — re-run this script after E1-only EC2 run, or check S3 prefix)"
+fi
 echo "If you're done, terminate the instance: bash cloud/laptop/6_teardown.sh"

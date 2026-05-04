@@ -38,28 +38,28 @@
     "id": "A06_zscore",
     "section": "Detector",
     "label": "z-score (current production default)",
-    "note": "matches headline if no patch",
+    "note": "matches headline (zscore baseline)",
     "path": "MAGeomHerd/configs/ablations/A06_zscore.yaml"
   },
   {
     "id": "A07_cusum",
     "section": "Detector",
     "label": "CUSUM (Page 1954)",
-    "note": "REQUIRES detector_kind patch",
+    "note": "requires detector_kind in E1 driver",
     "path": "MAGeomHerd/configs/ablations/A07_cusum.yaml"
   },
   {
     "id": "A08_ewma",
     "section": "Detector",
     "label": "EWMA (exponentially weighted)",
-    "note": "REQUIRES detector_kind patch",
+    "note": "requires detector_kind in E1 driver",
     "path": "MAGeomHerd/configs/ablations/A08_ewma.yaml"
   },
   {
     "id": "A09_slope_only",
     "section": "Detector",
     "label": "Kendall-$\\tau$ slope-only",
-    "note": "REQUIRES detector_kind patch",
+    "note": "requires detector_kind in E1 driver",
     "path": "MAGeomHerd/configs/ablations/A09_slope_only.yaml"
   },
   {
