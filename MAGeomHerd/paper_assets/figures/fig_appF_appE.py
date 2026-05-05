@@ -14,9 +14,24 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import (  # noqa: E402
+    MAGEOM_RESULTS,
+    REPO_ROOT,
     load_summary, render_status_badge, save_figure, setup_mpl,
     tbd_placeholder_figure, safe_get,
 )
+
+
+def _sprint3_csv(*relative_parts: str) -> Path:
+    """Prefer MAGeomHerd/results (actual sprint outputs); fall back to repo-root results/."""
+    rel = Path(*relative_parts)
+    candidates = [
+        MAGEOM_RESULTS / rel,
+        REPO_ROOT / "results" / rel,
+    ]
+    for c in candidates:
+        if c.exists():
+            return c
+    return candidates[0]
 
 
 def panel_firing_grid():
@@ -24,8 +39,7 @@ def panel_firing_grid():
     import numpy as np
 
     summary, status = load_summary("sprint_3", "T3_3_firing_time")
-    csv_path = (Path(__file__).resolve().parents[3] /
-                "results/sprint_3/T3_3_firing_time/grid.csv")
+    csv_path = _sprint3_csv("sprint_3", "T3_3_firing_time", "grid.csv")
 
     if status == "tbd" or not csv_path.exists():
         # Render the 5x5 grid axes as a wireframe so reviewers can see
@@ -98,8 +112,7 @@ def panel_afr3_vs_orc():
     import numpy as np
 
     summary, status = load_summary("sprint_3", "T3_5_afr3_vs_orc")
-    csv_path = (Path(__file__).resolve().parents[3] /
-                "results/sprint_3/T3_5_afr3_vs_orc/per_seed.csv")
+    csv_path = _sprint3_csv("sprint_3", "T3_5_afr3_vs_orc", "per_seed.csv")
 
     if status == "tbd" or not csv_path.exists():
         # Render the planned 2-panel structure as a wireframe.

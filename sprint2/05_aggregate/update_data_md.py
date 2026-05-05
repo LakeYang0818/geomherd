@@ -99,7 +99,7 @@ def _build_realized_block(summary: Dict) -> str:
     gate = summary.get("gate", {})
     decision = summary.get("decision", {})
 
-    cws = (cs.get("CWS_v34c") or {}).get("headline_delta", {}) or {}
+    cws = (cs.get("CWS") or cs.get("CWS_v34c") or {}).get("headline_delta", {}) or {}
     ctz = (cs.get("CTZ_v35_path_a") or {}).get("headline_delta", {}) or {}
     llm = (cs.get("LLM_agent_v35") or {}).get("headline_delta", {}) or {}
     vicsek = cs.get("Vicsek_v35") or {}
@@ -118,10 +118,10 @@ def _build_realized_block(summary: Dict) -> str:
         "",
         "| Direction | n_paired | median Δ | 95% CI | note |",
         "| --------- | -------: | -------: | :----: | ---- |",
-        f"| CWS → CWS (held-out seeds, v34c) | {cws.get('n_paired', '—')} | "
+        f"| CWS → CWS (headline bundle) | {cws.get('n_paired', '—')} | "
         f"{_fmt_num(cws.get('median'))} | "
         f"[{_fmt_num(cws.get('ci_lower'))}, {_fmt_num(cws.get('ci_upper'))}] | "
-        f"reference (Sprint 1.5c) |",
+        f"reference (E1 headline) |",
         _delta_row("CTZ → CTZ (Path A, v35)", ctz, "Sprint 2 / A"),
         _delta_row("LLM-agent → LLM-agent (v35)", llm, "Sprint 2 / B"),
         "",
@@ -170,7 +170,7 @@ def _build_realized_block(summary: Dict) -> str:
         "",
         "### Gate verdicts (Sprint 2 close)",
         "",
-        f"- CWS v34c (G1 reference): **{'PASS' if gate.get('CWS_v34c_G1_PASS') else 'FAIL'}**",
+        f"- CWS headline (G1): **{'PASS' if gate.get('CWS_G1_PASS', gate.get('CWS_v34c_G1_PASS')) else 'FAIL'}**",
         f"- CTZ v35 Path A:           **{'PASS' if gate.get('CTZ_v35_PASS') else 'PENDING/FAIL'}**",
         f"- LLM-agent v35:            **{'PASS' if gate.get('LLM_agent_v35_PASS') else 'PENDING/FAIL'}**",
         f"- Vicsek v35:               **{'PASS' if gate.get('Vicsek_v35_PASS') else 'PENDING/FAIL'}**",

@@ -108,12 +108,19 @@ def load_substrate_diagnostics(seed_dir: Path) -> Tuple[List[Dict], str]:
     return rows, "REALIZED"
 
 
+def _first_existing_dir(candidates: List[Path]) -> Path:
+    for p in candidates:
+        if p.is_dir():
+            return p
+    return candidates[0]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sprint 4 S3 App H geometry diagnostics")
     parser.add_argument(
         "--sprint2-root",
         type=Path,
-        default=REPO_ROOT / "results/sprint_2",
+        default=REPO_ROOT / "MAGeomHerd/results/sprint_2",
     )
     parser.add_argument(
         "--cws-closed-run",
@@ -123,18 +130,28 @@ def main() -> int:
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=REPO_ROOT / "results/sprint_4/S3_appH_geom_diag",
+        default=REPO_ROOT / "MAGeomHerd/results/sprint_4/S3_appH_geom_diag",
     )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
+    s2 = args.sprint2_root
     substrate_to_dir = {
         "cws":    args.cws_closed_run,
-        "ctz":    args.sprint2_root / "A_ctz_path_a/seeds",
-        "llm":    args.sprint2_root / "B_llm_agent_fix/seeds",
-        "vicsek": args.sprint2_root / "C_vicsek/seeds",
+        "ctz":    _first_existing_dir([
+            s2 / "v35_ctz_path_a/seeds",
+            s2 / "A_ctz_path_a/seeds",
+        ]),
+        "llm":    _first_existing_dir([
+            s2 / "v35_llm_agent/seeds",
+            s2 / "B_llm_agent_fix/seeds",
+        ]),
+        "vicsek": _first_existing_dir([
+            s2 / "v35_vicsek/seeds",
+            s2 / "C_vicsek/seeds",
+        ]),
     }
 
     all_rows = []

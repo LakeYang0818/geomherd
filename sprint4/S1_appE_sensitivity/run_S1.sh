@@ -4,7 +4,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-TASK_DIR="${REPO_ROOT}/results/sprint_4/S1_appE_sensitivity"
+TASK_DIR="${REPO_ROOT}/MAGeomHerd/results/sprint_4/S1_appE_sensitivity"
 SUMMARY="${TASK_DIR}/summary.json"
 
 if [[ -f "${SUMMARY}" && "${FORCE:-0}" != "1" ]]; then
@@ -22,6 +22,7 @@ ARGS=(
 )
 if [[ "${S1_QUICK:-0}" == "1" ]];        then ARGS+=(--quick); fi
 if [[ "${S1_ALLOW_PSEUDO:-0}" == "1" ]]; then ARGS+=(--allow-pseudo); fi
+if [[ "${S1_PSEUDO_SWEEP:-0}" == "1" ]]; then ARGS+=(--pseudo-sweep); fi
 
 python "${REPO_ROOT}/sprint4/S1_appE_sensitivity/run_S1.py" "${ARGS[@]}" \
   2>&1 | tee "${TASK_DIR}/run.log"

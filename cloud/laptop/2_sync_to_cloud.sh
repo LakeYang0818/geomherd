@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # 2_sync_to_cloud.sh — package repo + LLM cache + sanitized .env, upload to S3.
 #
-# Repo tarball excludes: .git, __pycache__, .DS_Store, archive/, paper/, results
-# (the EC2 box generates its own results; archive and paper outputs aren't needed
-# for compute and would bloat the upload).
+# Repo tarball excludes: .git, __pycache__, .DS_Store, archive/, paper/figures,
+# results, caches.  We include paper/main.tex + auto/ + tables/ so Sprint 2E
+# can patch the manuscript on EC2; figure PNGs stay on your laptop.
 
 set -euo pipefail
 
@@ -26,7 +26,7 @@ trap 'rm -rf "$STAGING"' EXIT
 
 # ── 1. Repo tarball ─────────────────────────────────────────────────────────
 REPO_TAR="$STAGING/repo.tar.gz"
-echo "[2_sync] Building repo tarball (excluding .git, caches, archive/, paper/, results/)"
+echo "[2_sync] Building repo tarball (excluding .git, caches, archive/, paper/figures, results/)"
 tar czf "$REPO_TAR" -C "$REPO_ROOT" \
   --exclude=".git" \
   --exclude="__pycache__" \
@@ -34,7 +34,7 @@ tar czf "$REPO_TAR" -C "$REPO_ROOT" \
   --exclude=".DS_Store" \
   --exclude="*.pyc" \
   --exclude="archive" \
-  --exclude="paper" \
+  --exclude="paper/figures" \
   --exclude="MAGeomHerd/cache/llm_responses" \
   --exclude="MAGeomHerd/cache/llm_cost_ledger.jsonl" \
   --exclude="MAGeomHerd/results/sprint_2" \

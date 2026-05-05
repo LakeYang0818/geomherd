@@ -4,10 +4,10 @@ Four tasks that run after Sprint 2 closes. S1, S2, S3 are independent (parallel)
 
 | Task   | Section ref          | Wall clock | Depends on  | Output dir                                  |
 |--------|---------------------|-----------|------------|---------------------------------------------|
-| S1     | App E               | ~3 h      | Sprint 2 E | `results/sprint_4/S1_appE_sensitivity/`     |
-| S2     | §4.3                | ~45 min   | Sprint 2 A,B | `results/sprint_4/S2_e3_cross_substrate/` |
-| S3     | App H               | ~30 min   | Sprint 2 A,B,C | `results/sprint_4/S3_appH_geom_diag/`   |
-| S4     | (camera-ready)      | ~20 min   | S1, S2, S3 | `results/sprint_4/S4_camera_ready/`        |
+| S1     | App E               | ~3 h      | Sprint 2 E | `MAGeomHerd/results/sprint_4/S1_appE_sensitivity/`     |
+| S2     | §4.3                | ~45 min   | Sprint 2 A,B | `MAGeomHerd/results/sprint_4/S2_e3_cross_substrate/` |
+| S3     | App H               | ~30 min   | Sprint 2 A,B,C | `MAGeomHerd/results/sprint_4/S3_appH_geom_diag/`   |
+| S4     | (camera-ready)      | ~20 min   | S1, S2, S3 | `MAGeomHerd/results/sprint_4/S4_camera_ready/`        |
 
 Combined wall clock: **~3 h** (S1 is the long-pole) followed by S4 (~20 min).
 
@@ -54,7 +54,7 @@ Each runner is idempotent. Set `FORCE=1` to re-run after success.
 
 **Inputs.** Sprint 2 outputs at `results/sprint_2/{A,B,C}/summary.json` and per-seed trajectories at `results/sprint_2/{A,B,C}/seeds/seed_*/`. The closed Sprint 1.5c CWS run at `MAGeomHerd/results/E1_v34c_cws_scale2/`.
 
-**Outputs.** Each task writes `summary.json`, a CSV breakdown, and `run.log`. Sprint 4 master writes `results/sprint_4/run.json`.
+**Outputs.** Each task writes `summary.json`, a CSV breakdown, and `run.log`. Sprint 4 master writes `MAGeomHerd/results/sprint_4/run.json`.
 
 ## Camera-ready gate
 

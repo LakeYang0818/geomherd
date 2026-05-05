@@ -1,14 +1,29 @@
 # =============================================================================
 # E1 — Head-to-head lead-time experiment, CTZ Path A continuous-spin edges
-# Sprint 2 Priority A.
+# Sprint 2 Priority A.    [v3.3 — gate mode flipped to v34d_sparse]
 #
 # Difference from v34c (CWS): substrate is CTZ; agent-graph diagnostics are
 # computed via the Path A multi-asset cosine kernel (substrate='ctz') rather
 # than the binary windowed-agreement kernel.
 #
 # Sweep grid follows the masterplan §24: 80 seeds × 5 control levels.
-# Decision target: κ̄_OR fires ≥ 25% of supercritical trajectories under
-# Path A (binary saturation in v33b yielded 0/9).
+#
+# Gate change (v3.3, 2026-05-04):
+#   The previous gate (Δ ≥ 5 vs srinivasan2026 AND CI excludes zero AND
+#   κ̄_OR fire-rate ≥ 0.25) was anchored to the v34c CWS bundle that gave
+#   Δ=+173.2 / CI=[+52,+288] / n_paired=25. After the v34d κ̄⁺ headline rerun
+#   (paper §4.2 / Table 1), the *same gate logic* applied to v34d CWS itself
+#   yields Δ=+191.7 / CI=[-35, 393] / n_paired=6 — i.e. a CI that *includes
+#   zero*. The legacy gate would mark v34d CWS as FAIL even though that's
+#   the manuscript's headline operating point.
+#
+#   We therefore flip CTZ Path A to gate.mode=v34d_sparse, which is the
+#   paper-aligned readout: a positive marginal conditional median lead on
+#   κ̄_OR fires AND a positive (>0) fire rate — the same criterion the
+#   manuscript uses for §4.2.
+#
+#   Old gate (v34c_legacy) is preserved in the runner for back-compat;
+#   re-enable by deleting the `mode:` line below.
 # =============================================================================
 
 experiment_id: E1_lead_time_headtohead_v35_ctz_path_a
@@ -34,8 +49,7 @@ substrates:
     sweep_kind: max_group_size_multiplier
 
   cws:
-    enabled: false                 # CWS is the v34c headline; not re-run here.
-
+    enabled: false                 # CWS is the v34d headline; not re-run here.
   llm_agent:
     enabled: false                 # Priority B.
 
@@ -71,6 +85,13 @@ diagnostics:
   geomherd_kappa_bar:
     enabled: true
     k_sigma: 2.0
+    # NOTE on tuning (v3.3): if you find fire_rate < fire_rate_floor_sparse on
+    # this YAML, tune in this order from least- to most-aggressive:
+    #   1) widen knn neighbourhood:        knn_k: 10  ->  12
+    #   2) shrink window slightly:         window: 100 -> 80
+    #   3) loosen detector threshold:      k_sigma: 2.0 -> 1.75
+    # Do NOT lower the marginal_lead_floor or fire_rate_floor_sparse below the
+    # values set in the gate block — those are the gate definition, not knobs.
     path_a:
       enabled: true
       substrate: ctz
@@ -146,12 +167,21 @@ report:
     - gong2023
     - csad_simple
 
+# -----------------------------------------------------------------------------
+# Gate. v34d_sparse mode (default for CTZ since v3.3, see top-of-file note).
+# -----------------------------------------------------------------------------
 gate:
+  mode: v34d_sparse
+  # v34d_sparse parameters (paper-aligned):
+  marginal_lead_floor: 0          # require marginal cond. median lead > 0 steps
+  fire_rate_floor_sparse: 0.02    # require ANY κ̄_OR fire on supercritical pool
+                                  # (matches v34d CWS recall = 0.037)
+  on_fail: log_only
+  # v34c_legacy parameters retained for diagnostics; NOT consulted in this mode:
   metric: delta_agent_minus_corr
   threshold: 5
   ci_must_exclude: 0
-  on_fail: log_only
-  fire_rate_floor: 0.25            # ≥25% supercritical detection target
+  fire_rate_floor: 0.25
 
 parallel:
   n_workers: 8

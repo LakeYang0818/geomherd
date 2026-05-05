@@ -350,9 +350,11 @@ class LLMAgentSimulator:
         fail at simulator-init rather than silently mid-trajectory if the
         Bedrock client is misconfigured.
 
-        Skipped when use_mock_llm=True.
+        Skipped when use_mock_llm=True or llm_cfg.skip_smoke_test=True.
         """
         if self.cfg.use_mock_llm:
+            return
+        if getattr(self.cfg.llm_cfg, "skip_smoke_test", False):
             return
         try:
             reply = self.llm.invoke(
@@ -368,7 +370,8 @@ class LLMAgentSimulator:
             raise RuntimeError(
                 f"LLMAgentSimulator failed eager Bedrock smoke test "
                 f"(use_mock_llm=False): {type(e).__name__}: {e}. "
-                f"Either fix the Bedrock client or set use_mock_llm=True."
+                f"Either fix the Bedrock client, set use_mock_llm=True, "
+                f"or set llm_cfg.skip_smoke_test=True for cache-first replay."
             ) from e
 
     # ---- ABM-API compatibility shims ------------------------------------

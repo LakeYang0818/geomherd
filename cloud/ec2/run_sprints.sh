@@ -24,6 +24,9 @@ export NUMEXPR_NUM_THREADS=1
 # Default headline E1 config (binary + LP). Override for cosine ablation, e.g.:
 #   E1_CONFIG=MAGeomHerd/configs/E1_headtohead_v34c_cws_cosine_ablation.yaml
 export E1_CONFIG="${E1_CONFIG:-MAGeomHerd/configs/E1_headtohead_v34d_cws_binary.yaml}"
+# Sprint 2 priority flags (must be exported — user_data passes them from cloud/config.env).
+export SPRINT2_RUN_A="${SPRINT2_RUN_A:-0}"
+export SPRINT2_FAIL_FAST="${SPRINT2_FAIL_FAST:-0}"
 
 REPO_DIR="/home/ec2-user/geomherd"
 LOG_FILE="/home/ec2-user/run_sprints.log"

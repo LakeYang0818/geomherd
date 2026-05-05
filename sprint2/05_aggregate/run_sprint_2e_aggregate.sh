@@ -18,6 +18,10 @@ DATA_MD="${DATA_MD:-${REPO_ROOT}/data.md}"
 MAIN_TEX="${MAIN_TEX:-${REPO_ROOT}/paper/main.tex}"
 mkdir -p "${RESULTS_DIR}"
 
+if [[ ! -f "${DATA_MD}" && -f "${REPO_ROOT}/DATA_SHEET.md" ]]; then
+    DATA_MD="${REPO_ROOT}/DATA_SHEET.md"
+fi
+
 MODE="full"
 for arg in "$@"; do
     case "${arg}" in

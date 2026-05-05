@@ -3,7 +3,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-TASK_DIR="${REPO_ROOT}/results/sprint_4/S4_camera_ready"
+TASK_DIR="${REPO_ROOT}/MAGeomHerd/results/sprint_4/S4_camera_ready"
 
 mkdir -p "${TASK_DIR}"
 echo "[S4] starting camera-ready audit at $(date -u +%FT%TZ)"

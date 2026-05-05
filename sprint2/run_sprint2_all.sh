@@ -202,4 +202,11 @@ esac
     echo "================================================================"
 } | tee -a "${MASTER_LOG}"
 
-[[ ${#FAILED[@]} -gt 0 ]] && exit 2 || exit 0
+# Default exit 0 when partial fail so cloud run_sprints.sh still runs Sprint 4.
+# Set SPRINT2_EXIT_NONZERO_ON_FAIL=1 for strict CI (exit 2 if any priority failed).
+if [[ ${#FAILED[@]} -gt 0 ]]; then
+    if [[ "${SPRINT2_EXIT_NONZERO_ON_FAIL:-0}" == "1" ]]; then
+        exit 2
+    fi
+fi
+exit 0

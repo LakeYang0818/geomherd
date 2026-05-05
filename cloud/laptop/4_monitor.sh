@@ -17,6 +17,8 @@ fi
 POLL_INTERVAL="${POLL_INTERVAL:-30}"
 LAST_LOG_SIZE=0
 STALE_ERROR_WARNED=0
+STALE_DONE_WARNED=0
+UNVERIFIED_DONE_WARNED=0
 
 echo "[4_monitor] Watching s3://$S3_BUCKET/state/  (poll every ${POLL_INTERVAL}s, Ctrl-C to stop)"
 echo
@@ -29,6 +31,10 @@ while :; do
   STAGE="$(echo "$STATUS_JSON" | jq -r '.stage // "(no status yet)"' 2>/dev/null || echo "(no status)")"
   HEARTBEAT="$(echo "$STATUS_JSON" | jq -r '.heartbeat_utc // "—"' 2>/dev/null || echo "—")"
   STATUS_IID="$(echo "$STATUS_JSON" | jq -r '.instance_id // empty' 2>/dev/null || echo "")"
+  LAUNCH_IID=""
+  if [[ -f "$CLOUD_DIR/.last_instance_id" ]]; then
+    LAUNCH_IID="$(tr -d ' \n\r\t' < "$CLOUD_DIR/.last_instance_id")"
+  fi
 
   # Log tail: only print new bytes since last poll
   LOG_TMP="$(mktemp)"
@@ -43,21 +49,43 @@ while :; do
   fi
   rm -f "$LOG_TMP"
 
-  # Sentinel checks
   if aws s3 ls "s3://$S3_BUCKET/state/DONE.json" >/dev/null 2>&1; then
-    echo
-    echo "[4_monitor] ✅ DONE sentinel found."
-    aws s3 cp "s3://$S3_BUCKET/state/DONE.json" -
-    echo
-    echo "Next: bash cloud/laptop/5_pull_results.sh"
-    exit 0
+    DONE_JSON="$(aws s3 cp "s3://$S3_BUCKET/state/DONE.json" - 2>/dev/null || echo '{}')"
+    DONE_IID="$(echo "$DONE_JSON" | jq -r '.instance_id // empty' 2>/dev/null || echo "")"
+    DONE_TRUSTED=0
+    if [[ -n "$DONE_IID" && -n "$STATUS_IID" && "$DONE_IID" == "$STATUS_IID" ]]; then
+      DONE_TRUSTED=1
+    elif [[ -n "$DONE_IID" && -n "$LAUNCH_IID" && "$DONE_IID" == "$LAUNCH_IID" ]]; then
+      DONE_TRUSTED=1
+    fi
+    if [[ "$DONE_TRUSTED" -eq 1 ]]; then
+      echo
+      echo "[4_monitor] ✅ DONE sentinel found (instance_id=$DONE_IID)."
+      echo "$DONE_JSON"
+      echo
+      echo "Next: bash cloud/laptop/5_pull_results.sh"
+      exit 0
+    fi
+    if [[ -n "$DONE_IID" ]]; then
+      if [[ -n "$LAUNCH_IID" || -n "$STATUS_IID" ]]; then
+        if (( STALE_DONE_WARNED == 0 )); then
+          echo "[$TS] [4_monitor] NOTE: ignoring stale DONE.json (instance $DONE_IID);" \
+               "waiting for launch=$LAUNCH_IID status=$STATUS_IID"
+          STALE_DONE_WARNED=1
+        fi
+      else
+        if (( UNVERIFIED_DONE_WARNED == 0 )); then
+          echo "[$TS] [4_monitor] NOTE: DONE.json present but STATUS not yet visible;" \
+               "waiting to verify instance (or ensure you ran 3_launch from this repo)."
+          UNVERIFIED_DONE_WARNED=1
+        fi
+      fi
+    fi
   fi
 
   if aws s3 ls "s3://$S3_BUCKET/state/ERROR.json" >/dev/null 2>&1; then
     ERROR_JSON="$(aws s3 cp "s3://$S3_BUCKET/state/ERROR.json" - 2>/dev/null || echo '{}')"
     ERROR_IID="$(echo "$ERROR_JSON" | jq -r '.instance_id // empty' 2>/dev/null || echo "")"
-    # A new launch does not remove the previous run's ERROR.json; only treat as
-    # fatal when it belongs to the same instance as STATUS (current runner).
     if [[ -n "$STATUS_IID" && -n "$ERROR_IID" && "$ERROR_IID" != "$STATUS_IID" ]]; then
       if (( STALE_ERROR_WARNED == 0 )); then
         echo "[$TS] [4_monitor] NOTE: ignoring stale ERROR.json (instance $ERROR_IID); live runner is $STATUS_IID"

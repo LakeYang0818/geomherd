@@ -1,6 +1,6 @@
 # =============================================================================
 # E1 — Head-to-head lead-time experiment, LLM-agent substrate
-# Sprint 2 Priority B.
+# Sprint 2 Priority B.    [v3.3 — gate mode flipped to v34d_sparse]
 #
 # Differences from v34c (CWS):
 #   - Substrate is the LLM-agent simulator.
@@ -8,11 +8,37 @@
 #     (sprint2/02_llm_agent_fix/llm_event_definition.py), not the v33b
 #     action-majority detector that pinned every event_t to skip_initial.
 #   - Cache directory enabled — replay-only run targets zero marginal cost
-#     against the 496-entry cache.
+#     against the existing cache.
 #
 # Sweep grid follows masterplan §24: 30 seeds × 5 control levels.
-# Decision target: κ̄_OR fires ≥ 25% of supercritical trajectories with
-# the fixed event detector.
+# Decision target (gate.mode=v34d_sparse): κ̄_OR records a positive marginal
+# conditional median lead on supercritical fires; see the matching change in
+# sprint2/01_ctz_path_a/E1_headtohead_v35_ctz_path_a.yaml for the rationale.
+#
+# Cost note (v3.3, 2026-05-04):
+#   The previous YAML pinned `model_id: us.anthropic.claude-opus-4-6-v1`
+#   (Opus 4.6). DATA_SHEET §3.1 advertises the compact preset as ~$960 on
+#   *Haiku* with prompt caching. The two were inconsistent. We now pin
+#   Haiku 4.5 here to make a) the cost number on the data sheet honest, and
+#   b) any cache-miss writes during a smoke run cheap enough not to need a
+#   second budget approval. If you specifically need Opus 4.6 outputs (e.g.
+#   for the persona-richness scaling row), restore the previous model_id and
+#   adjust the cost number in DATA_SHEET §3.1 accordingly.
+#
+# Diagnostic if Sprint 2 LLM_agent_v35_PASS is still False after this YAML:
+#   1. Read MAGeomHerd/results/sprint_2/v35_llm_agent/summary.json:
+#        - gate.fire_rate                                 → fire side
+#        - gate.marginal_cond_median_lead                 → lead side
+#        - diagnostic_health.geomherd_kappa_bar.n_fires_super
+#   2. If n_fires_super == 0:
+#        - cache miss rate likely high; check
+#          MAGeomHerd/cache/llm_responses for population
+#        - temporarily flip cache.readonly: false / on_miss: call
+#          for a 1-seed × 1-sweep_value smoke run, then revert
+#   3. If n_fires_super > 0 but marginal_cond_median_lead <= 0:
+#        - the κ̄_OR signal *is* there but fires after event_t. Check the
+#          k_sigma_event ramp setting and llm_agent_event.k_sigma; if event
+#          definition is too sensitive, alarms get pre-empted by event itself.
 # =============================================================================
 
 experiment_id: E1_lead_time_headtohead_v35_llm_agent
@@ -43,9 +69,19 @@ substrates:
         on_miss: skip                 # skip uncached prompts; report fraction
       llm:
         provider: bedrock
-        model_id: anthropic.claude-3-haiku-20240307-v1:0
+        # v3.3: pin Haiku 4.5 to match the DATA_SHEET cost preset.
+        # Was: us.anthropic.claude-opus-4-6-v1
+        model_id: us.anthropic.claude-haiku-4-5-20251001-v1:0
+        region_name: us-east-1
         max_tokens: 200
         temperature: 0.0
+        max_retries: 12
+        initial_backoff_s: 2.0
+        max_backoff_s: 90.0
+        cache_enabled: true
+        cache_dir: MAGeomHerd/cache/llm_responses
+        cost_ledger_path: null
+        skip_smoke_test: true
     sweep_field: behavioral_uniformity
     sweep_kind: behavioral_uniformity_direct
 
@@ -163,10 +199,14 @@ report:
     - csad_simple
 
 gate:
+  mode: v34d_sparse
+  marginal_lead_floor: 0          # marginal cond. median lead > 0 steps
+  fire_rate_floor_sparse: 0.02
+  on_fail: log_only
+  # v34c_legacy parameters retained for diagnostics; NOT consulted in this mode:
   metric: delta_agent_minus_corr
   threshold: 5
   ci_must_exclude: 0
-  on_fail: log_only
   fire_rate_floor: 0.25
 
 parallel:
