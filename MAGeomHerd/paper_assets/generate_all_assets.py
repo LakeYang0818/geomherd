@@ -49,6 +49,8 @@ def main() -> int:
         "fig6_vicsek.py",
         "fig7_realdata_panel.py",
         "fig_appF_appE.py",
+        "fig8_ricci_flow_snapshots.py",
+        "fig9_money_trace.py",
     ]
     rc = 0
     for name in fig_modules:

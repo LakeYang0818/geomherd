@@ -1,12 +1,3 @@
-% =====================================================================
-% Method (§3). Expanded per collaborator request: Section 3 needs
-% more detail. Adds the explicit five-axis design table, the
-% three-layer (substrate / herding semantics / Ricci geometry)
-% justification, and a tightened statement of the τ_sing
-% forward-looking-flow construction, while preserving all
-% v2.3-era technical content.
-% =====================================================================
-
 \section{Method}
 \label{sec:method}
 
@@ -184,6 +175,10 @@ under the lazy walk and develops positive curvature
 The alternative conventions $d_t(i, j) = 1 - w_t(i, j)$ and
 $d_t(i, j) = -\log w_t(i, j)$ both \emph{invert} the sign of the
 curvature signal under herding. We use $d_t = w_t$ throughout.
+Figure~\ref{fig:pedagogical} illustrates the resulting signal:
+$\bar\kappa_{OR}(t)$ rises through the geometric threshold
+$\theta_{\text{geom}}$ before the order parameter $V_a(t)$
+crosses the herding-event threshold $\theta_{\text{event}}$.
 \end{remark}
 
 \begin{figure}[t]
@@ -220,6 +215,25 @@ are recorded as \texttt{NaN} and excluded from the
 rolling-baseline statistics in \S\ref{sec:detection}; in our
 headline run this affects fewer than $1\%$ of snapshots.
 \end{remark}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig8_ricci_flow_snapshots.png}
+  \caption{Ricci-flow geometric evolution of the agent interaction
+  graph $G_t$ on a single supercritical CWS trajectory (binding
+  schematic; replaced with a real per-seed render once the
+  per-snapshot graph dump is available). Edges are coloured by
+  Ollivier--Ricci curvature $\kappa_{OR}(i,j;t)$ on a diverging scale
+  (red $=$ negative, between-clique \emph{bridge}; blue $=$ positive,
+  within-clique \emph{cascade}). Across the four snapshots—baseline
+  ($t = 0$), pre-alarm ($t = T_{\mathrm{base}}$),
+  $\tau_{\mathrm{sing}}$ alarm, and herding event $\tau^\star$—the
+  graph contracts into two crystallised cliques while a small set of
+  highly-negative bridge edges (annotated \emph{pinch}) connects them
+  at the alarm snapshot, exactly the topological signature
+  $\beta_{-}$ targets (\S\ref{sec:sign-decomp}).}
+  \label{fig:ricci-flow-snapshots}
+\end{figure}
 
 \subsection{Sign decomposition: cascades and bridges}
 \label{sec:sign-decomp}
@@ -324,7 +338,7 @@ codebook would adapt to the very distribution shift
 $V_{\text{eff}}$ is designed to detect. $V_{\text{eff}}$ is
 computed directly from the agent action stream and does not
 depend on the geometric pipeline; this is the source of its value
-as a complementary sanity check (§\ref{sec:veff-mechanism}).
+as a complementary sanity check (\S\ref{sec:veff-mechanism}).
 
 \subsection{Theoretical anchor (return track): mean-field bridge to CSAD}
 \label{sec:csad-bridge}
@@ -337,6 +351,10 @@ to this instrument via a mean-field scaling argument
 limit identity; the supporting derivation in
 App.~\ref{app:proof} is an outline of the dominant-order scaling
 rather than a fully rigorous proof, and we present it as such.
+Table~\ref{tab:herding-mapping} summarises the phenomenological
+mapping that the proposition formalises: as agents follow the
+crowd, CSAD compresses while $\bar\kappa_{OR}$ rises, and
+vice~versa.
 
 \begin{table}[h]
 \centering
@@ -403,7 +421,12 @@ Under assumptions A1--A5,
   \label{eq:bridge}
 \end{equation}
 so $\mathrm{CSAD}_t$ is monotonically decreasing in
-$\bar\kappa_{OR}(t)$ in the $N \to \infty$ limit.
+$\bar\kappa_{OR}(t)$ in the $N \to \infty$ limit. Three regimes
+in which the bridge breaks are catalogued in
+Remark~\ref{rem:failure-modes}; identification caveats for the
+augmented-CCK $\gamma_3$ test in
+\S\ref{sec:cck-augmented} are collected in
+Remark~\ref{rem:identification}.
 \end{proposition}
 
 \begin{proof}[Outline]

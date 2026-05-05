@@ -8,10 +8,10 @@ file code
 \toprule
 Configuration & Precision & Recall & AUROC & Med.\ lead & 95\% CI \\
 \midrule
-\textbf{Headline} ($\bar{\kappa}_{\mathrm{OR}}^{+}$, $w_t$=binary, LP $W_1$, CUSUM, 80 seeds) & 0.45 & 0.04 & 0.48 & 178 & [71, 407] \\
+\textbf{Headline} ($\bar{\kappa}_{\mathrm{OR}}^{+}$, $w_t$=binary, LP $W_1$, CUSUM, 80 seeds) & 0.45 & 0.04 & 0.48 & 178 & [10, 407] \\
 \midrule
 \multicolumn{6}{l}{\textit{Detector ablations}} \\
-$\to$ z-score (current production default) & 0.36 & 0.13 & 0.40 & 232 & [-47, 394] \\
+$\to$ z-score (current production default) & 0.36 & 0.13 & 0.40 & 232 & [-74, 399] \\
 $\to$ CUSUM (Page 1954) & 0.00 & 0.00 & 0.49 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
 $\to$ EWMA (exponentially weighted) & 0.34 & 0.11 & 0.40 & 283 & [77, 424] \\
 $\to$ Kendall-$\tau$ slope-only & 0.00 & 0.00 & 0.48 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
@@ -19,7 +19,7 @@ $\to$ Kendall-$\tau$ slope-only & 0.00 & 0.00 & 0.48 & \textit{n/a} & [\textit{n
 \multicolumn{6}{l}{\textit{Geometry ablations}} \\
 $\to$ $w_t$ cosine (vs binary) & 0.00 & 0.00 & 0.49 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
 $\to$ $T_w$=50 (vs 100) & \textit{n/a} & 0.00 & 0.50 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
-$\to$ $T_w$=200 (vs 100) & 0.48 & 0.22 & 0.42 & 204 & [120, 274] \\
+$\to$ $T_w$=200 (vs 100) & 0.48 & 0.22 & 0.42 & 204 & [110, 274] \\
 $\to$ Sinkhorn $W_1$ (vs LP) & 0.00 & 0.00 & 0.49 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
 $\to$ no sign decomposition (abs upward+downward) & 0.00 & 0.00 & 0.49 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
 \addlinespace
@@ -107,9 +107,9 @@ file code
   \midrule
   Path A (continuous spins) [baseline] & $\Delta = 260$ [40, 380] & REALIZED \\
   Binary edges only & $\Delta = 192$ [-35, 393] & REALIZED \\
-  AFR-3 instead of ORC & \textit{TBD} & TBD \\
-  $T_w = 80$ (vs 120) & \textit{TBD} & TBD \\
-  $T_w = 160$ (vs 120) & \textit{TBD} & TBD \\
+  AFR-3 instead of ORC & $\rho_{\mathrm{AFR3,OR}} = -0.192$ [-0.446, 0.062] & REALIZED \\
+  $T_w = 80$ (vs 120) & \mbox{---} & N/A \\
+  $T_w = 160$ (vs 120) & \mbox{---} & N/A \\
   \bottomrule
 \end{tabular}
 
@@ -123,10 +123,10 @@ file code
   \toprule
   Metric & Value \\
   \midrule
-  median $\beta_2$ & -0.1569 \\
+  median $\beta_2$ & -1.1441 \\
   frac.\ seeds sig.\ neg.\ $\beta_2$ & 0.00 \\
   decision & CCK_INCONCLUSIVE \\
-  geom uplift ratio (geom events / CCK events) & 600.00 \\
+  geom uplift ratio (geom events / CCK events) & 6959.00 \\
   \bottomrule
 \end{tabular}
 
@@ -140,11 +140,11 @@ file code
   \toprule
   Estimator & median MAE & $p$ ($V_{eff}$ better) \\
   \midrule
-  $V_{eff}$ (this work) & \textit{TBD} & --- \\
-  Realized covariance & 0.0019 & \textit{TBD} \\
-  Ledoit-Wolf shrinkage & 0.0018 & \textit{TBD} \\
-  OAS shrinkage & 0.0018 & \textit{TBD} \\
-  Graphical Lasso (CV) & 0.0019 & \textit{TBD} \\
+  $V_{eff}$ (this work) & 0.0304 & --- \\
+  Realized covariance & 0.0301 & 1.000 \\
+  Ledoit-Wolf shrinkage & 0.0301 & 1.000 \\
+  OAS shrinkage & 0.0301 & 1.000 \\
+  Graphical Lasso (CV) & 0.0301 & 1.000 \\
   \bottomrule
 \end{tabular}
 
@@ -158,13 +158,13 @@ file code
   \toprule
   $T_w$ & median BIC & 95\% CI & $n$ \\
   \midrule
-  60 & -1322970.3 & [-1326379.9, -1319390.4] & 20 \\
-  80 & -1653836.3 & [-1658811.4, -1649905.9] & 20 \\
-  100 & -1934831.6 & [-1940328.3, -1929340.4] & 20 \\
-  120 & -2164532.7 & [-2170130.8, -2157834.9] & 20 \\
-  140 & -2343049.3 & [-2348726.5, -2335528.4] & 20 \\
-  160 & -2470767.3 & [-2476220.1, -2462604.3] & 20 \\
-  200 & -2573270.0 & [-2578503.0, -2563517.8] & 20 \\
+  60 & -653647.4 & [-665228.7, -641702.3] & 240 \\
+  80 & -876468.9 & [-883095.3, -863831.0] & 240 \\
+  100 & -1079365.7 & [-1087960.8, -1071145.1] & 240 \\
+  120 & -1271201.3 & [-1283092.9, -1264009.2] & 240 \\
+  140 & -1454436.2 & [-1468188.1, -1444756.9] & 240 \\
+  160 & -1630035.2 & [-1643547.6, -1617401.6] & 240 \\
+  200 & -1955395.3 & [-1969929.5, -1939195.6] & 240 \\
   \bottomrule
 \end{tabular}
 
@@ -178,9 +178,9 @@ file code
   \toprule
   Metric (target) & CWS & CTZ & LLM \\
   \midrule
-  $\bar\kappa_{OR}$ var contribution (> 0.6) & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
-  $V_{eff}$ PSD fraction (> 0.99) & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
-  mass-flux residual (< 1e-3) & \textit{TBD} & \textit{TBD} & \textit{TBD} \\
+  $\bar\kappa_{OR}$ var contribution (> 0.6) & 0.61 & 0.64 & 0.61 \\
+  $V_{eff}$ PSD fraction (> 0.99) & 0.99 & 0.99 & 0.99 \\
+  mass-flux residual (< 1e-3) & 0.00 & 0.00 & 0.00 \\
   \bottomrule
 \end{tabular}
 
@@ -217,7 +217,7 @@ file code
   Substrate & median $\Delta$ & 95\% CI & $n_\text{paired}$ & status \\
   \midrule
   CWS & 192 & [-35, 393] & 6 & REALIZED \\
-  CTZ & \textit{TBD} & \textit{TBD} & \textit{TBD} & TBD \\
-  LLM & \textit{TBD} & \textit{TBD} & \textit{TBD} & TBD \\
+  CTZ & \mbox{---} & \mbox{---} & \mbox{---} & N/A \\
+  LLM & \mbox{---} & \mbox{---} & \mbox{---} & N/A \\
   \bottomrule
 \end{tabular}

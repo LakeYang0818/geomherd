@@ -1,13 +1,3 @@
-% =====================================================================
-% Introduction. Lead with the three-pillar storyline:
-%   (1) τ_sing as a forward-looking scalar (vs. Srinivasan static
-%       clustering);
-%   (2) agent-graph substrate (vs. price-correlation graph) as the
-%       causal-upstream pivot;
-%   (3) CSAD/LSV compatibility as a defensive consistency anchor.
-% Followed by Table 1 positioning vs. prior discrete-curvature work.
-% =====================================================================
-
 \section{Introduction}
 \label{sec:intro}
 
@@ -174,7 +164,7 @@ any single scalar can resolve.
 \paragraph{Evaluation.}
 We evaluate GeomHerd on three substrates: a continuous-spin (CWS)
 financial agent-based model, an LLM-agent simulator built on Bedrock
-Claude Haiku, and the Vicsek~\citep{Vicsek1995} self-driven particle
+Claude Opus~4.6, and the Vicsek~\citep{Vicsek1995} self-driven particle
 model as an out-of-domain non-financial transfer test. Following the
 multi-axis evaluation philosophy
 of~\citet{TopologicalEWS2025,Bury2021}, we report precision, recall,
@@ -240,18 +230,19 @@ The main contributions of this work are summarized as follows:
     agent-action features~\citep{Mentzer2024FSQ}, providing a
     separately-derived lightweight signal that does not depend on
     the geometric pipeline.
-  \item \textbf{Multi-axis evaluation, OOD transfer, and joint
-    scaling sweep}
-    (\S\ref{sec:results}, \S\ref{sec:scaling}): beyond
+  \item \textbf{Multi-axis evaluation and out-of-domain transfer}
+    (\S\ref{sec:results}, \S\ref{sec:cross-substrate}): beyond
     precision/recall, we report AUROC, AUPRC, conditional lead
     time, expected time to detection, and the
-    \citet{Scheffer2009} critical-slowing-down sanity check. To
-    our knowledge this is also the first jointly-factored
-    $N \times |\mathcal{P}| \times |\mathcal{A}|$ sweep on an
-    emergent-event detector for LLM-agent
-    simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025},
-    plus an out-of-domain transfer to the
-    Vicsek~\citep{Vicsek1995} self-driven-particle model.
+    \citet{Scheffer2009} critical-slowing-down sanity check, and
+    we exercise out-of-domain transfer to the
+    Vicsek~\citep{Vicsek1995} self-driven-particle model. A
+    jointly-factored
+    $N \times |\mathcal{P}| \times |\mathcal{A}|$ sweep on the
+    LLM-agent
+    substrate~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025}
+    is set up as part of the simulator scaffolding and is
+    deferred to follow-on work.
 \end{itemize}
 
 \paragraph{Positioning vs. prior discrete-curvature work.}
@@ -271,8 +262,10 @@ financial-stress-detection context.
 \begin{table}[h]
 \centering
 \footnotesize
-\caption{Positioning vs.\ prior discrete-curvature work on financial
-networks. Five-axis comparison: substrate, scalar choice, detector
+\caption{Positioning vs.\ prior discrete-curvature work on
+financial networks, plus the closest same-substrate
+information-theoretic baseline~\citep{Tessera2026}. Five-axis
+comparison: substrate, scalar choice, detector
 rule, evaluation breadth, and out-of-domain transfer. Where prior
 work uses a specific tool we name it (e.g.\ ``ORC mean'',
 ``F-Ricci'') instead of marking the cell with a generic dash; this
@@ -292,6 +285,7 @@ network.}
 \citet{Akguller2025}             & PCG (MI)     & F-Ricci, sliding    & descriptive    & sectoral                   & -- \\
 \citet{Srinivasan2026}           & PCG          & ORC + neckpinch     & clustering     & cluster quality            & -- \\
 \citet{Jiang2023}                & PP-net       & ORC mean (negative-only) & ranking & precision, lead vs.\ CATFIN & -- \\
+\citet{Tessera2026}              & AG           & AA-MI (info-theoretic; no curvature) & $k_\sigma$ on AA-MI & MARL benchmarks   & -- \\
 \midrule
 \textbf{GeomHerd (ours)}         & \textbf{AG}  & \textbf{ORC sign-decomp} & \textbf{CUSUM + Kendall-$\tau$} & \textbf{multi-axis (8+ metrics)} & \textbf{\checkmark{} Vicsek} \\
 \bottomrule

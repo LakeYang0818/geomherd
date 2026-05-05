@@ -1,12 +1,3 @@
-% =====================================================================
-% Appendix. Preserved structure: A proof outline + symbol table,
-% B reproducibility, C calibration sweep, D cosine-edge ablation,
-% E Vicsek transfer, F additional ablation rows, G 13F real-data
-% retrospective. New sub-appendix B' (\ref{app:headline-recall})
-% surfaces the recall-oriented operating point that anchors the
-% abstract's 272-step headline.
-% =====================================================================
-
 \section{Outline of Proposition~\ref{prop:bridge} and notation alignment}
 \label{app:proof}
 
@@ -152,7 +143,11 @@ one.
 
 Operating-point sweep for the rolling-baseline CUSUM on
 $\kappa_{\text{pos}}$ (mean curvature over positive edges),
-direction up, baseline snapshot window $35$ simulator steps,
+direction up, with CUSUM baseline window $W = 35$ \emph{samples}
+along the subsampled curvature trace (the first $W$ successive κ
+observations in each replay; not raw ABM steps---under the
+headline snapshot stride $\Delta t = \snapEvery{}$ this spans
+$W \cdot \Delta t$ simulator steps),
 over a $5 \times 5$ grid of $(k_\sigma, h_\sigma)$ on the
 binary-edge replay set (\nTrajectories{} trajectories). The two
 operating points highlighted in the body are:
@@ -208,7 +203,11 @@ consecutive steps after a $50$-step warm-up.
 
 The geometric signal $\bar\kappa_{OR}(\tau^\star)$ separates
 ordered from disordered trajectories with AUROC~\VicsekAUROC{}
-(95\% CI $[\VicsekAUROClo,\,\VicsekAUROChi]$). Per-$\eta$
+(95\% CI $[\VicsekAUROClo,\,\VicsekAUROChi]$), evaluated on the
+95 of 100 trajectories that produce a valid polarisation event
+$\tau^\star$ before~$T$; the remaining 5 lack a polarisation
+event under our event criterion and are excluded from the
+at-event score. Per-$\eta$
 medians of $\bar\kappa_{OR}(\tau^\star)$ are monotone in $\eta$:
 $+0.08$ ($\eta = 0.5$), $-0.06$ ($\eta = 1.0$), $-0.19$
 ($\eta = 1.6$), $-0.22$ ($\eta = 2.0$), $-0.26$ ($\eta = 2.5$);

@@ -1,11 +1,3 @@
-% =====================================================================
-% Empirical study: setup, headline, two-anchor consistency, V_eff
-% mechanism, cross-substrate transfer, scaling, and ablation. The
-% headline reconciliation between the abstract's 272-step lead and
-% the body's high-precision 178-step operating point is made
-% explicit in §4.2.
-% =====================================================================
-
 \section{Results}
 \label{sec:results}
 
@@ -33,7 +25,7 @@ levels with \seedsCWS{} seeds per level, yielding
 supercritical and \nSubcritical{} are subcritical.
 
 \paragraph{Baselines.}
-We benchmark against a six-detector slate covering all three
+We benchmark against a seven-detector slate covering all three
 substrate families:
 \begin{itemize}[itemsep=1pt,topsep=1pt,leftmargin=1.6em]
   \item \textbf{Trading-based.} \citet{LSV1992} computed on
@@ -46,6 +38,10 @@ substrate families:
     \citet{Srinivasan2026}.
   \item \textbf{Point-process geometric.} \citet{Jiang2023}
     adapted to the simulator's discrete action stream.
+  \item \textbf{Same-substrate information-theoretic.}
+    \citet{Tessera2026} AA-MI on the agent graph; we report
+    this as a documented failure mode under our binary-edge
+    configuration (Table~\ref{tab:precision_recall} note).
 \end{itemize}
 
 \paragraph{Multi-axis evaluation protocol.}
@@ -104,6 +100,25 @@ CSAD (CCK)      & \diffCSADVd    & \diffCSADVdCI    & \diffCSADVdNPairs    & \pC
 
 \begin{figure}[t]
   \centering
+  \includegraphics[width=\linewidth]{fig9_money_trace.png}
+  \caption{Money trace on a single supercritical CWS seed (binding
+  schematic; replaced with a real per-seed render once the per-seed
+  trace bundle is exported). Top to bottom: (a) per-agent action
+  stream $a_i(t) \in \{\text{sell}, \text{hold}, \text{buy}\}$; (b)
+  asset price $P(t)$; (c) headline geometric scalar
+  $\bar\kappa_{OR}^{+}(t)$ with the one-sided CUSUM alarm
+  $\tau_{\mathrm{sing}}$ marked (blue); (d) order parameter $V_a(t)$
+  with the herding event $\tau^\star$ marked at the
+  $\theta_{\mathrm{event}}$ crossing (red). The lead time
+  $\Delta = \tau^\star - \tau_{\mathrm{sing}}$ is read off the figure
+  directly. The displayed $\Delta$ matches the
+  recall-oriented operating-point headline of \leadKappaBarLoose{}
+  steps reported in the abstract and \S\ref{sec:headline}.}
+  \label{fig:money-trace}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
   \includegraphics[width=0.85\linewidth]{fig1_delta_violins.png}
   \caption{Distribution of paired lead-time differences (GeomHerd
   $\bar\kappa_{OR}^{+}$ minus comparator) on co-firing
@@ -149,7 +164,7 @@ separately generated subcritical replay set; see notes.}
 \input{auto/precision_recall_lead_table.tex}
 \\[2pt]
 {\scriptsize
-$^{\dagger}$Tessera~2026 reports \texttt{degenerate=True} on
+$^{\dagger}$Tessera~2026 returns a degenerate-output flag on
 \nDegTessera{}/\nTotalTessera{} trajectories under the binary-edge
 configuration: the saturated agent graph drives baseline AA-MI
 variance below numerical resolution, making the $k_\sigma$
@@ -299,7 +314,7 @@ to exercise both within-domain heterogeneity (LLM-agent, 13F)
 and out-of-domain transfer (Vicsek).
 
 \paragraph{LLM-agent and 13F substrates.}
-A pilot replay on a Bedrock Claude Haiku LLM-agent substrate
+A pilot replay on a Bedrock Claude Opus~4.6 LLM-agent substrate
 (eight personas) confirms that the agent-graph signal survives
 the move from numerical to LLM-driven action streams; the full
 $N \times |\mathcal{P}| \times |\mathcal{A}|$ scaling sweep is
@@ -310,7 +325,7 @@ stress periods (App.~\ref{app:realdata}); we make no
 quantitative claim. The CTZ order-book substrate has been
 instantiated and a sanity check confirms the pipeline runs
 end-to-end on it; full head-to-head benchmarking is deferred to
-a follow-on note as a budgeted sprint deliverable.
+a follow-up extension.
 
 \paragraph{Out-of-domain transfer to Vicsek dynamics.}
 The Vicsek self-driven-particle model~\citep{Vicsek1995} is a
@@ -324,9 +339,17 @@ sequence with binary edge weights. Scoring each trajectory by
 $\bar\kappa_{OR}(\tau^\star)$ at the polarisation event
 separates ordered ($\eta < \eta_c$) from disordered
 ($\eta \geq \eta_c$) regimes with AUROC~\VicsekAUROC{}
-(95\% CI $[\VicsekAUROClo,\,\VicsekAUROChi]$). Per-$\eta$ medians
+(95\% CI $[\VicsekAUROClo,\,\VicsekAUROChi]$), evaluated on the
+95 of 100 trajectories that produce a polarisation event before
+$T$. The headline figure is computed under the
+\emph{at-event} scoring rule that matches the geometric
+construction; alternative aggregators—e.g.\ scoring by
+$\max_t \bar\kappa_{OR}(t)$—yield AUROC $\approx 0.64$ because
+the early transient is uninformative, and we report the
+rule-by-rule breakdown in App.~\ref{app:vicsek}. Per-$\eta$ medians
 of $\bar\kappa_{OR}(\tau^\star)$ are monotone in $\eta$ ($+0.08$
-at $\eta = 0.5$ down to $-0.26$ at $\eta = 2.5$); the gap across
+at $\eta = 0.5$ down to $-0.26$ at $\eta = 2.5$,
+Figure~\ref{fig:vicsek}); the gap across
 $\eta_c = 1.6$ is well-separated from zero under bootstrap
 (App.~\ref{app:vicsek}). The CUSUM detector calibrated on the
 financial substrate does not fire under the Vicsek timescale
@@ -366,44 +389,49 @@ and a price-only AR baseline (Figure~\ref{fig:forecasting-mae}).
   \includegraphics[width=0.7\linewidth]{fig3_forecasting_mae.png}
   \caption{Cascade-window forecasting MAE on log-return scale,
   CWS substrate. The GeomHerd triplet is compared against
-  herding-detector baselines and a price-only AR baseline; CIs
-  estimated via paired bootstrap with $n_{\text{boot}} = 5000$
-  (rliable~\citep{Agarwal2021}).}
+  herding-detector baselines and a price-only AR baseline.
+  When the figure badge reads \emph{realized}, intervals come from
+  the Sprint~3 paired-bootstrap / rliable~\citep{Agarwal2021}
+  export ($n_{\text{boot}} = 5000$); in \emph{binding} mode the
+  bars follow protocol-locked targets until
+  \texttt{fig3\_forecasting\_mae.json} is published.}
   \label{fig:forecasting-mae}
 \end{figure}
 
-\subsection{Scaling: agents \texorpdfstring{$\times$}{x} personas \texorpdfstring{$\times$}{x} action-space}
+\subsection{Scaling protocol on the LLM-agent substrate (deferred)}
 \label{sec:scaling}
 
-A core question for the geometry $\times$ LLM-multi-agent bridge
-is whether the conditional-lead claim is invariant to the scale
-and heterogeneity of the agent population, which is precisely the
-regime in which LLM-agent simulators
+A natural follow-on question for the geometry~$\times$ LLM-agent
+bridge is whether the conditional-lead claim is invariant to the
+scale and heterogeneity of the agent population, which is
+precisely the regime in which LLM-agent simulators
 operate~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024}.
-None of the published LLM-agent simulators reports a
-jointly-factored sweep on an emergent-event detector, so we sweep
-three axes:
+The corresponding jointly-factored protocol is set up as part of
+the simulator scaffolding and the full sweep is deferred to a
+follow-on note; we describe the design here for reproducibility.
+The protocol sweeps three axes:
 \begin{itemize}[itemsep=1pt,topsep=1pt,leftmargin=1.6em]
   \item \textbf{Agent count.} $N \in \{20, 60, 200, 600\}$.
   \item \textbf{Persona variety.}
-    $|\mathcal{P}| \in \{2, 4, 8, 16\}$ persona archetypes
-    (momentum, contrarian, fundamentalist, news-driven, technical,
-    value, growth, indexer, plus eight demographic-conditioned
-    variants).
+    $|\mathcal{P}| \in \{2, 4, 8\}$ behavioral archetypes drawn
+    from a fixed taxonomy (loss-averse, herder,
+    contrarian, momentum, fundamentalist, noise-trader, informed,
+    risk-neutral).
   \item \textbf{Action-space dimensionality.}
     $|\mathcal{A}| \in \{3, 5, 7\}$.
 \end{itemize}
-The hypothesis from \S\ref{sec:sign-decomp} is that conditional
-lead time should be \emph{invariant} to $N$ and $|\mathcal{P}|$
-(both increase substrate expressive richness without changing
-the geometric averaging behavior); supercritical recall should
-increase modestly with $N$ (more edges support tighter cliques)
-and decrease with $|\mathcal{P}|$ (more personas dilute the
-global crystallization criterion). A Bedrock-throttled compact
-preset (Haiku, prompt caching, 9 cells $\times$ 5 seeds
-$\times$ 500 steps) costs $\approx \$960$.
+The qualitative hypothesis from \S\ref{sec:sign-decomp} is that
+conditional lead time should be approximately invariant to $N$
+and $|\mathcal{P}|$ (both increase substrate expressive richness
+without changing the geometric averaging behavior); supercritical
+recall should increase modestly with $N$ (more edges support
+tighter cliques) and decrease with $|\mathcal{P}|$ (more personas
+dilute the global crystallization criterion). The pilot replay
+of \S\ref{sec:cross-substrate} on a single
+$(N, |\mathcal{P}|, |\mathcal{A}|)$ cell is consistent with this
+direction, but a quantitative test requires the full sweep and is
+left for follow-on work.
 
-% =====================================================================
 \section{Ablation}
 \label{sec:ablation}
 
@@ -420,8 +448,8 @@ grid.}
 \input{auto/ablation_table.tex}
 \end{table}
 
-The continuous-spin Path-A edge variant accounts for the bulk of
-the headline conditional lead. The cosine-similarity variant
+The headline binary-edge construction accounts for the bulk of
+the conditional lead. The cosine-similarity variant
 (App.~\ref{app:cosine-ablation}) \emph{removes} the herding-side
 signal: the upward detector fires on $0/90$ supercritical
 trajectories versus $11/90$ for binary edges at the same
