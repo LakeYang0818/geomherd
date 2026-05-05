@@ -74,6 +74,10 @@ def _headline_delta_tuple(hd) -> tuple | None:
     return (float(med), float(lo), float(hi), n_int, "REALIZED")
 
 
+# Display when a substrate / sensitivity cell has no paired estimate (not “unknown work”).
+_NA_LEAD_CELLS = (r"\mbox{---}", r"\mbox{---}", r"\mbox{---}", "N/A")
+
+
 def _cws_row_from_paired_bootstrap() -> tuple | None:
     """Fallback CWS row: Srinivasan comparator from v34d ``paired_bootstrap.json``."""
     p = REPO_ROOT / "MAGeomHerd/results/E1_v34d_cws_binary/paired_bootstrap.json"
@@ -94,6 +98,14 @@ def _cws_row_from_paired_bootstrap() -> tuple | None:
             and _finite_scalar(n)):
         return None
     return (float(d), float(lo), float(hi), int(n), "REALIZED")
+
+
+def _cross_substrate_lead_pack(cs: dict, key: str) -> tuple | None:
+    """Paired headline Δ from cross-substrate JSON, or None if absent / no pairs."""
+    blk = cs.get(key)
+    if blk is None:
+        return None
+    return _headline_delta_tuple((blk or {}).get("headline_delta"))
 
 
 def tab_lead_time():
@@ -117,8 +129,8 @@ def tab_lead_time():
     if row_cws is None:
         row_cws = _cws_row_from_paired_bootstrap()
 
-    row_ctz = _headline_delta_tuple((cs.get("CTZ_v35_path_a") or {}).get("headline_delta"))
-    row_llm = _headline_delta_tuple((cs.get("LLM_agent_v35") or {}).get("headline_delta"))
+    row_ctz = _cross_substrate_lead_pack(cs, "CTZ_v35_path_a")
+    row_llm = _cross_substrate_lead_pack(cs, "LLM_agent_v35")
 
     rows_pack = [
         ("CWS", row_cws),
@@ -129,8 +141,7 @@ def tab_lead_time():
     body_rows = []
     for label, pack in rows_pack:
         if pack is None:
-            med_cell = ci = n_cell = r"\textit{TBD}"
-            st = "TBD"
+            med_cell, ci, n_cell, st = _NA_LEAD_CELLS
         else:
             med, lo, hi, n, st = pack
             med_cell = fmt(med, prec=0)
@@ -297,7 +308,7 @@ def _afr3_instead_of_orc_row(paired_path: str, t3_path: str) -> tuple:
 def _s1_tw_delta(path_rel: str, tw: int, ref_tw: int) -> tuple:
     p = _repo_path(path_rel)
     if not p.exists():
-        return None, "TBD"
+        return None, "N/A"
     data = json.loads(p.read_text())
     cells = data.get("by_cell") or []
 
@@ -310,7 +321,7 @@ def _s1_tw_delta(path_rel: str, tw: int, ref_tw: int) -> tuple:
 
     m_tw, m_ref = median_for(tw), median_for(ref_tw)
     if m_tw is None or m_ref is None:
-        return None, "TBD"
+        return None, "N/A"
     dd = m_tw - m_ref
     frac = float(data.get("frac_pseudo") or 0)
     st = "PSEUDO" if frac > 1e-6 else "REALIZED"
@@ -318,25 +329,29 @@ def _s1_tw_delta(path_rel: str, tw: int, ref_tw: int) -> tuple:
     return tex, st
 
 
+_NA_TABLE = (r"\mbox{---}", "N/A")
+
+
 def tab_ablation_summary():
     """§5 — reads ``paper_assets/data/tab_ablation_summary_binding.json``."""
     bind_path = Path(__file__).resolve().parents[1] / "data" / "tab_ablation_summary_binding.json"
     body_rows: list[str] = []
-    seen_tbd = False
+    seen_na = False
     seen_pseudo = False
 
     if not bind_path.exists():
+        na_tex, na_st = _NA_TABLE
         rows = [
             ("Path A (continuous spins) [baseline]",  r"$\Delta = 260$ [40, 380]",  "REALIZED"),
-            ("Binary edges only",                     r"\textit{TBD}", "TBD"),
-            ("AFR-3 instead of ORC",                  r"\textit{TBD}", "TBD"),
-            (r"$T_w = 80$ (vs 120)",                  r"\textit{TBD}", "TBD"),
-            (r"$T_w = 160$ (vs 120)",                 r"\textit{TBD}", "TBD"),
+            ("Binary edges only",                     na_tex, na_st),
+            ("AFR-3 instead of ORC",                  na_tex, na_st),
+            (r"$T_w = 80$ (vs 120)",                  na_tex, na_st),
+            (r"$T_w = 160$ (vs 120)",                 na_tex, na_st),
         ]
         for label, delta, status in rows:
             body_rows.append(f"  {label} & {delta} & {status} \\\\")
-            if status == "TBD":
-                seen_tbd = True
+            if status == "N/A":
+                seen_na = True
             if status == "PSEUDO":
                 seen_pseudo = True
     else:
@@ -345,26 +360,28 @@ def tab_ablation_summary():
         blabel = base.get("label", "Path A (continuous spins) [baseline]")
         btype = base.get("type", "")
         if btype == "manual":
-            btex = base.get("delta_tex") or r"\textit{TBD}"
+            btex = base.get("delta_tex")
             bst = base.get("status", "REALIZED")
+            if not btex:
+                btex, bst = _NA_TABLE
         elif btype == "cross_substrate_cws":
             btex, bst = _baseline_cross_substrate_cws(
                 base.get("path", "MAGeomHerd/results/sprint_2/cross_substrate_summary.json"))
         else:
-            btex, bst = None, "TBD"
+            btex, bst = None, "N/A"
         if btex is None:
-            btex = r"\textit{TBD}"
-            bst = "TBD"
+            btex, bst = _NA_TABLE
         body_rows.append(f"  {blabel} & {btex} & {bst} \\\\")
-        if bst == "TBD":
-            seen_tbd = True
+        if bst == "N/A":
+            seen_na = True
         if bst == "PSEUDO":
             seen_pseudo = True
 
+        na_tex, na_st = _NA_TABLE
         for var in bind.get("variants", []):
             label = var["label"]
             vtype = var.get("type", "")
-            tex, st = None, "TBD"
+            tex, st = None, na_st
             if vtype == "paired_bootstrap":
                 tex, st = _paired_bootstrap_delta(
                     var["path"], var.get("substrate", "cws"), var.get("comparator", "srinivasan2026"))
@@ -372,7 +389,7 @@ def tab_ablation_summary():
                 tex, st = _paired_bootstrap_delta(
                     var["path"], var.get("substrate", "cws"), var.get("comparator", "srinivasan2026"))
                 if tex is None:
-                    st = "TBD"
+                    tex, st = na_tex, na_st
             elif vtype == "t3_5_afr3_correlation":
                 tex, st = _t3_5_afr3_correlation(var.get("path", ""))
             elif vtype == "afr3_row_hybrid":
@@ -383,15 +400,19 @@ def tab_ablation_summary():
             elif vtype == "s1_tw_delta":
                 tex, st = _s1_tw_delta(var["path"], int(var["tw"]), int(var["ref_tw"]))
             if tex is None:
-                tex = r"\textit{TBD}"
-                st = "TBD"
+                tex, st = na_tex, na_st
             body_rows.append(f"  {label} & {tex} & {st} \\\\")
-            if st == "TBD":
-                seen_tbd = True
+            if st == "N/A":
+                seen_na = True
             if st == "PSEUDO":
                 seen_pseudo = True
 
-    worst_badge = "TBD" if seen_tbd else ("PSEUDO" if seen_pseudo else "REALIZED")
+    if seen_na:
+        worst_badge = "N_A"
+    elif seen_pseudo:
+        worst_badge = "PSEUDO"
+    else:
+        worst_badge = "REALIZED"
 
     body = "\n".join(body_rows)
     content = (

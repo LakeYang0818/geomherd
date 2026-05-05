@@ -132,7 +132,7 @@ G1–G3 **pass** on CWS. G4 **provisional** (Vicsek still ASSUMED).
 
 ## 13. Agent graph (short)
 
-One node per agent. Edge = windowed same-action rate (default T_w=100, snapshot every 50, then threshold / KNN as in data sheet). Ablations cover edge meaning, T_w, sparsify, weight type.
+One node per agent. Edge = windowed same-action rate (default T_w=100, snapshot every **10** on CWS headline replay, then threshold / KNN as in data sheet). Ablations cover edge meaning, T_w, sparsify, weight type.
 
 ---
 

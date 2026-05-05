@@ -16,7 +16,7 @@ Defaults: **CWS** substrate, **supercritical** trajectories where it matters. `[
 | T_w | 100 | |
 | Edge (default) | Binary action agreement in window | Pearson + Path-A in §9 |
 | Sparsification | w_0 = 0.5; CWS also KNN k = 10 | |
-| Graph refresh | every 50 steps | |
+| Graph refresh | every **10** steps (`snap_every` / `snapshot_every` in `E1_headtohead_v34d_cws_binary.yaml`) | Vicsek appendix uses 50 |
 | κ̄_OR detector | z-score, k_sigma = 2.0 (~FPR 0.34) | |
 | Bootstrap | 5000 resamples, paired vs κ̄_OR lead | |
 | Wall time | ~25 min (parallel) | rough |
