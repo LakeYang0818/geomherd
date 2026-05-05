@@ -273,21 +273,22 @@ preserves the comparison without flattening prior contributions.
 PCG = price-correlation graph; AG = agent graph; PP = point-process
 network.}
 \label{tab:positioning}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{p{0.20\linewidth}lllll}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}p{0.18\linewidth}p{0.07\linewidth}p{0.16\linewidth}p{0.16\linewidth}p{0.22\linewidth}p{0.10\linewidth}@{}}
 \toprule
-\textbf{Method} & \textbf{Substrate} & \textbf{Scalar} & \textbf{Detector} & \textbf{Evaluation} & \textbf{OOD} \\
+\textbf{Method} & \textbf{Subs.} & \textbf{Scalar} & \textbf{Detector} & \textbf{Evaluation} & \textbf{OOD} \\
 \midrule
-\citet{SandhuRicciFlow2016}      & PCG          & ORC mean (global)   & descriptive    & VIX-corr (1 metric)        & -- \\
-\citet{SamalRicci2021}           & PCG          & ORC vs.\ F-Ricci    & VIX-corr only  & VIX-corr (1 metric)        & -- \\
-\citet{WangZhao2023}             & PCG          & F-Ricci             & descriptive    & descriptive only           & -- \\
-\citet{SanchezGarcia2024}        & PCG          & ORC                 & post-hoc       & post-hoc only              & -- \\
-\citet{Akguller2025}             & PCG (MI)     & F-Ricci, sliding    & descriptive    & sectoral                   & -- \\
-\citet{Srinivasan2026}           & PCG          & ORC + neckpinch     & clustering     & cluster quality            & -- \\
-\citet{Jiang2023}                & PP-net       & ORC mean (negative-only) & ranking & precision, lead vs.\ CATFIN & -- \\
-\citet{Tessera2026}              & AG           & AA-MI (info-theoretic; no curvature) & $k_\sigma$ on AA-MI & MARL benchmarks   & -- \\
+\citet{SandhuRicciFlow2016} & PCG & ORC mean (global) & descriptive & VIX-corr (1 metric) & -- \\
+\citet{SamalRicci2021} & PCG & ORC vs.\ F-Ricci & VIX-corr only & VIX-corr (1 metric) & -- \\
+\citet{WangZhao2023} & PCG & F-Ricci & descriptive & descriptive only & -- \\
+\citet{SanchezGarcia2024} & PCG & ORC & post-hoc & post-hoc only & -- \\
+\citet{Akguller2025} & PCG (MI) & F-Ricci, sliding & descriptive & sectoral & -- \\
+\citet{Srinivasan2026} & PCG & ORC + neckpinch & clustering & cluster quality & -- \\
+\citet{Jiang2023} & PP-net & ORC mean (neg.\ only) & ranking & precision, lead vs.\ CATFIN & -- \\
+\citet{Tessera2026} & AG & AA-MI (info-th.) & $k_\sigma$ on AA-MI & MARL benchmarks & -- \\
 \midrule
-\textbf{GeomHerd (ours)}         & \textbf{AG}  & \textbf{ORC sign-decomp} & \textbf{CUSUM + Kendall-$\tau$} & \textbf{multi-axis (8+ metrics)} & \textbf{\checkmark{} Vicsek} \\
+\textbf{GeomHerd (ours)} & \textbf{AG} & \textbf{ORC sign-decomp.} & \textbf{CUSUM + Kendall-$\tau$} & \textbf{multi-axis (8+ metrics)} & \textbf{\checkmark{} Vicsek} \\
 \bottomrule
 \end{tabular}
 \end{table}

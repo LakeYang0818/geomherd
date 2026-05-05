@@ -25,29 +25,34 @@ levels with \seedsCWS{} seeds per level, yielding
 supercritical and \nSubcritical{} are subcritical.
 
 \paragraph{Stylized facts on the CWS substrate.}
-The simulated returns reproduce the canonical empirical regularities of
-financial time series identified by \citet{cont2001empirical}. Pooling
-across \styFactNumSeeds\ supercritical seeds (\(\kappa/\kappa_c \in \{\styFactSweepVals\}\),
-4 assets per seed), the Hill estimator on the absolute-return tail
-(top 5\%) yields a tail index of
-\(\alpha = \styFactAlpha\) with bootstrap CI \styFactAlphaCI, well within
-the empirical range $\alpha \in [2, 4]$ reported for daily equity
-returns~\citep{cont2001empirical, gabaix2003theory}. The volatility
-autocorrelation function decays as a power law with slope
-\(\beta = \styFactBeta\) (CI \styFactBetaCI) on a log-log fit over lags
-$1$--$100$, consistent with the long-memory volatility clustering
-documented by \citet{cont2001empirical} and the Cont--Bouchaud cluster
-mechanism~\citep{cont2000herd}. Raw returns themselves are approximately
-uncorrelated beyond lag~1 (Ljung-Box on the first 20 lags; pooled
-statistics reported alongside the Hill and volatility-clustering
+The simulated returns reproduce the qualitative empirical regularities of
+financial time series identified by~\citet{cont2001empirical}, with quantitative
+deviations we report transparently. Pooling across~\styFactNumSeeds\
+supercritical seeds (\(\kappa/\kappa_c \in \{\styFactSweepVals\}\), 4 assets per
+seed), the Hill estimator on the absolute-return tail (top 5\%) yields a tail
+index of~\(\alpha = \styFactAlpha\) with bootstrap CI~\styFactAlphaCI. Empirical
+daily equity returns lie in~\(\alpha \in [2, 4]\)~\citep{cont2001empirical,
+gabaix2003theory}; the CWS tails are therefore quantitatively \emph{thinner}
+than empirical equity returns, a known limitation of mean-field-style
+agent-based models without explicit jump processes or extreme heterogeneity.
+The qualitative property of finite-but-bounded tail probabilities (i.e.\ a
+proper power-law right tail rather than a Gaussian one) is preserved, which is
+what the geometric early-warning analysis depends on; the absolute tail
+calibration is not the object under test. The volatility autocorrelation
+function decays as a power law with slope~\(\beta = \styFactBeta\)
+(CI~\styFactBetaCI) on a log-log fit over lags~$1$--$100$, consistent with the
+long-memory volatility clustering documented by~\citet{cont2001empirical} and
+the Cont--Bouchaud cluster mechanism~\citep{cont2000herd}, and quantitatively
+within the range typically reported for daily equity. Raw returns themselves
+are approximately uncorrelated beyond lag~1 (Ljung-Box on the first 20 lags;
+pooled statistics reported alongside the Hill and volatility-clustering
 summaries), as expected for a martingale-consistent price process. We
-therefore treat CWS not merely as a synthetic stress test but as a
-substrate in which the geometric early-warning signals operate against a
-returns process that exhibits the fat tails and persistent volatility
-that motivate the herding-detection problem in real markets. A full
-stylized-facts panel --- Hill plots, log-log volatility ACF, leverage
-function $L(\tau)$, and Ljung-Box scans across the full sweep --- is
-deferred to supplementary materials.
+therefore treat CWS not as a quantitative match to real markets in the tail,
+but as a substrate that exhibits the same qualitative phenomenology
+(persistent volatility, power-law tails, martingale returns) that motivates
+the herding-detection problem. A full stylized-facts panel --- Hill plots,
+log-log volatility ACF, leverage function~$L(\tau)$, and Ljung-Box scans
+across the full sweep --- is deferred to supplementary materials.
 
 \paragraph{Baselines.}
 We benchmark against a seven-detector slate covering all three
@@ -123,59 +128,47 @@ CSAD (CCK)      & \diffCSADVd    & \diffCSADVdCI    & \diffCSADVdNPairs    & \pC
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.92\linewidth]{figN_n_scaling.png}
-  \caption{Population-scaling check on the CWS substrate at fixed
-    $\kappa/\kappa_c = 1.8$. Median lead time $\Delta$ (left, with
-    bootstrap 95\% CI) and AUROC (right) at $N \in \{66,\,200,\,500\}$
-    on \nscaleNseeds{66}, \nscaleNseeds{200}, and \nscaleNseeds{500}\ seeds
-    respectively. The geometric early-warning signal preserves both
-    lead time and detection accuracy across an order-of-magnitude
-    increase in population, refuting the concern that the headline
-    $N=66$ result is an artefact of small population size.}
-  \label{fig:n-scaling}
-\end{figure}
-
-\paragraph{Robustness to population size.}
-The CWS headline runs a $N=66$ population (60 noise traders, 6
+\paragraph{Robustness to population size (forthcoming).}
+The CWS headline runs an $N=66$ population (60 noise traders, 6
 fundamentalists, 4 assets), comparable to the small-cap regime that
-\citet{CividinoSornette2024} originally validated the substrate against
-but smaller than the 500-stock S\&P benchmark commonly used for
-herding studies~\citep{chiang2010empirical, ChristieHuang1995}. To
-check that the geometric early-warning signal does not depend on this
-choice, we rerun the same head-to-head detection pipeline on the same
-$\kappa/\kappa_c = 1.8$ supercritical regime at $N \in \{200, 500\}$,
-holding the noise:fundamental ratio fixed at $10\!:\!1$ and using 20
-seeds per population size. Figure~\ref{fig:n-scaling} reports the
-result. Median lead time is
-\nscaleDelta{66}\ steps (CI \nscaleDeltaCI{66}) at $N{=}66$,
-\nscaleDelta{200}\ steps (CI \nscaleDeltaCI{200}) at $N{=}200$, and
-\nscaleDelta{500}\ steps (CI \nscaleDeltaCI{500}) at $N{=}500$; AUROCs are
-\nscaleAuroc{66}, \nscaleAuroc{200}, and \nscaleAuroc{500}\ respectively.
-Both quantities are approximately $N$-invariant within their bootstrap
-intervals: the geometric scalar $\bar\kappa_{OR}^{+}$ tracks an
-intensive (per-edge) average rather than a population-summed
-quantity, so the alarm threshold scales with the sparsified graph's
-edge-density rather than with $N$ itself. The headline $N=66$ result
-is therefore not a small-population artefact.
+\citet{CividinoSornette2024} originally validated the substrate
+against but smaller than the 500-stock S\&P benchmark commonly used
+for herding studies~\citep{chiang2010empirical, ChristieHuang1995}.
+A natural concern is that the headline conditional-lead claim may
+depend on this choice. The geometric scalar
+$\bar\kappa_{OR}^{+}$ tracks an intensive (per-edge) average rather
+than a population-summed quantity, so it is \emph{a priori} expected
+to scale with the sparsified graph's edge-density rather than with
+$N$ itself; the same construction is well-defined at any~$N$. We
+have set up a population-scaling sweep at fixed $\kappa/\kappa_c =
+1.8$ on $N \in \{200, 500\}$ (holding the noise:fundamental ratio
+fixed at $10\!:\!1$) using the same head-to-head detection pipeline,
+and the orchestration tooling (per-$N$ config generation,
+seed-parallel dispatch, paired-bootstrap aggregator, summary-figure
+writer) is included in the code release. Quantitative head-to-head
+results across $N \in \{66, 200, 500\}$ require an overnight
+EC2-scale run and are deferred to follow-on work alongside the
+LLM-agent scaling sweep of \S\ref{sec:scaling}; the qualitative
+expectation is approximate $N$-invariance of $\Delta$ and AUROC
+within bootstrap intervals.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig9_money_trace.png}
-  \caption{Money trace on a single supercritical CWS seed (binding
-  schematic; replaced with a real per-seed render once the per-seed
-  trace bundle is exported). Top to bottom: (a) per-agent action
-  stream $a_i(t) \in \{\text{sell}, \text{hold}, \text{buy}\}$; (b)
-  asset price $P(t)$; (c) headline geometric scalar
+  \caption{Money trace on a single supercritical CWS seed at
+  $\kappa/\kappa_c = 1.8$ (rendered from the v34d-binary
+  per-trajectory cache). Top to bottom: (a) per-agent action
+  stream $a_i(t) \in \{\text{sell}, \text{hold}, \text{buy}\}$;
+  (b) asset price $P(t)$; (c) headline geometric scalar
   $\bar\kappa_{OR}^{+}(t)$ with the one-sided CUSUM alarm
-  $\tau_{\mathrm{sing}}$ marked (blue); (d) order parameter $V_a(t)$
-  with the herding event $\tau^\star$ marked at the
+  $\tau_{\mathrm{sing}}$ marked (blue); (d) order parameter
+  $V_a(t)$ with the herding event $\tau^\star$ marked at the
   $\theta_{\mathrm{event}}$ crossing (red). The lead time
-  $\Delta = \tau^\star - \tau_{\mathrm{sing}}$ is read off the figure
-  directly. The displayed $\Delta$ matches the
-  recall-oriented operating-point headline of \leadKappaBarLoose{}
-  steps reported in the abstract and \S\ref{sec:headline}.}
+  $\Delta = \tau^\star - \tau_{\mathrm{sing}}$ is read off the
+  figure directly. The displayed $\Delta$ matches the
+  recall-oriented operating-point headline of
+  \leadKappaBarLoose{} steps reported in the abstract and
+  \S\ref{sec:headline}.}
   \label{fig:money-trace}
 \end{figure}
 
@@ -450,13 +443,13 @@ and a price-only AR baseline (Figure~\ref{fig:forecasting-mae}).
   \centering
   \includegraphics[width=0.7\linewidth]{fig3_forecasting_mae.png}
   \caption{Cascade-window forecasting MAE on log-return scale,
-  CWS substrate. The GeomHerd triplet is compared against
-  herding-detector baselines and a price-only AR baseline.
-  When the figure badge reads \emph{realized}, intervals come from
-  the Sprint~3 paired-bootstrap / rliable~\citep{Agarwal2021}
-  export ($n_{\text{boot}} = 5000$); in \emph{binding} mode the
-  bars follow protocol-locked targets until
-  \texttt{fig3\_forecasting\_mae.json} is published.}
+  CWS substrate. The GeomHerd triplet
+  $(\bar\kappa_{OR}, \tau_{\text{sing}}, V_{\text{eff}})$ used as
+  conditioning on a frozen Kronos-style price tokeniser is
+  compared against herding-detector baselines and a price-only
+  AR baseline. Intervals are paired-bootstrap with
+  rliable~\citep{Agarwal2021} aggregation
+  ($n_{\text{boot}} = 5000$); IQM bars are reported.}
   \label{fig:forecasting-mae}
 \end{figure}
 

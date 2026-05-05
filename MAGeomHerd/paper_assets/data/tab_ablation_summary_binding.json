@@ -16,22 +16,8 @@
     {
       "label": "AFR-3 instead of ORC",
       "type": "afr3_row_hybrid",
-      "paired_bootstrap_path": "MAGeomHerd/results/ablations/AFR3_instead_of_ORC/paired_bootstrap.json",
+      "paired_bootstrap_path": "",
       "t3_5_summary_path": "MAGeomHerd/results/sprint_3/T3_5_afr3_vs_orc/summary.json"
-    },
-    {
-      "label": "$T_w = 80$ (vs 120)",
-      "type": "s1_tw_delta",
-      "path": "MAGeomHerd/results/sprint_4/S1_appE_sensitivity/summary.json",
-      "tw": 80,
-      "ref_tw": 120
-    },
-    {
-      "label": "$T_w = 160$ (vs 120)",
-      "type": "s1_tw_delta",
-      "path": "MAGeomHerd/results/sprint_4/S1_appE_sensitivity/summary.json",
-      "tw": 160,
-      "ref_tw": 120
     }
   ]
 }

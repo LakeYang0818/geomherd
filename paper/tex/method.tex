@@ -220,17 +220,19 @@ headline run this affects fewer than $1\%$ of snapshots.
   \centering
   \includegraphics[width=\linewidth]{fig8_ricci_flow_snapshots.png}
   \caption{Ricci-flow geometric evolution of the agent interaction
-  graph $G_t$ on a single supercritical CWS trajectory (binding
-  schematic; replaced with a real per-seed render once the
-  per-snapshot graph dump is available). Edges are coloured by
-  Ollivier--Ricci curvature $\kappa_{OR}(i,j;t)$ on a diverging scale
-  (red $=$ negative, between-clique \emph{bridge}; blue $=$ positive,
-  within-clique \emph{cascade}). Across the four snapshots—baseline
-  ($t = 0$), pre-alarm ($t = T_{\mathrm{base}}$),
-  $\tau_{\mathrm{sing}}$ alarm, and herding event $\tau^\star$—the
-  graph contracts into two crystallised cliques while a small set of
-  highly-negative bridge edges (annotated \emph{pinch}) connects them
-  at the alarm snapshot, exactly the topological signature
+  graph $G_t$ on a single supercritical CWS trajectory (rendered
+  from the v34c per-seed graph bundle; per-edge $\kappa_{OR}$
+  recomputed via exact-LP $W_1$ from the saved adjacency and edge
+  weights at each snapshot, since the bundle stores only the global
+  mean curvature). Edges are coloured by Ollivier--Ricci curvature
+  $\kappa_{OR}(i,j;t)$ on a diverging scale (red $=$ negative,
+  between-clique \emph{bridge}; blue $=$ positive, within-clique
+  \emph{cascade}). Across the four snapshots---baseline ($t = 0$),
+  pre-alarm ($t = T_{\mathrm{base}}$), $\tau_{\mathrm{sing}}$ alarm,
+  and herding event $\tau^\star$---the graph contracts into a dense
+  crystallised clique while a small set of highly-negative bridge
+  edges (annotated \emph{pinch} where present) connects the main
+  clique to peripheral nodes, exactly the topological signature
   $\beta_{-}$ targets (\S\ref{sec:sign-decomp}).}
   \label{fig:ricci-flow-snapshots}
 \end{figure}
