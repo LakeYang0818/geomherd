@@ -187,8 +187,6 @@ def tbd_placeholder_table(name: str, ncols: int, headers: list[str], note: str =
     body = "\n  ".join(body_rows)
     note_line = f"\n  \\multicolumn{{{ncols}}}{{l}}{{\\footnotesize \\textit{{{note}}}}} \\\\\n" if note else ""
     content = (
-        "% Auto-generated placeholder. Re-run MAGeomHerd/paper_assets/tables/generate_tables.py "
-        "after sprint runs.\n"
         "\\begin{tabular}{" + col_spec + "}\n"
         "  \\toprule\n"
         "  " + header_row + "\n"

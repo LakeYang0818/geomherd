@@ -47,7 +47,6 @@ def main() -> int:
         loose_r = float(sup["frac_at_least_one_co_fire"])
 
     lines = [
-        f"% Auto-generated from {src} by {Path(__file__).name}",
         (
             f"\\providecommand{{\\schefferAcOneSlope}}"
             f"{{{ac1:.3f}\\xspace}}"

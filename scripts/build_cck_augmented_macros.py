@@ -51,7 +51,6 @@ def main() -> int:
         fsig_pct = float(d.get("frac_seeds_gamma3_neg_sig", 0.0)) * 100.0
 
     lines = [
-        f"% Auto-generated from {src} by {Path(__file__).name}",
         f"\\providecommand{{\\gammaThreeMedian}}{{{g3:.4f}\\xspace}}",
         (
             f"\\providecommand{{\\gammaThreeCI}}"

@@ -32,7 +32,12 @@ def run_module(path: Path) -> int:
     spec.loader.exec_module(mod)
     if hasattr(mod, "main"):
         try:
-            return mod.main() or 0
+            old_argv = sys.argv[:]
+            sys.argv = [path.name]
+            try:
+                return mod.main() or 0
+            finally:
+                sys.argv = old_argv
         except Exception as e:
             print(f"  ERROR in {path.name}: {e}")
             return 1
@@ -51,6 +56,7 @@ def main() -> int:
         "fig_appF_appE.py",
         "fig8_ricci_flow_snapshots.py",
         "fig9_money_trace.py",
+        "figN_n_scaling.py",
     ]
     rc = 0
     for name in fig_modules:
