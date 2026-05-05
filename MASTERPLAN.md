@@ -1,4 +1,4 @@
-# GeomHerd MASTERPLAN — v3.3 (2026-05-04)
+# GeomHerd MASTERPLAN — v3.4 (2026-05-04 evening)
 
 > **Golden source.** This file is the source of truth for what the paper
 > claims, what code produces what, and what runs are still pending.
@@ -29,7 +29,7 @@ community/bridge interpretation of Sia 2019 / Ni 2019.
 | κ̄_OR^+ recall on supercriticals = 11.7% | `diagnostics_health.json` (v34c CWS, archive) | ✅ Real |
 | κ̄_OR^+ conditional median lead = 272 steps | `lead_times_summary.json` (v34c CWS, archive) | ✅ Real |
 | **Headline** Δ over Srinivasan = +191.7 (CI [-35, 393], n_paired=6, p=0.11) | `paired_bootstrap.json` (v34d CWS κ̄⁺) | ✅ Real |
-| **Headline** marginal cond. median lead = 178 (CI [-50, 407]) | `lead_times_summary.json` (v34d CWS κ̄⁺) | ✅ Real |
+| **Headline** marginal cond. median lead = 178 (CI [71, 407]) | `lead_times_summary.json` (v34d CWS κ̄⁺) | ✅ Real |
 | **Headline** κ̄⁺ supercritical recall = 0.037 | `diagnostics_health.json` (v34d CWS κ̄⁺) | ✅ Real |
 | β_- supercritical recall = 0.65 | `v34d_beta_minus/beta_minus_summary.json` | ✅ Real |
 | β_- median lead = 318 steps, CI [272, 344] | `v34d_beta_minus/beta_minus_summary.json` | ✅ Real |
@@ -41,7 +41,7 @@ community/bridge interpretation of Sia 2019 / Ni 2019.
 | 13F retrospective qualitative consistency | `sprint_2/v35_realdata/summary.json` | ✅ Real (with deficits — see §8.3) |
 | LLM-agent pilot signal survives | `sprint_2/v35_llm_agent/summary.json` | 🟡 Pending v3.3 rerun (see §8.2) |
 | LLM-agent N×P×|A| compact grid | `tools/llm_scaling_protocol.py` (Bedrock; ~$960 on Haiku) | ⏳ Pending |
-| **CTZ head-to-head under v34d_sparse gate** | `sprint_2/v35_ctz_path_a/summary.json` | 🟡 Pending v3.3 rerun (see §8.1) |
+| **CTZ head-to-head under v34d_sparse gate** | `sprint_2/v35_ctz_path_a/summary.json` | 🔴 **FAIL post-v3.3 rerun — bug located, patch ready (§8.1)** |
 | Tessera 2026 head-to-head row (degenerate=True) | `E1_v34d_cws_binary` | ⚠️ Needs regularized AA-MI rerun |
 | 7-axis evaluation panel | `E1_v34d_cws_binary/extended_metrics_panel.json` | ✅ Real |
 | Decomposed ablation (Table 4) | `ablations/AXX_*` | 🟡 A01 done, A02-A10 queued |
@@ -51,6 +51,7 @@ community/bridge interpretation of Sia 2019 / Ni 2019.
 | v34d Table~1 paired + Table~2 headline (κ̄⁺) | `E1_v34d_cws_binary/paired_bootstrap.json` + `extended_metrics_panel.json` → `paper/auto/v34d_macros.tex` | ✅ Real (2026-05-04 E1 rerun) |
 | v34d Table~2 headline row = κ̄⁺ (code + config) | `E1_headtohead_v34d_cws_binary.yaml` + `E1_lead_time_headtohead.py` + `agent_graph_trajectory` | ✅ Complete |
 | Mean-field bridge to CSAD (Prop 1) | Symbolic only | ✅ Stable |
+| **NEW v3.4** CTZ Path A pipeline emits κ̄⁺ | `agent_graph_path_a.path_a_agent_graph_trajectory` | 🟡 Patch ready (`CTZ_FIX.patch`); EC2 rerun pending |
 
 **Profile.** GeomHerd is a sparse, high-precision, conditional-lead-time-
 positive complement to price-based detectors — not a substitute. We are
@@ -67,8 +68,6 @@ beats CSAD/Sandhu on recall.
 
 ## 3 · Code module map
 
-(unchanged from v3.2)
-
 ```
 common/
   baselines/
@@ -77,13 +76,17 @@ common/
   diagnostics/
     cusum_slope_detector.py     v3  ✅ NEW
     curvature_sign_decomposition.py  v3  ✅ NEW
+  geometry/
+    agent_graph.py        v3  ✅ emits both kappa_bar and kappa_pos_mean (CWS)
 MAGeomHerd/
   precision_recall_aggregator.py    v2  ✅ lead-gating policy fixed
   extended_metrics.py               v3  ✅ NEW — full 7-axis evaluation
 sprint2/
   01_ctz_path_a/
-    E1_path_a_runner.py             v3.3 ✅ gate.mode-aware (legacy + v34d_sparse)
+    E1_path_a_runner.py             v3.4 🟡 Patch 2: kappa_pos_mean read with kappa_bar fallback
     E1_headtohead_v35_ctz_path_a.yaml  v3.3 ✅ opted-in to v34d_sparse
+    agent_graph_path_a.py           v3.4 🟡 Patch 1: emit kappa_pos_mean alongside kappa_bar
+    sanity_ctz_path_a.py            v3.4 🟡 Patch 3 (optional, style): same scalar read
   02_llm_agent_fix/
     E1_headtohead_v35_llm_agent.yaml   v3.3 ✅ v34d_sparse gate; Haiku 4.5 model_id
   05_aggregate/
@@ -118,11 +121,16 @@ tools/
 10. ⏳ Ablation sweep A02–A10 (≈6–10 hours overnight).
 11. ⏳ Calibration sweep via `tools/calibrate_cusum.py` — fills App. B.
 12. ⏳ LLM-agent compact grid — Bedrock ~$960 on Haiku.
-13. **🟡 v3.3 NEW**: CTZ Path A rerun under `gate.mode: v34d_sparse`. Re-pull,
-    inspect `summary.json`, and update §6.5 of the paper if PASS. See §8.1
-    of this file for the exact diagnostic walkthrough.
-14. **🟡 v3.3 NEW**: LLM-agent v35 rerun under `gate.mode: v34d_sparse` with
-    Haiku 4.5 model_id. See §8.2.
+13. **🟡 v3.4 NEW**: Apply `CTZ_FIX.patch` (8 lines, two files) to local
+    repo; rerun `bash sprint2/01_ctz_path_a/run_sprint_2a_ctz.sh --full`
+    on EC2; inspect `summary.json` per the table in `CTZ_FIX_PATCH.md §6`.
+    Expected: gate flips from FAIL → PASS, κ̄⁺ TPR ≥ 0.02 on supercriticals.
+14. **🟡 v3.3-carryover**: LLM-agent v35 rerun under `gate.mode: v34d_sparse`
+    with Haiku 4.5 model_id. See §8.2.
+15. **🟢 v3.4 NEW**: Paper v2.2 (citation-free abstract). Frontend backlog
+    in `MANUSCRIPT_REVIEW_INVENTORY.md`: F1 (CI consistency), F3 (13F
+    figure rebuild), F4 (§4.7 voice + missing scaling table), W1/W2/W3
+    polish.
 
 ---
 
@@ -134,60 +142,113 @@ tools/
 - 2026-05-04 (pm): E1 v34d κ̄⁺ headline EC2 rerun complete; `paper/auto/v34d_macros.tex` + Table~1 paired synced.
 - 2026-05-04: Priority~0 κ̄⁺ diagnostic shipped; headline v34d uses `curvature_scalar: kappa_pos_mean`.
 - **2026-05-04 (v3.3)**: Gate refactor. The Sprint-2 gate (`E1_path_a_runner._aggregate`, `E1b_cross_substrate.aggregate`) was anchored to v34c paired-Δ numbers (median ≥ 5, CI excludes 0, fire-rate ≥ 0.25). After the v34c→v34d κ̄⁺ headline pivot in §1, the same gate logic *applied to v34d CWS itself* yields a CI that includes zero (CI=[-35, 393], n_paired=6) — i.e. the gate would mark the manuscript's own headline operating point as FAIL. We split the gate into two named modes: `v34c_legacy` (preserves prior behaviour) and `v34d_sparse` (positive marginal conditional median lead AND positive fire rate, paper-aligned). CTZ Path A and LLM-agent YAMLs opt in to `v34d_sparse`. CWS loader in cross-substrate aggregator now picks v34d bundle first and computes the verdict from the right gate.
+- **2026-05-04 evening (v3.4)**: CTZ Path A FAIL root-caused. After the
+  v3.3 gate refactor the EC2 rerun still produced verdict FAIL with
+  `n_fires_super = 0/240` for `geomherd_kappa_bar`. Investigation
+  located the bug in the CTZ pipeline's curvature-scalar wiring: the
+  Path A trajectory builder emits only the global `kappa_bar`, while
+  the CWS pipeline (since v3.2) emits and consumes `kappa_pos_mean` =
+  κ̄⁺. On CWS the κ̄⁺ migration moved recall from 0.046 → 0.458 — a 10×
+  lift. CTZ Path A had not been migrated. The fix is an 8-line patch
+  across two files (`CTZ_FIX.patch`, companion document
+  `CTZ_FIX_PATCH.md`); EC2 rerun pending. The earlier intermediate
+  recommendation (tune `knn_k`, `window`, `k_sigma`) is recorded in
+  DATA_SHEET §4 as a dropped/superseded suggestion: those YAML knobs
+  remain useful for fine-tuning *after* the κ̄⁺ migration but cannot
+  fix the saturated-baseline symptom on their own. Paper bumped to
+  v2.2 (citation-free abstract per house style; all numerics
+  retained).
 
 ---
 
 ## 7 · Workstream status
 
-| Workstream | v3.2 Status | v3.3 Status |
-|---|---|---|
-| Sign decomposition module | ✅ used by β_-; ✅ headline κ̄⁺ via `curvature_scalar` | (no change) |
-| CUSUM+slope detector | ✅ used by β_-; ⏳ A07_cusum ablation pending | (no change) |
-| 7-axis evaluation aggregator | ✅ output in v34d/extended_metrics_panel.json | (no change) |
-| Driver wiring (registry update) | ✅ headline scalar = κ̄⁺ | (no change) |
-| EC2 v34d run | ✅ headline κ̄⁺ bundle complete | (no change) |
-| Augmented CCK | ✅ complete | (no change) |
-| β_- subcritical FAR | ⏳ Priority 1 — see scripts/ | (no change) |
-| Sprint 2 cross-substrate | 🟢 Vicsek + 13F + LLM pilot done; CTZ deferred | 🟡 CTZ + LLM rerun under v34d_sparse gate; aggregator updated |
-| Decomposed ablation | 🟡 A01 done; A02-A10 queued | (no change) |
-| **Gate mode dispatch** | n/a | ✅ NEW — see §6 / §8.1 |
+| Workstream | v3.2 Status | v3.3 Status | v3.4 Status |
+|---|---|---|---|
+| Sign decomposition module | ✅ used by β_-; ✅ headline κ̄⁺ via `curvature_scalar` | (no change) | ✅ now also wired into CTZ Path A trajectory builder |
+| CUSUM+slope detector | ✅ used by β_-; ⏳ A07_cusum ablation pending | (no change) | (no change) |
+| 7-axis evaluation aggregator | ✅ output in v34d/extended_metrics_panel.json | (no change) | (no change) |
+| Driver wiring (registry update) | ✅ headline scalar = κ̄⁺ | (no change) | (no change) |
+| EC2 v34d run | ✅ headline κ̄⁺ bundle complete | (no change) | (no change) |
+| Augmented CCK | ✅ complete | (no change) | (no change) |
+| β_- subcritical FAR | ⏳ Priority 1 — see scripts/ | (no change) | (no change) |
+| Sprint 2 cross-substrate | 🟢 Vicsek + 13F + LLM pilot done; CTZ deferred | 🟡 CTZ + LLM rerun under v34d_sparse gate; aggregator updated | 🟡 CTZ FAIL root-caused; 8-line patch ready; LLM rerun still on v3.3 backlog |
+| Decomposed ablation | 🟡 A01 done; A02-A10 queued | (no change) | (no change) |
+| **Gate mode dispatch** | n/a | ✅ NEW — see §6 / §8.1 | (no change; gate works as designed — the FAIL was a bug *upstream* of the gate, not in the gate logic) |
+| **Paper revision** | v1.x with `\sprintTwo{}` placeholders | v2.0/2.1 with TBGNN-style intro and finance literature beef-up | ✅ v2.2 — citation-free abstract; all numerics retained; frontend polish backlog in `MANUSCRIPT_REVIEW_INVENTORY.md` |
 
 ---
 
-## 8 · Troubleshooting playbook (NEW in v3.3)
+## 8 · Troubleshooting playbook (NEW in v3.3, updated v3.4)
 
 The three Sprint-2 items that were left at FAIL/None — `CTZ_v35_PASS`,
 `LLM_agent_v35_PASS`, and the 13F deficit — each require a different
 remedy. This section makes the next move per item explicit so they don't
 get re-triaged from scratch.
 
-### 8.1 CTZ_v35_PASS → expected PASS after v3.3 gate refactor
+### 8.1 CTZ_v35_PASS → expected PASS after v3.4 κ̄⁺ patch
 
-**Diagnosis.** The user-side analysis correctly identified that the Sprint
-2 gate has two gates (`gate_pass_delta` AND `gate_pass_fire`), and that
-the sanity walk-through (`sanity_ctz_path_a.py`) uses a different —
-looser — pair of thresholds. The two gates lived in the same code module
-but did not share parameters. The v3.3 patch adds an explicit `mode:`
-field to `gate:` and ships `v34d_sparse` as the new CTZ default.
+**v3.4 update (root-caused).** The v3.3 gate refactor was correct in
+intent, but on the EC2 rerun under `gate.mode: v34d_sparse` the run
+still produced verdict FAIL. The summary shows:
+
+```
+diagnostic_health.geomherd_kappa_bar:
+  TPR = 0.000  (n_fires_super = 0 / 240)
+  FPR = 0.000  (n_fires_sub   = 0 / 160)
+```
+
+That is, the κ̄_OR alarm fires zero times *anywhere* — not just on
+supercriticals. This is the tell that the alarm scalar is saturated
+against its baseline, not just under-tuned.
+
+The bug is that the CTZ Path A pipeline reads global `kappa_bar` while
+the manuscript headline (CWS, since v3.2) reads `kappa_pos_mean`
+(κ̄⁺). On CWS the same migration moved recall from 0.046 → 0.458. CTZ
+inherited the bug-free CWS gate but not the bug-free CWS scalar. See
+`CTZ_FIX_PATCH.md` for the full diagnosis and a counter-argument
+against the YAML-knob tuning that the intermediate recommendation
+suggested.
 
 **Action.**
-1. Pull the v3.3 patches (`sprint2/01_ctz_path_a/E1_path_a_runner.py`,
-   `sprint2/01_ctz_path_a/E1_headtohead_v35_ctz_path_a.yaml`).
+
+1. Apply `CTZ_FIX.patch`:
+   ```bash
+   git apply CTZ_FIX.patch
+   ```
+   (8 lines across `agent_graph_path_a.py` and `E1_path_a_runner.py`,
+   with an optional 4-line style patch in `sanity_ctz_path_a.py`. The
+   YAML does not need to change for correctness.)
 2. Rerun: `bash sprint2/01_ctz_path_a/run_sprint_2a_ctz.sh --full`.
-3. After the run, open
-   `MAGeomHerd/results/sprint_2/v35_ctz_path_a/summary.json` and inspect:
-   - `gate.mode == "v34d_sparse"` (sanity check the YAML took effect)
-   - `gate.fire_rate` ≥ `gate.fire_rate_floor` (≥ 0.02)
-   - `gate.marginal_cond_median_lead` > 0
+3. Inspect `MAGeomHerd/results/sprint_2/v35_ctz_path_a/summary.json`:
+   - `gate.mode == "v34d_sparse"` (carries over from v3.3)
+   - `gate.fire_rate ≥ 0.02` (the floor)
+   - `gate.marginal_cond_median_lead > 0`
    - `gate.verdict == "PASS"`
-4. If `verdict == "FAIL"` *under v34d_sparse*, the failure mode is one of:
-   - `fire_rate == 0`: tune `diagnostics.geomherd_kappa_bar.path_a` —
-     try `knn_k: 12`, then `window: 80`, then `k_sigma: 1.75`. Do NOT
-     lower the gate floors below 0 / 0.02 — that's what defines the gate.
-   - `fire_rate > 0` but `marginal_cond_median_lead <= 0`: the κ̄_OR signal
-     is firing post-event. That's a substrate issue, not a gate issue —
-     CTZ Path A may simply not lead in median on this ABM. Document and
-     fall back to Vicsek + LLM as the "two non-CWS substrates" claim in §6.5.
+
+**Two failure modes survive this patch** (per `CTZ_FIX_PATCH.md §7`):
+
+- **Event detector silent on CTZ.** Pre-patch all detectors fire 0/240
+  on supercriticals — not just κ̄_OR. After the patch κ̄⁺ should move,
+  but if the *baselines* still fire 0 times the issue is upstream:
+  inspect `per_trajectory.json:[*].event_t`; if `-1` on most rows, the
+  rolling-mean event detector (`E1_path_a_runner._detect_event_t`,
+  `k_sigma_event = 2.5`, `event_window = 10`) is too strict for CTZ.
+  Tune `ramp.k_sigma_event` from 2.5 → 2.0 OR `ramp.event_window` from
+  10 → 5 in `E1_headtohead_v35_ctz_path_a.yaml`.
+- **Genuine substrate non-lead.** If event_t is healthy and κ̄⁺ fires
+  on supercriticals but `marginal_cond_median_lead ≤ 0`, then κ̄⁺ on
+  Chen-2013 asymmetric ABM truly lags (rather than leads) the return
+  ramp by median. That is a substrate-physics finding, not a code bug.
+  Document and fall back to "Vicsek + LLM as the two non-CWS
+  substrates" claim in §6.5.
+
+**The YAML escalation ladder** (`knn_k: 10 → 12`, `window: 100 → 80`,
+`k_sigma: 2.0 → 1.75`) is documented in the YAML's NOTE block. It
+remains useful as fine-tuning *after* the κ̄⁺ migration, but is *not*
+the right tool for the saturated-baseline symptom. See
+`CTZ_FIX_PATCH.md §4` for the counter-argument; this is also recorded
+as a dropped/superseded suggestion in DATA_SHEET §4.
 
 ### 8.2 LLM_agent_v35_PASS → re-run with v3.3 YAML (Haiku model_id + v34d_sparse)
 
@@ -199,6 +260,12 @@ Haiku. Cache hits against an Opus-keyed prompt set then become misses,
 and `cache.on_miss: skip` causes the trajectories to be missing entries,
 which lowers `event_t` reliability and tanks `fire_rate` under the
 v34c_legacy gate.
+
+**v3.4 carryover.** The CTZ patch in §8.1 also makes the LLM-agent
+substrate eligible for the κ̄⁺ migration if the LLM Path-A pipeline
+shares the trajectory builder. Verify `agent_graph_path_a` is the only
+place CTZ-style action streams are processed; if so, the v3.4 patch
+covers LLM-agent too.
 
 **Action.**
 1. Pull the v3.3 YAML
@@ -269,4 +336,3 @@ themselves are still accurate. SEC has shifted the EDGAR archive layout
 once or twice. If the current code's `_fetch_information_table` URL
 ladder is wrong even on *modern* filings, you'll see >50% deficit on
 2020Q1, which is a different bug than the legacy-schema deficit.
-

@@ -33,6 +33,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from sprint3.traj_bundle_keys import try_traj_key_from_bundle_dir  # noqa: E402
+
 try:
     from common.geometry.veff import veff_from_returns, gaussian_copula_loglik
 except ImportError:
@@ -101,8 +103,9 @@ def load_cws_returns(closed_run_dir: Path) -> Dict[int, np.ndarray]:
 
     out: Dict[int, np.ndarray] = {}
     for f in seed_files:
-        seed = int(f.parent.name.split("_")[1])
-        out[seed] = np.load(f)["returns"]
+        tk = try_traj_key_from_bundle_dir(f.parent)
+        key = tk if tk is not None else int(f.parent.name.split("_")[1])
+        out[key] = np.load(f)["returns"]
     return out, "REALIZED_CWS_v34c"
 
 

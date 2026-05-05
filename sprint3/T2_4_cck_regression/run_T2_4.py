@@ -37,6 +37,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from sprint3.traj_bundle_keys import try_traj_key_from_bundle_dir  # noqa: E402
+
 logger = logging.getLogger("T2.4")
 
 
@@ -141,13 +143,14 @@ def load_cws_returns_and_events(
     returns: Dict[int, np.ndarray] = {}
     events: Dict[int, np.ndarray] = {}
     for f in seed_files:
-        seed = int(f.parent.name.split("_")[1])
-        returns[seed] = np.load(f)["returns"]
+        tk = try_traj_key_from_bundle_dir(f.parent)
+        key = tk if tk is not None else int(f.parent.name.split("_")[1])
+        returns[key] = np.load(f)["returns"]
         ev_file = f.parent / "events.npz"
         if ev_file.exists():
-            events[seed] = np.load(ev_file)["events"].astype(bool)
+            events[key] = np.load(ev_file)["events"].astype(bool)
         else:
-            events[seed] = np.zeros(len(returns[seed]), dtype=bool)
+            events[key] = np.zeros(len(returns[key]), dtype=bool)
     return returns, events, "REALIZED_CWS_v34c"
 
 

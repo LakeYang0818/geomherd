@@ -4,11 +4,13 @@
 #   1. starts a background results-sync loop (results → S3 every N seconds)
 #   2. starts a background log-sync loop (this script's stdout → S3 every 60 s)
 #   3. if RUN_E1_V34D_ONLY=1: runs cloud/ec2/run_e1_v34d_headline.sh only (skip sprints)
-#   4. else: runs sprint2/run_sprint2_all.sh
-#   5. on success, runs sprint4/run_sprint4_all.sh (unless RUN_SPRINT_4=0)
-#   6. final S3 sync
-#   7. writes DONE.json or ERROR.json sentinel
-#   8. waits POST_RUN_GRACE seconds, then `sudo shutdown -h now`
+#   4. if RUN_V34C_SPRINT3_BUNDLE_ONLY=1: runs v34c Sprint3 bundle (+ optional Sprint 3); DONE
+#   5. else: runs sprint2/run_sprint2_all.sh
+#   6. if RUN_V34C_SPRINT3_BUNDLE=1: runs cloud/ec2/run_v34c_sprint3_bundle.sh before Sprint 4
+#   7. on success, runs sprint4/run_sprint4_all.sh (unless RUN_SPRINT_4=0)
+#   8. final S3 sync
+#   9. writes DONE.json or ERROR.json sentinel
+#  10. waits POST_RUN_GRACE seconds, then `sudo shutdown -h now`
 
 set -uo pipefail
 # Note: we deliberately don't `set -e` at the top — we want to continue past
@@ -27,6 +29,9 @@ export E1_CONFIG="${E1_CONFIG:-MAGeomHerd/configs/E1_headtohead_v34d_cws_binary.
 # Sprint 2 priority flags (must be exported — user_data passes them from cloud/config.env).
 export SPRINT2_RUN_A="${SPRINT2_RUN_A:-0}"
 export SPRINT2_FAIL_FAST="${SPRINT2_FAIL_FAST:-0}"
+export RUN_V34C_SPRINT3_BUNDLE="${RUN_V34C_SPRINT3_BUNDLE:-0}"
+export RUN_V34C_SPRINT3_BUNDLE_ONLY="${RUN_V34C_SPRINT3_BUNDLE_ONLY:-0}"
+export RUN_SPRINT3_AFTER_V34C_BUNDLE="${RUN_SPRINT3_AFTER_V34C_BUNDLE:-0}"
 
 REPO_DIR="/home/ec2-user/geomherd"
 LOG_FILE="/home/ec2-user/run_sprints.log"
@@ -34,6 +39,19 @@ S3_LOG="s3://$S3_BUCKET/logs/run_sprints.log"
 RESULTS_DIR="$REPO_DIR/MAGeomHerd/results"
 
 cd "$REPO_DIR"
+
+# Copy sprint3 task outputs into MAGeomHerd/results/ (paper_assets default load path).
+sync_sprint3_into_mageom() {
+  local src="$REPO_DIR/results/sprint_3"
+  local dst="$REPO_DIR/MAGeomHerd/results/sprint_3"
+  [[ -d "$src" ]] || return 0
+  mkdir -p "$dst"
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a "$src/" "$dst/"
+  else
+    cp -a "$src/." "$dst/"
+  fi
+}
 
 # ── helpers ────────────────────────────────────────────────────────────────
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
@@ -148,6 +166,57 @@ if [[ "${RUN_E1_V34D_ONLY:-0}" == "1" ]]; then
   exit 0
 fi
 
+# ── v34c Sprint 3 bundle only (skip Sprint 2 / 4) ──────────────────────────
+# Requires MAGeomHerd/results/E1_v34c_cws_scale2/{config_used.yaml,raw_results.json}
+# on the instance (sync from laptop/S3 before launch, or run E1 on EC2 first).
+if [[ "${RUN_V34C_SPRINT3_BUNDLE_ONLY:-0}" == "1" ]]; then
+  echo "[$(ts)] RUN_V34C_SPRINT3_BUNDLE_ONLY=1 — v34c per-seed npz for REALIZED Sprint 3"
+  write_status "v34c_bundle_only_running"
+  set +e
+  bash "$REPO_DIR/cloud/ec2/run_v34c_sprint3_bundle.sh" >>"$LOG_FILE" 2>&1
+  BUNDLE_RC=$?
+  set -e
+  sync_results
+  sync_log
+  if (( BUNDLE_RC != 0 )); then
+    write_status "v34c_bundle_failed" "{\"rc\":$BUNDLE_RC}"
+    write_sentinel "ERROR" "v34c Sprint3 bundle failed (exit $BUNDLE_RC)"
+    echo "[$(ts)] bundle failed; see $LOG_FILE"
+    sleep "${POST_RUN_GRACE:-1800}"
+    sync_log
+    sudo shutdown -h now
+    exit "$BUNDLE_RC"
+  fi
+  if [[ "${RUN_SPRINT3_AFTER_V34C_BUNDLE:-0}" == "1" ]]; then
+    echo "[$(ts)] RUN_SPRINT3_AFTER_V34C_BUNDLE=1 — Sprint 3 tasks"
+    write_status "sprint3_running"
+    set +e
+    FORCE=1 bash "$REPO_DIR/sprint3/run_sprint3_all.sh" >>"$LOG_FILE" 2>&1
+    SPRINT3_RC=$?
+    set -e
+    sync_sprint3_into_mageom
+    sync_results
+    sync_log
+    if (( SPRINT3_RC != 0 )); then
+      write_status "sprint3_failed" "{\"rc\":$SPRINT3_RC}"
+      write_sentinel "ERROR" "Sprint 3 failed after bundle (exit $SPRINT3_RC)"
+      sleep "${POST_RUN_GRACE:-1800}"
+      sync_log
+      sudo shutdown -h now
+      exit "$SPRINT3_RC"
+    fi
+  fi
+  echo "[$(ts)] === V34C SPRINT3 BUNDLE (ONLY) COMPLETE ==="
+  write_status "complete"
+  sync_results
+  sync_log
+  write_sentinel "DONE" "v34c Sprint3 bundle (only) complete"
+  sleep "${POST_RUN_GRACE:-1800}"
+  sync_log
+  sudo shutdown -h now
+  exit 0
+fi
+
 # ── Sprint 2 ───────────────────────────────────────────────────────────────
 SPRINT2_START="$(ts)"
 echo "[$(ts)] === SPRINT 2 START ==="
@@ -181,6 +250,46 @@ if (( SPRINT2_RC != 0 )); then
   sync_log
   sudo shutdown -h now
   exit $SPRINT2_RC
+fi
+
+# ── v34c Sprint 3 bundle (optional; after Sprint 2, before Sprint 4) ────────
+if [[ "${RUN_V34C_SPRINT3_BUNDLE:-0}" == "1" ]]; then
+  echo "[$(ts)] RUN_V34C_SPRINT3_BUNDLE=1 — materializing v34c per-seed npz"
+  write_status "v34c_sprint3_bundle"
+  set +e
+  bash "$REPO_DIR/cloud/ec2/run_v34c_sprint3_bundle.sh" >>"$LOG_FILE" 2>&1
+  BUNDLE_RC=$?
+  set -e
+  sync_results
+  sync_log
+  if (( BUNDLE_RC != 0 )); then
+    write_status "v34c_bundle_failed" "{\"rc\":$BUNDLE_RC}"
+    write_sentinel "ERROR" "v34c Sprint3 bundle failed (exit $BUNDLE_RC) after Sprint 2"
+    echo "[$(ts)] bundle failed; see $LOG_FILE"
+    sleep "${POST_RUN_GRACE:-1800}"
+    sync_log
+    sudo shutdown -h now
+    exit "$BUNDLE_RC"
+  fi
+  if [[ "${RUN_SPRINT3_AFTER_V34C_BUNDLE:-0}" == "1" ]]; then
+    echo "[$(ts)] RUN_SPRINT3_AFTER_V34C_BUNDLE=1 — Sprint 3 tasks"
+    write_status "sprint3_running"
+    set +e
+    FORCE=1 bash "$REPO_DIR/sprint3/run_sprint3_all.sh" >>"$LOG_FILE" 2>&1
+    SPRINT3_RC=$?
+    set -e
+    sync_sprint3_into_mageom
+    sync_results
+    sync_log
+    if (( SPRINT3_RC != 0 )); then
+      write_status "sprint3_failed" "{\"rc\":$SPRINT3_RC}"
+      write_sentinel "ERROR" "Sprint 3 failed after bundle (exit $SPRINT3_RC)"
+      sleep "${POST_RUN_GRACE:-1800}"
+      sync_log
+      sudo shutdown -h now
+      exit "$SPRINT3_RC"
+    fi
+  fi
 fi
 
 # ── Sprint 4 (optional) ────────────────────────────────────────────────────

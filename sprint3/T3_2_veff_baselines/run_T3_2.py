@@ -36,6 +36,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from sprint3.traj_bundle_keys import try_traj_key_from_bundle_dir  # noqa: E402
+
 logger = logging.getLogger("T3.2")
 
 
@@ -104,12 +106,23 @@ def glasso_forecast(returns: np.ndarray, t_w: int, h: int) -> np.ndarray:
     return np.array(out) if out else np.zeros((0, returns.shape[1]))
 
 
+def veff_forecast_bundle(bundle_dir: Path, t_w: int, h: int) -> np.ndarray:
+    """Load pre-computed V_eff from the same directory as ``returns.npz``."""
+    veff_file = bundle_dir / "veff.npz"
+    if veff_file.exists():
+        veff = np.load(veff_file)["veff"]
+        return np.array([np.sqrt(np.diag(v)) for v in veff[:-h]])
+    return np.zeros((0, 0))
+
+
 def veff_forecast(closed_run_dir: Path, seed: int, t_w: int, h: int) -> np.ndarray:
-    """Load pre-computed V_eff per-window square roots from the closed run."""
+    """Legacy layout: ``seed_<n>/veff.npz`` under closed_run_dir."""
     veff_file = closed_run_dir / f"seed_{seed}/veff.npz"
     if veff_file.exists():
-        veff = np.load(veff_file)["veff"]   # shape (n_windows, d, d)
-        # Forward-shift by h to align with the held-out target.
+        veff = np.load(veff_file)["veff"]
+        return np.array([np.sqrt(np.diag(v)) for v in veff[:-h]])
+    for alt in sorted(closed_run_dir.glob(f"seed_{seed:03d}_kappa_*/veff.npz")):
+        veff = np.load(alt)["veff"]
         return np.array([np.sqrt(np.diag(v)) for v in veff[:-h]])
     return np.zeros((0, 0))
 
@@ -152,8 +165,9 @@ def load_cws_returns(closed_run_dir: Path) -> Tuple[Dict[int, np.ndarray], str]:
         return {s: rng.standard_normal((400, 10)) * 0.01 for s in range(20)}, "SYNTHETIC_SURROGATE"
     out: Dict[int, np.ndarray] = {}
     for f in seed_files:
-        seed = int(f.parent.name.split("_")[1])
-        out[seed] = np.load(f)["returns"]
+        tk = try_traj_key_from_bundle_dir(f.parent)
+        key = tk if tk is not None else int(f.parent.name.split("_")[1])
+        out[key] = np.load(f)["returns"]
     return out, "REALIZED_CWS_v34c"
 
 
@@ -177,23 +191,48 @@ def main() -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     returns_by_seed, source = load_cws_returns(args.closed_run_dir)
-    logger.info("Loaded %d seeds (source=%s)", len(returns_by_seed), source)
+    logger.info("Loaded %d trajectories (source=%s)", len(returns_by_seed), source)
 
-    rows = []
-    for seed, returns in returns_by_seed.items():
-        target = realized_target(returns, args.t_w, args.h)
-        forecasts = {
-            "realized_cov": realized_volatility_forecast(returns, args.t_w, args.h),
-            "ledoit_wolf": ledoit_wolf_forecast(returns, args.t_w, args.h),
-            "oas":          oas_forecast(returns, args.t_w, args.h),
-            "glasso":       glasso_forecast(returns, args.t_w, args.h),
-            "veff":         veff_forecast(args.closed_run_dir, seed, args.t_w, args.h),
-        }
-        # Drop any forecast that did not realize (e.g., V_eff missing in synthetic).
-        forecasts = {k: v for k, v in forecasts.items() if v.size > 0}
-        for name, f in forecasts.items():
-            rows.append({"seed": seed, "estimator": name, "mae": mae(f, target)})
-        logger.info("seed=%d estimators=%s", seed, list(forecasts.keys()))
+    rows: list = []
+    if source == "SYNTHETIC_SURROGATE":
+        for seed, returns in returns_by_seed.items():
+            target = realized_target(returns, args.t_w, args.h)
+            forecasts = {
+                "realized_cov": realized_volatility_forecast(returns, args.t_w, args.h),
+                "ledoit_wolf": ledoit_wolf_forecast(returns, args.t_w, args.h),
+                "oas":          oas_forecast(returns, args.t_w, args.h),
+                "glasso":       glasso_forecast(returns, args.t_w, args.h),
+                "veff":         veff_forecast(args.closed_run_dir, seed, args.t_w, args.h),
+            }
+            forecasts = {k: v for k, v in forecasts.items() if v.size > 0}
+            for name, fc in forecasts.items():
+                rows.append({"seed": seed, "estimator": name, "mae": mae(fc, target)})
+            logger.info("seed=%s estimators=%s", seed, list(forecasts.keys()))
+    else:
+        for f in sorted(args.closed_run_dir.glob("seed_*/returns.npz")):
+            bundle = f.parent
+            tk = try_traj_key_from_bundle_dir(bundle)
+            key = tk if tk is not None else int(bundle.name.split("_")[1])
+            returns = np.load(f)["returns"]
+            target = realized_target(returns, args.t_w, args.h)
+            forecasts = {
+                "realized_cov": realized_volatility_forecast(returns, args.t_w, args.h),
+                "ledoit_wolf": ledoit_wolf_forecast(returns, args.t_w, args.h),
+                "oas":          oas_forecast(returns, args.t_w, args.h),
+                "glasso":       glasso_forecast(returns, args.t_w, args.h),
+                "veff":         veff_forecast_bundle(bundle, args.t_w, args.h),
+            }
+            if forecasts["veff"].size == 0:
+                z = np.load(f)
+                if "job_seed" in z.files:
+                    js = int(z["job_seed"])
+                else:
+                    js = int(bundle.name.split("_")[1])
+                forecasts["veff"] = veff_forecast(args.closed_run_dir, js, args.t_w, args.h)
+            forecasts = {k: v for k, v in forecasts.items() if v.size > 0}
+            for name, fc in forecasts.items():
+                rows.append({"seed": key, "estimator": name, "mae": mae(fc, target)})
+            logger.info("traj_key=%s estimators=%s", key, list(forecasts.keys()))
 
     df = pd.DataFrame(rows)
     df.to_csv(args.out_dir / "per_seed_baselines.csv", index=False)

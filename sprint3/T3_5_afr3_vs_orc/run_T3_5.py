@@ -33,6 +33,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from sprint3.traj_bundle_keys import try_traj_key_from_bundle_dir  # noqa: E402
+
 logger = logging.getLogger("T3.5")
 
 
@@ -99,13 +101,16 @@ def load_graphs_and_weights(closed_run_dir: Path) -> Tuple[
     graphs: Dict[int, List[Tuple[np.ndarray, np.ndarray]]] = {}
     kappa: Dict[int, np.ndarray] = {}
     for f in seed_files:
-        seed = int(f.parent.name.split("_")[1])
+        tk = try_traj_key_from_bundle_dir(f.parent)
+        key = tk if tk is not None else int(f.parent.name.split("_")[1])
         data = np.load(f, allow_pickle=True)
         adj_stack = data["adj"]
         w_stack = data["weights"]
-        graphs[seed] = [(adj_stack[t], w_stack[t]) for t in range(len(adj_stack))]
+        graphs[key] = [(adj_stack[t], w_stack[t]) for t in range(len(adj_stack))]
         kf = f.parent / "kappa_or.npz"
-        kappa[seed] = np.load(kf)["kappa_or"] if kf.exists() else np.array([0.4] * len(adj_stack))
+        kappa[key] = (
+            np.load(kf)["kappa_or"] if kf.exists() else np.array([0.4] * len(adj_stack))
+        )
     return graphs, kappa, "REALIZED_CWS_v34c"
 
 

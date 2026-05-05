@@ -35,6 +35,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from sprint3.traj_bundle_keys import try_traj_key_from_bundle_dir  # noqa: E402
+
 logger = logging.getLogger("T3.3")
 
 
@@ -67,16 +69,21 @@ def load_kappa_trajectories(closed_run_dir: Path) -> Tuple[
     events: Dict[int, np.ndarray] = {}
     tau_star: Dict[int, int] = {}
     for f in seed_files:
-        seed = int(f.parent.name.split("_")[1])
-        kappa[seed] = np.load(f)["kappa_or"]
+        tk = try_traj_key_from_bundle_dir(f.parent)
+        key = tk if tk is not None else int(f.parent.name.split("_")[1])
+        z = np.load(f)
+        if "kappa_or_dense" in z.files:
+            kappa[key] = np.asarray(z["kappa_or_dense"], dtype=np.float64)
+        else:
+            kappa[key] = np.asarray(z["kappa_or"], dtype=np.float64)
         ev_file = f.parent / "events.npz"
         if ev_file.exists():
-            events[seed] = np.load(ev_file)["events"].astype(bool)
-            on = np.where(events[seed])[0]
-            tau_star[seed] = int(on[0]) if len(on) > 0 else len(kappa[seed])
+            events[key] = np.load(ev_file)["events"].astype(bool)
+            on = np.where(events[key])[0]
+            tau_star[key] = int(on[0]) if len(on) > 0 else len(kappa[key])
         else:
-            events[seed] = np.zeros(len(kappa[seed]), dtype=bool)
-            tau_star[seed] = len(kappa[seed])
+            events[key] = np.zeros(len(kappa[key]), dtype=bool)
+            tau_star[key] = len(kappa[key])
     return kappa, events, tau_star, "REALIZED_CWS_v34c"
 
 
