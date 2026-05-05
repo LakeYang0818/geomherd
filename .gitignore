@@ -46,6 +46,22 @@ data/*.npz
 data/*.parquet
 .cache/
 *.log
+
+# LaTeX build outputs (compile paper/main.tex locally; regenerated every build)
+paper/*.aux
+paper/*.out
+paper/*.toc
+paper/*.lof
+paper/*.lot
+paper/*.bbl
+paper/*.blg
+paper/*.synctex.gz
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.bcf
+paper/*.run.xml
+paper/main.pdf
+
 wandb/
 checkpoints/
 *.pt
