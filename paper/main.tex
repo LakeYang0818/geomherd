@@ -11,6 +11,16 @@
 \usepackage{amssymb}
 \usepackage{amsthm}
 \usepackage{nicefrac}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newtheorem{definition}{Definition}
+
+\usepackage{microtype}
+\DisableLigatures{encoding = *, family = *}
+% Local stub doesn't ship with scalable fonts — disable microtype's font expansion.
+\microtypesetup{expansion=false}
+
 \usepackage{xcolor}
 \usepackage{xspace}
 \usepackage{graphicx}
@@ -19,14 +29,10 @@
 \usepackage{enumitem}
 \usepackage{multirow}
 \usepackage[most]{tcolorbox}
-\usepackage{microtype}
-\DisableLigatures{encoding = *, family = *}
-\microtypesetup{expansion=false}
+
 \graphicspath{{figures/}}
 
-\newtheorem{proposition}{Proposition}
-\newtheorem{remark}{Remark}
-\newtheorem{definition}{Definition}
+% Macros (auto-synced values under \texttt{paper/auto/}; \dataMdSync = last refresh date)
 \newcommand{\dataMdSync}{2026-05-05}
 
 \IfFileExists{auto/v34d_macros.tex}{\input{auto/v34d_macros.tex}}{%
@@ -100,16 +106,42 @@
 \providecommand{\VicsekAUROChi}{1.00\xspace}%
 \IfFileExists{auto/vicsek_rescore_macros.tex}{\input{auto/vicsek_rescore_macros.tex}}{}
 
-% Aggregated lead at less-stringent CUSUM operating point that
-% matches the abstract's 272-step headline (see App. C row
-% (k_sigma=0.50, h_sigma=4.0)).
+\IfFileExists{auto/stylized_facts_macros.tex}{\input{auto/stylized_facts_macros.tex}}{%
+  \providecommand{\styFactAlpha}{TBD\xspace}%
+  \providecommand{\styFactAlphaCI}{[TBD,\,TBD]\xspace}%
+  \providecommand{\styFactAlphaPos}{TBD\xspace}%
+  \providecommand{\styFactAlphaNeg}{TBD\xspace}%
+  \providecommand{\styFactBeta}{TBD\xspace}%
+  \providecommand{\styFactBetaCI}{[TBD,\,TBD]\xspace}%
+  \providecommand{\styFactKurt}{TBD\xspace}%
+  \providecommand{\styFactNumSeeds}{TBD\xspace}%
+  \providecommand{\styFactSweepVals}{TBD\xspace}%
+}
+\IfFileExists{auto/n_scaling_macros.tex}{\input{auto/n_scaling_macros.tex}}{%
+  % Control words cannot end with digits; define these via \csname...\endcsname.
+  \expandafter\providecommand\csname scaleDeltaN66\endcsname{TBD\xspace}%
+  \expandafter\providecommand\csname scaleDeltaCIN66\endcsname{[TBD,\,TBD]\xspace}%
+  \expandafter\providecommand\csname scaleAurocN66\endcsname{TBD\xspace}%
+  \expandafter\providecommand\csname scaleNseedsN66\endcsname{TBD\xspace}%
+  \expandafter\providecommand\csname scaleDeltaN200\endcsname{TBD\xspace}%
+  \expandafter\providecommand\csname scaleDeltaCIN200\endcsname{[TBD,\,TBD]\xspace}%
+  \expandafter\providecommand\csname scaleAurocN200\endcsname{TBD\xspace}%
+  \expandafter\providecommand\csname scaleNseedsN200\endcsname{TBD\xspace}%
+  \expandafter\providecommand\csname scaleDeltaN500\endcsname{TBD\xspace}%
+  \expandafter\providecommand\csname scaleDeltaCIN500\endcsname{[TBD,\,TBD]\xspace}%
+  \expandafter\providecommand\csname scaleAurocN500\endcsname{TBD\xspace}%
+  \expandafter\providecommand\csname scaleNseedsN500\endcsname{TBD\xspace}%
+}
+% Wrappers for N-scaling macros (names contain digits; must not use \scaleDeltaN66 directly in text).
+\newcommand{\nscaleDelta}[1]{\csname scaleDeltaN#1\endcsname}
+\newcommand{\nscaleDeltaCI}[1]{\csname scaleDeltaCIN#1\endcsname}
+\newcommand{\nscaleAuroc}[1]{\csname scaleAurocN#1\endcsname}
+\newcommand{\nscaleNseeds}[1]{\csname scaleNseedsN#1\endcsname}
+
 \providecommand{\leadKappaBarLoose}{272\xspace}
 \providecommand{\recallKappaBarLoose}{0.52\xspace}
 \providecommand{\farKappaBarLoose}{0.76\xspace}
 
-% Agent-vs-price lead-time gap (the 40-step claim in the
-% abstract). Resolved from auto/agent_vs_price_lag_macros.tex
-% when present; fallback below matches the v34d analysis log.
 \IfFileExists{auto/agent_vs_price_lag_macros.tex}{\input{auto/agent_vs_price_lag_macros.tex}}{%
   \providecommand{\agentLeadPriceSteps}{40\xspace}%
   \providecommand{\agentLeadPriceCI}{[18,\,68]\xspace}%
@@ -131,7 +163,30 @@
 \newcommand{\thetaEvent}{0.50}
 
 \title{GeomHerd: A Forward-looking Herding Quantification via Ricci Flow
-Geometry \\ on Agent Interactive Simulations}
+Geometry\texorpdfstring{\\}{ }on Agent Interactive Simulations}
+
+% Uncomment for camera-ready / arXiv; keep commented for double-blind builds.
+% \author{%
+%   \begin{tabular}{c}
+%     Lake Yang\\[0.15em]
+%     {\small\texttt{l.yang1@imperial.ac.uk}}\\[0.7em]
+%     Dunhong Jin\\[0.15em]
+%     {\small The University of Hong Kong}\\[0.15em]
+%     {\small\texttt{jindunhong@gmail.com}}\\[0.7em]
+%     Junwei Su\\[0.15em]
+%     {\small University of Science and Technology of China}\\[0.15em]
+%     {\small\texttt{junweisu.cs@gmail.com}}\\[0.7em]
+%     Weitong Zhang\\[0.15em]
+%     {\small MaxQuant}\\[0.15em]
+%     {\small\texttt{weitong.zhang20@imperial.ac.uk}}\\[0.7em]
+%     Jingfeng Zeng\\[0.15em]
+%     {\small MaxQuant}\\[0.15em]
+%     {\small\texttt{jeffery@maxquant.ai}}\\[0.7em]
+%     Xingzhi Qian\\[0.15em]
+%     {\small University College London (UCL)}\\[0.15em]
+%     {\small\texttt{xingzhi.qian.23@ucl.ac.uk}}
+%   \end{tabular}
+% }
 
 \begin{document}
 

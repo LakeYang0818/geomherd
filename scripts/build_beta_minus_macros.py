@@ -42,7 +42,6 @@ def main() -> int:
     caveat_active = (n_sub == 0) or (far_sub is None) or (precision is None)
 
     lines: list[str] = [
-        f"% Auto-generated from {src} by {Path(__file__).name}",
         f"\\providecommand{{\\betaMinusRecall}}{{{d['recall_super']:.2f}\\xspace}}",
         f"\\providecommand{{\\betaMinusLead}}{{{int(d['median_lead'])}\\xspace}}",
         (
