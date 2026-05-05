@@ -4,11 +4,11 @@ Five tasks that read **only** closed Sprint 1.5c CWS data and write to disjoint 
 
 | Task   | Section ref           | Wall clock | Output dir                                        |
 |--------|----------------------|-----------|--------------------------------------------------|
-| T2.3   | App F Table 6        | ~40 min   | `results/sprint_3/T2_3_veff_bic/`                |
-| T2.4   | §4.2 + App F         | ~30 min   | `results/sprint_3/T2_4_cck_regression/`          |
-| T3.2   | §4.2                 | ~50 min   | `results/sprint_3/T3_2_veff_baselines/`          |
-| T3.3   | App F Fig 6          | ~15 min   | `results/sprint_3/T3_3_firing_time/`             |
-| T3.5   | App F Fig 6 panel B  | ~10 min   | `results/sprint_3/T3_5_afr3_vs_orc/`             |
+| T2.3   | App F Table 6        | ~40 min   | `MAGeomHerd/results/sprint_3/T2_3_veff_bic/`                |
+| T2.4   | §4.2 + App F         | ~30 min   | `MAGeomHerd/results/sprint_3/T2_4_cck_regression/`          |
+| T3.2   | §4.2                 | ~50 min   | `MAGeomHerd/results/sprint_3/T3_2_veff_baselines/`          |
+| T3.3   | App F Fig 6          | ~15 min   | `MAGeomHerd/results/sprint_3/T3_3_firing_time/`             |
+| T3.5   | App F Fig 6 panel B  | ~10 min   | `MAGeomHerd/results/sprint_3/T3_5_afr3_vs_orc/`             |
 
 Combined wall clock when run in parallel: **~50 min** (longest single task is T3.2).
 
@@ -62,11 +62,11 @@ If any of these are missing, the script falls back to a clearly-labeled `SYNTHET
 - `<task>.csv` — per-seed or per-cell breakdown for the appendix tables
 - `run.log` — full stdout/stderr from the run
 
-The `results/sprint_3/run.json` master record summarizes per-task pass/fail.
+The `MAGeomHerd/results/sprint_3/run.json` master record summarizes per-task pass/fail.
 
 ## How the paper uses these outputs
 
-The Sprint 3 outputs feed **App F (sensitivity to methodology choices)**, not the main text. The paper-side asset generators in `MAGeomHerd/paper_assets/` read from `results/sprint_3/<task>/summary.json` and emit:
+The Sprint 3 outputs feed **App F (sensitivity to methodology choices)**, not the main text. The paper-side asset generators in `MAGeomHerd/paper_assets/` read from `MAGeomHerd/results/sprint_3/<task>/summary.json` and emit:
 
 - `paper/figures/fig_appF_firing_grid.png` from T3.3
 - `paper/figures/fig_appF_afr3_vs_orc.png` from T3.5

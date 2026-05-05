@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
 # 1_setup_aws.sh — one-time AWS resource setup. Idempotent.
-#
-# Creates:
-#   - S3 bucket (encrypted, versioned, private)
-#   - IAM role + instance profile for the EC2 box
-#   - EC2 keypair (PEM saved to ~/.ssh/)
-#   - Security group with SSH from current public IP
 
 set -euo pipefail
 

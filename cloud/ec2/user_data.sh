@@ -1,7 +1,9 @@
 #!/bin/bash
 # user_data.sh — runs once at instance boot as root.
 # Placeholders __S3_BUCKET__, __AWS_REGION__, __RUN_SPRINT_4__,
-# __RUN_V34D_BETA_MINUS_ON_EC2__, __RUN_E1_V34D_ONLY__ are substituted by laptop/3_launch.sh.
+# __SPRINT2_RUN_A__, __SPRINT2_FAIL_FAST__, __SPRINT2_EXIT_NONZERO_ON_FAIL__,
+# __RUN_V34D_BETA_MINUS_ON_EC2__, __RUN_E1_V34D_ONLY__ are
+# substituted by laptop/3_launch.sh.
 #
 # All output goes to /var/log/user-data.log so you can `cat` it after SSHing in.
 
@@ -11,6 +13,9 @@ exec >> /var/log/user-data.log 2>&1
 S3_BUCKET="__S3_BUCKET__"
 AWS_REGION="__AWS_REGION__"
 RUN_SPRINT_4="__RUN_SPRINT_4__"
+SPRINT2_RUN_A="__SPRINT2_RUN_A__"
+SPRINT2_FAIL_FAST="__SPRINT2_FAIL_FAST__"
+SPRINT2_EXIT_NONZERO_ON_FAIL="__SPRINT2_EXIT_NONZERO_ON_FAIL__"
 RUN_V34D_BETA_MINUS_ON_EC2="__RUN_V34D_BETA_MINUS_ON_EC2__"
 RUN_E1_V34D_ONLY="__RUN_E1_V34D_ONLY__"
 RESULTS_SYNC_INTERVAL="__RESULTS_SYNC_INTERVAL__"
@@ -94,6 +99,9 @@ sudo -u "$USER" -i tmux new-session -d -s sprints \
    S3_BUCKET=$S3_BUCKET \
    AWS_DEFAULT_REGION=$AWS_REGION \
    RUN_SPRINT_4=$RUN_SPRINT_4 \
+   SPRINT2_RUN_A=$SPRINT2_RUN_A \
+   SPRINT2_FAIL_FAST=$SPRINT2_FAIL_FAST \
+   SPRINT2_EXIT_NONZERO_ON_FAIL=$SPRINT2_EXIT_NONZERO_ON_FAIL \
    RUN_V34D_BETA_MINUS_ON_EC2=$RUN_V34D_BETA_MINUS_ON_EC2 \
    RUN_E1_V34D_ONLY=$RUN_E1_V34D_ONLY \
    RESULTS_SYNC_INTERVAL=$RESULTS_SYNC_INTERVAL \

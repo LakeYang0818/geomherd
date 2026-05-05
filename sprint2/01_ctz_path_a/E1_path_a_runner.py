@@ -354,17 +354,72 @@ def _aggregate(rows: List[dict], cfg: dict) -> dict:
             "ci_excludes_zero": bool((lo > 0) or (hi < 0)),
         }
 
-    # Gate
+    # ----- Gate ---------------------------------------------------------
+    # Mode-aware. Default 'v34c_legacy' preserves prior behaviour exactly.
     gate_cfg = cfg.get("gate", {})
-    fire_rate = health.get(base_diag, {}).get("TPR", 0.0)
-    fire_rate_floor = float(gate_cfg.get("fire_rate_floor", 0.0))
+    gate_mode = str(gate_cfg.get("mode", "v34c_legacy"))
     headline_baseline = "srinivasan2026"
+    fire_rate = health.get(base_diag, {}).get("TPR", 0.0)
     headline_delta = delta.get(headline_baseline, {})
-    gate_pass_delta = (
-        headline_delta.get("median", 0) >= float(gate_cfg.get("threshold", 5))
-        and headline_delta.get("ci_excludes_zero", False)
-    )
-    gate_pass_fire = fire_rate >= fire_rate_floor
+    base_lead = lead_per_diag.get(base_diag, {}) or {}
+    marginal_lead = base_lead.get("median_lead", float("nan"))
+    marginal_lead_ci_lo = base_lead.get("ci_lower", float("nan"))
+    marginal_lead_ci_hi = base_lead.get("ci_upper", float("nan"))
+
+    gate_block: dict = {
+        "mode": gate_mode,
+        "fire_rate": float(fire_rate),
+        "marginal_cond_median_lead": (
+            float(marginal_lead) if np.isfinite(marginal_lead) else None
+        ),
+        "marginal_cond_lead_ci": [
+            float(marginal_lead_ci_lo) if np.isfinite(marginal_lead_ci_lo) else None,
+            float(marginal_lead_ci_hi) if np.isfinite(marginal_lead_ci_hi) else None,
+        ],
+    }
+
+    if gate_mode == "v34c_legacy":
+        fire_rate_floor = float(gate_cfg.get("fire_rate_floor", 0.0))
+        delta_threshold = float(gate_cfg.get("threshold", 5))
+        gate_pass_delta = (
+            headline_delta.get("median", 0) >= delta_threshold
+            and bool(headline_delta.get("ci_excludes_zero", False))
+        )
+        gate_pass_fire = bool(fire_rate >= fire_rate_floor)
+        gate_block.update({
+            "fire_rate_floor": fire_rate_floor,
+            "fire_rate_pass": gate_pass_fire,
+            "delta_pass": gate_pass_delta,
+            "delta_threshold": delta_threshold,
+            "verdict": "PASS" if (gate_pass_delta and gate_pass_fire) else "FAIL",
+        })
+
+    elif gate_mode == "v34d_sparse":
+        marginal_lead_floor = float(gate_cfg.get("marginal_lead_floor", 0.0))
+        fire_rate_floor_sparse = float(
+            gate_cfg.get("fire_rate_floor_sparse",
+                         gate_cfg.get("fire_rate_floor", 0.0))
+        )
+        gate_pass_lead = bool(
+            np.isfinite(marginal_lead) and marginal_lead > marginal_lead_floor
+        )
+        gate_pass_fire = bool(fire_rate >= fire_rate_floor_sparse)
+        gate_block.update({
+            "marginal_lead_floor": marginal_lead_floor,
+            "fire_rate_floor": fire_rate_floor_sparse,
+            "fire_rate_pass": gate_pass_fire,
+            "lead_pass": gate_pass_lead,
+            "verdict": "PASS" if (gate_pass_lead and gate_pass_fire) else "FAIL",
+        })
+
+    else:
+        gate_block.update({
+            "verdict": "FAIL",
+            "error": (
+                f"unknown gate.mode={gate_mode!r}; "
+                "expected 'v34c_legacy' or 'v34d_sparse'"
+            ),
+        })
 
     return {
         "n_total": len(rows),
@@ -374,13 +429,7 @@ def _aggregate(rows: List[dict], cfg: dict) -> dict:
         "lead_time_per_diag": lead_per_diag,
         "delta_vs_baselines": delta,
         "headline_delta": delta.get(headline_baseline, {}),
-        "gate": {
-            "fire_rate": fire_rate,
-            "fire_rate_floor": fire_rate_floor,
-            "fire_rate_pass": gate_pass_fire,
-            "delta_pass": gate_pass_delta,
-            "verdict": "PASS" if (gate_pass_delta and gate_pass_fire) else "FAIL",
-        },
+        "gate": gate_block,
     }
 
 
@@ -450,8 +499,24 @@ def main() -> None:
     print(f"  Δ vs srinivasan2026: median={hd.get('median'):.1f} "
           f"CI=[{hd.get('ci_lower'):.1f}, {hd.get('ci_upper'):.1f}] "
           f"n_paired={hd.get('n_paired')}")
-    print(f"  κ̄_OR fire rate (super): {agg['gate']['fire_rate']:.3f} "
-          f"(floor {agg['gate']['fire_rate_floor']:.3f})")
+    if agg["gate"].get("mode") == "v34d_sparse":
+        ml = agg["gate"].get("marginal_cond_median_lead")
+        ci_ml = agg["gate"].get("marginal_cond_lead_ci") or [None, None]
+        lo, hi = (ci_ml[0], ci_ml[1]) if len(ci_ml) >= 2 else (None, None)
+        if ml is not None and np.isfinite(ml):
+            lo_s = f"{lo:.1f}" if lo is not None and np.isfinite(lo) else str(lo)
+            hi_s = f"{hi:.1f}" if hi is not None and np.isfinite(hi) else str(hi)
+            print(f"  Marginal cond. median lead (κ̄_OR fires only): "
+                  f"median={ml:.1f} CI=[{lo_s}, {hi_s}]")
+        else:
+            print("  Marginal cond. median lead (κ̄_OR fires only): —")
+    g = agg["gate"]
+    fr = float(g.get("fire_rate", float("nan")))
+    ff = g.get("fire_rate_floor")
+    if ff is not None and np.isfinite(float(ff)):
+        print(f"  κ̄_OR fire rate (super): {fr:.3f} (floor {float(ff):.3f})")
+    else:
+        print(f"  κ̄_OR fire rate (super): {fr:.3f}")
     print("=" * 72)
 
 

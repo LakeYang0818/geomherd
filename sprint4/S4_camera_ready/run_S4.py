@@ -114,7 +114,7 @@ def main() -> int:
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=REPO_ROOT / "results/sprint_4/S4_camera_ready",
+        default=REPO_ROOT / "MAGeomHerd/results/sprint_4/S4_camera_ready",
     )
     args = parser.parse_args()
 
@@ -123,7 +123,7 @@ def main() -> int:
 
     data_md_audit  = audit_data_md(args.repo_root / "data.md")
     main_tex_audit = audit_main_tex(args.repo_root / "paper/main.tex")
-    run_audit      = audit_run_records(args.repo_root / "results")
+    run_audit      = audit_run_records(args.repo_root / "MAGeomHerd" / "results")
 
     # PASS/FAIL gates — strict, but configurable downstream.
     audit = {

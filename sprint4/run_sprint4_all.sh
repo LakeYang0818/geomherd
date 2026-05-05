@@ -20,7 +20,7 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-SPRINT4_RESULTS="${REPO_ROOT}/results/sprint_4"
+SPRINT4_RESULTS="${REPO_ROOT}/MAGeomHerd/results/sprint_4"
 mkdir -p "${SPRINT4_RESULTS}"
 
 parallel_skip_var() {

@@ -12,9 +12,50 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import (  # noqa: E402
+    REPO_ROOT,
     load_summary, render_status_badge, save_figure, setup_mpl,
     tbd_placeholder_figure, safe_get,
 )
+
+
+def _quarter_start_iso(q: str) -> str:
+    y, qn = int(q[:4]), int(q[5:])
+    month = {1: 1, 2: 4, 3: 7, 4: 10}[qn]
+    return f"{y:04d}-{month:02d}-01"
+
+
+def _trajectory_from_kappa_history(path: Path):
+    import json
+    from datetime import datetime
+
+    if not path.exists():
+        return None, None, None
+    hist = json.loads(path.read_text())
+    keys = sorted(hist.keys())
+    dates_iso = []
+    yvals = []
+    for k in keys:
+        row = hist.get(k) or {}
+        kb = row.get("kappa_bar")
+        if kb is not None:
+            try:
+                fv = float(kb)
+            except (TypeError, ValueError):
+                continue
+        else:
+            d = row.get("density")
+            if d is None:
+                continue
+            try:
+                fv = float(d)
+            except (TypeError, ValueError):
+                continue
+        dates_iso.append(_quarter_start_iso(k))
+        yvals.append(fv)
+    if not dates_iso:
+        return None, None, None
+    dates = [datetime.fromisoformat(d) for d in dates_iso]
+    return dates, yvals, r"fund graph density (proxy; $\bar\kappa_{OR}$ pending)"
 
 
 def main() -> int:
@@ -22,7 +63,11 @@ def main() -> int:
     import numpy as np
     from datetime import datetime
 
-    summary, status = load_summary("sprint_2", "D_realdata")
+    summary, status = None, "tbd"
+    for task in ("v35_realdata", "D_realdata"):
+        summary, status = load_summary("sprint_2", task)
+        if status != "tbd":
+            break
     if status == "tbd":
         # Render the planned 2007-2022 timeline with the three stress bands
         # so the reader can see the figure's intent.
@@ -58,18 +103,22 @@ def main() -> int:
         print("  [TBD] fig7_realdata_panel.png")
         return 0
 
-    # Real data path: read trajectory from summary.
     dates_iso = safe_get(summary, "dates", default=[])
     veff = safe_get(summary, "veff_trajectory", default=[])
-    if not dates_iso or not veff:
-        tbd_placeholder_figure(plt, "13F retrospective", "fig7_realdata_panel")
-        return 0
-
-    dates = [datetime.fromisoformat(d) for d in dates_iso]
-    veff = np.array(veff)
+    ylabel = "Agent-graph $V_{\\mathrm{eff}}$"
+    if dates_iso and veff:
+        dates = [datetime.fromisoformat(d) for d in dates_iso]
+        yplot = np.array(veff)
+    else:
+        hist_path = REPO_ROOT / "MAGeomHerd/data/realdata/fund_graph/kappa_bar_history.json"
+        pack = _trajectory_from_kappa_history(hist_path)
+        if pack[0] is None:
+            tbd_placeholder_figure(plt, "13F retrospective", "fig7_realdata_panel")
+            return 0
+        dates, yplot, ylabel = pack[0], np.array(pack[1]), pack[2]
 
     fig, ax = plt.subplots(figsize=(7.0, 2.8))
-    ax.plot(dates, veff, color="#1976d2", lw=1.0)
+    ax.plot(dates, yplot, color="#1976d2", lw=1.0)
 
     # Stress bands.
     bands = [
@@ -84,8 +133,8 @@ def main() -> int:
         ax.text(d_lo, ax.get_ylim()[1] * 0.92, name,
                 fontsize=7, color="#d32f2f", weight="bold")
 
-    ax.set_ylabel("Agent-graph V_eff")
-    ax.set_title("App G — 13F co-holding agent-graph V_eff (qualitative)")
+    ax.set_ylabel(ylabel)
+    ax.set_title("App G — 13F co-holding fund agent graph (qualitative)")
     render_status_badge(ax, status)
 
     fig.autofmt_xdate(rotation=30)

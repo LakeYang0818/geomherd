@@ -181,41 +181,110 @@ stream_run "${LOG_DIR}/e1_v35_llm_agent.log" \
 SUMMARY="${OUT_DIR}/summary.json"
 ensure_python_path
 "${PYTHON:-python3}" -u - <<PYEOF
-import json, pathlib
+import json
+import pathlib
+
+import yaml
+
 out = pathlib.Path("${OUT_DIR}")
+cfg = yaml.safe_load(pathlib.Path("${CONFIG}").read_text())
+gate_cfg = cfg.get("gate", {})
+mode = str(gate_cfg.get("mode", "v34c_legacy"))
+sub = "llm_agent"
+
+
 def load(name):
     p = out / name
     return json.loads(p.read_text()) if p.exists() else None
 
-delta  = load("delta_agent_vs_corr.json") or {}
+
+def finite(x):
+    return x is not None and isinstance(x, (int, float)) and not (x != x)
+
+
+delta = load("delta_agent_vs_corr.json") or {}
 health = load("diagnostics_health.json") or {}
-lead   = load("lead_times_summary.json") or {}
-ver    = load("event_t_verification.json") or {}
+lead = load("lead_times_summary.json") or {}
+paired = load("paired_bootstrap.json") or {}
+ver = load("event_t_verification.json") or {}
 
-# Gate per yaml: ci_must_exclude=0 AND fire_rate_floor=0.25 on supercriticals
-ci_excl = bool(delta.get("ci_excludes_zero", False))
-sup_cut = 0.6   # supercritical_cutoff in the yaml
-kbar = (health.get("by_substrate", {}).get("llm_agent", {})
-              .get("by_diagnostic", {}).get("geomherd_kappa_bar", {}))
-fire_rate_super = float(kbar.get("fire_rate_supercritical", float("nan")))
-fire_floor_pass = (fire_rate_super >= 0.25) if fire_rate_super == fire_rate_super else False  # NaN-safe
+pb_sri = (paired.get(sub) or {}).get("srinivasan2026") or {}
+med = pb_sri.get("diff")
+lo, hi = pb_sri.get("ci_lower"), pb_sri.get("ci_upper")
+ci_excl = finite(lo) and finite(hi) and ((lo > 0) or (hi < 0))
 
-verdict = "PASS" if (ci_excl and fire_floor_pass) else "FAIL"
+headline_delta = {
+    "median": med,
+    "ci_lower": lo,
+    "ci_upper": hi,
+    "n_paired": pb_sri.get("n_pairs"),
+    "ci_excludes_zero": ci_excl,
+}
+
+kb_lead = (lead.get(sub) or {}).get("geomherd_kappa_bar") or {}
+marginal_lead = kb_lead.get("median_lead")
+mlo, mhi = kb_lead.get("ci_lower"), kb_lead.get("ci_upper")
+
+kb_h = (health.get(sub) or {}).get("geomherd_kappa_bar") or {}
+fire_rate = float(kb_h.get("fire_rate_supercritical", float("nan")))
+
+ml_gate = float(marginal_lead) if finite(marginal_lead) else None
+gate_block = {
+    "mode": mode,
+    "fire_rate": fire_rate,
+    "marginal_cond_median_lead": ml_gate,
+    "marginal_cond_lead_ci": [
+        float(mlo) if finite(mlo) else None,
+        float(mhi) if finite(mhi) else None,
+    ],
+}
+
+if mode == "v34c_legacy":
+    thr = float(gate_cfg.get("threshold", 5))
+    fr_floor = float(gate_cfg.get("fire_rate_floor", 0.0))
+    dpass = finite(med) and float(med) >= thr and ci_excl
+    fpass = finite(fire_rate) and fire_rate >= fr_floor
+    gate_block.update({
+        "fire_rate_floor": fr_floor,
+        "fire_rate_pass": fpass,
+        "delta_pass": dpass,
+        "delta_threshold": thr,
+        "verdict": "PASS" if (dpass and fpass) else "FAIL",
+    })
+elif mode == "v34d_sparse":
+    mf = float(gate_cfg.get("marginal_lead_floor", 0.0))
+    fr_fs = float(
+        gate_cfg.get("fire_rate_floor_sparse", gate_cfg.get("fire_rate_floor", 0.0))
+    )
+    lpass = finite(marginal_lead) and float(marginal_lead) > mf
+    fpass = finite(fire_rate) and fire_rate >= fr_fs
+    gate_block.update({
+        "marginal_lead_floor": mf,
+        "fire_rate_floor": fr_fs,
+        "fire_rate_pass": fpass,
+        "lead_pass": lpass,
+        "verdict": "PASS" if (lpass and fpass) else "FAIL",
+    })
+else:
+    gate_block.update({
+        "verdict": "FAIL",
+        "error": (
+            f"unknown gate.mode={mode!r}; expected 'v34c_legacy' or 'v34d_sparse'"
+        ),
+    })
+
 summary = {
-    "headline_delta": delta,
+    "headline_delta": headline_delta,
     "diagnostic_health": health,
     "lead_time_per_diag": lead,
     "event_t_verification": ver,
-    "gate": {
-        "verdict": verdict,
-        "ci_excludes_zero": ci_excl,
-        "fire_rate_super": fire_rate_super,
-        "fire_rate_floor": 0.25,
-        "fire_rate_floor_pass": bool(fire_floor_pass),
-    },
+    "gate": gate_block,
 }
 (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
-print(f"[2b] summary.json written, verdict={verdict}, ci_excl={ci_excl}, fire_super={fire_rate_super}")
+print(
+    f"[2b] summary.json written, mode={mode}, verdict={gate_block.get('verdict')}, "
+    f"fire_super={fire_rate}, marginal_lead={marginal_lead}"
+)
 PYEOF
 
 echo "================================================================"

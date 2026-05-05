@@ -222,10 +222,16 @@ def _scan_manuscript(paper_root: Path) -> List[Dict[str, Any]]:
     findings: List[Dict[str, Any]] = []
     if not paper_root.exists():
         return findings
+    tables_dir = paper_root / "tables"
     for tex_path in sorted(paper_root.rglob("*.tex")):
-        # Skip auto-generated files for some patterns? Actually no — check
-        # all .tex files for placeholder markers; auto/*.tex with TBD means
-        # the producer didn't run.
+        # paper/tables/*.tex — fragments from MAGeomHerd/paper_assets/tables/
+        # generate_tables.py. main.tex does not \input{} these; placeholders
+        # here reflect optional Sprint 3/4 outputs, not camera-ready prose.
+        try:
+            tex_path.relative_to(tables_dir)
+            continue
+        except ValueError:
+            pass
         try:
             text = tex_path.read_text(errors="replace")
         except Exception:

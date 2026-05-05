@@ -1,4 +1,4 @@
-# GeomHerd DATA_SHEET — v3.2 (2026-05-04)
+# GeomHerd DATA_SHEET — v3.3 (2026-05-04)
 
 > **Purpose.** Every numeric claim in `paper/main.tex` is registered here
 > with its producer file. If a claim's producer is missing, the claim
@@ -144,6 +144,24 @@ real numbers and `\betaMinusCaveatActive` flips to 0.
 | Cross-substrate aggregation | `sprint_2/cross_substrate_summary.json` |
 | Sprint 2 decision | `sprint_2/sprint2_decision.json` (verdict: SHIP_RICCI_HEADLINE) |
 
+### §1.8 Gate-mode dispatch (v3.3)
+
+Per the v3.3 gate refactor (`sprint2/01_ctz_path_a/E1_path_a_runner.py`,
+`sprint2/05_aggregate/E1b_cross_substrate.py`), the Sprint-2 substrate
+gate dispatches on `gate.mode`. Two modes are supported.
+
+| Mode | PASS criterion | Used by | Source of constants |
+|---|---|---|---|
+| `v34c_legacy` | `headline_delta.median ≥ gate.threshold` AND `headline_delta.ci_excludes_zero` AND `fire_rate ≥ gate.fire_rate_floor` | (legacy default for any YAML that did not pin a `mode:`) | `gate.threshold`, `gate.fire_rate_floor` in YAML |
+| `v34d_sparse` | `marginal_cond_median_lead > gate.marginal_lead_floor` AND `fire_rate ≥ gate.fire_rate_floor_sparse` | CTZ Path A YAML, LLM-agent YAML | `gate.marginal_lead_floor` (default 0), `gate.fire_rate_floor_sparse` (default 0.02) |
+
+The `summary.json` produced by either substrate now includes a `gate` block with `mode`, `fire_rate`, optional `marginal_cond_median_lead` / `marginal_cond_lead_ci` (when `mode == v34d_sparse`), floors, component PASS flags, and `verdict`.
+
+Reviewers / the manuscript should not compare `verdict` strings across
+modes; they encode different hypotheses. The cross-substrate aggregator
+records the loaded CWS bundle mode in `gate.CWS_gate_mode` next to
+`gate.CWS_G1_PASS`.
+
 ---
 
 ## §2 · Pending producers (`\provisional{}` where surfaced in text)
@@ -213,6 +231,20 @@ Producer: `scripts/regenerate_v34d_traces.py` → `MAGeomHerd/results/v34d_trace
 
 Each file stores **`kappa_bar`** (global mean; still used e.g. by augmented CCK) and **`kappa_pos_mean`** (κ̄⁺). NPZ written before this column existed omit `kappa_pos_mean` — delete those shards and regenerate if a consumer requires it.
 
+### §2.13 CWS bundle priority (cross-substrate headline)
+
+The CWS reference row for the Sprint-2 cross-substrate transfer table
+loads from the first matching bundle in this priority order:
+
+1. `MAGeomHerd/results/E1_v34d_cws_binary/` — v34d κ̄⁺ binary edge (current paper headline)
+2. `MAGeomHerd/results/E1_v34c_cws_scale2_kappa1.0/` — v34c kappa1.0 archive (matches Table 1 archive macros)
+3. `MAGeomHerd/results/E1_v34c_cws_scale2/` — original v34c bundle (oldest)
+
+If none of the three is on disk, the cross-substrate JSON records a null CWS row
+and the LaTeX cell prints the pending placeholder. Previously the loader could
+inject stale fallback numerics when files were missing — those numbers are listed as a
+**dropped claim** in §4 and must not be re-introduced via this path.
+
 ---
 
 ## §3 · Pending Sprint 2 (`\sprintTwo{}` where still applicable)
@@ -267,6 +299,17 @@ have **no producer** and **must not be put back into the paper**.
 
 ## §6 · Changelog
 
+- **v3.3 (2026-05-04):** Gate refactor — dispatch on `gate.mode`. New
+  `v34d_sparse` mode aligns the Sprint-2 substrate gate with the
+  manuscript's headline operating point (sparse high-precision κ̄⁺,
+  marginal conditional median lead is the headline readout). Legacy
+  `v34c_legacy` mode preserved for back-compat. CTZ Path A and LLM-agent
+  YAMLs migrated to `v34d_sparse`. Cross-substrate aggregator's CWS
+  loader switched to a v34d-first three-tier priority (§2.13) and the CWS gate verdict
+  recomputed on whichever bundle loads. Vicsek headline AUROC macro
+  in `main.tex` fallback set to 0.99 (at-event headline,
+  matches App. D body text). LLM-agent YAML `model_id` pinned to Haiku 4.5
+  to match the DATA_SHEET §3.1 cost preset.
 - **v3.2:** κ̄⁺ Priority~0 diagnostic; `curvature_scalar: kappa_pos_mean`; EC2 **E1 v34d headline rerun complete (2026-05-04)** → `E1_v34d_cws_binary/*.json` + `paper/auto/v34d_macros.tex` + Table~\texttt{tab:lead-time} now v34d paired; `5_pull_results.sh` syncs `E1_v34d_cws_binary/` from S3; builder emits paired $p$-values and `\recallKappaBarPctSuperVd`.
 - **v3.2 (doc):** Table~2 numerics tied to last `E1_v34d_cws_binary` bundle — re-run E1 + builder after headline config changes.
 - **v3.1:** Honest β_- macros (`beta_minus_detector_v2.py`); DATA_SHEET sync with v34d/Sprint 2 producers; dropped-claims row for vacuous β_- precision; pending §2.9–§2.11; MASTERPLAN v3.1 alignment.

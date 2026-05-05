@@ -145,6 +145,10 @@ class LLMClientConfig:
     # Cache
     cache_dir: Optional[str] = "MAGeomHerd/cache/llm_responses"
     cache_enabled: bool = True
+    # If True, skip the one-call Bedrock ping in LLMAgentSimulator.__init__.
+    # Use for replay runs where responses come from cache_dir (cache keys include
+    # model_id — mismatched model vs cache entries → misses → live API).
+    skip_smoke_test: bool = False
     # Cost ledger
     cost_ledger_path: Optional[str] = "MAGeomHerd/cache/llm_cost_ledger.jsonl"
     # Parallelism

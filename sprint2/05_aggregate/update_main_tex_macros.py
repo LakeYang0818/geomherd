@@ -32,6 +32,10 @@ Usage
     python sprint2/05_aggregate/update_main_tex_macros.py \\
         --main-tex paper/main.tex \\
         --summary MAGeomHerd/results/sprint_2/cross_substrate_summary.json
+
+Vicsek AUROC values prefer ``v35_vicsek_rescore/vicsek_rescore_summary.json``
+(headline ``at_event`` rule, same as ``paper/auto/vicsek_rescore_macros.tex``)
+when present; otherwise falls back to raw ``Vicsek_v35`` in the summary JSON.
 """
 from __future__ import annotations
 
@@ -40,7 +44,36 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
+
+
+def _load_vicsek_rescore_public(sprint2_dir: Path) -> Optional[Dict[str, Any]]:
+    """Duplicate of ``E1b_cross_substrate._load_vicsek_rescore_public`` (numeric dir name)."""
+    p = sprint2_dir / "v35_vicsek_rescore" / "vicsek_rescore_summary.json"
+    if not p.is_file():
+        return None
+    try:
+        data = json.loads(p.read_text())
+    except (json.JSONDecodeError, OSError):
+        return None
+    a = data.get("headline_auroc")
+    ci = data.get("headline_auroc_ci") or [None, None]
+    if a is None or not isinstance(ci, (list, tuple)) or len(ci) < 2:
+        return None
+    if ci[0] is None or ci[1] is None:
+        return None
+    try:
+        au = float(a)
+        lo, hi = float(ci[0]), float(ci[1])
+    except (TypeError, ValueError):
+        return None
+    return {
+        "headline_auroc": au,
+        "headline_auroc_ci": [lo, hi],
+        "recommended_rule": data.get("recommended_rule"),
+        "headline_degradation_vs_abm": data.get("headline_degradation_vs_abm"),
+        "by_rule_max_auroc": (data.get("by_rule") or {}).get("max", {}).get("auroc"),
+    }
 
 
 SENTINEL_BEGIN = "% BEGIN SPRINT_2_REALIZED_MACROS"
@@ -180,6 +213,9 @@ def update_main_tex(main_tex_path: Path, summary_json_path: Path,
     llm_d = ((cs.get("LLM_agent_v35") or {}).get("headline_delta") or {})
     vicsek = cs.get("Vicsek_v35") or {}
 
+    sprint2_dir = summary_json_path.parent
+    vrs = _load_vicsek_rescore_public(sprint2_dir)
+
     text = main_tex_path.read_text()
     report: Dict = {
         "main_tex": str(main_tex_path),
@@ -191,7 +227,23 @@ def update_main_tex(main_tex_path: Path, summary_json_path: Path,
     }
 
     # --- Vicsek: rewrite existing assumed macros -----------------------
-    if vicsek and vicsek.get("auroc") is not None:
+    if vrs is not None:
+        a = vrs["headline_auroc"]
+        ci = vrs["headline_auroc_ci"]
+        triples = [
+            ("VicsekAUROC",   f"{a:.2f}"),
+            ("VicsekAUROClo", f"{ci[0]:.2f}"),
+            ("VicsekAUROChi", f"{ci[1]:.2f}"),
+        ]
+        for name, value in triples:
+            text, replaced = _replace_macro(text, name, value)
+            if replaced:
+                report["macros_rewritten"].append(name)
+            else:
+                report["macros_skipped_pending"].append(
+                    f"{name} (no existing definition matched)"
+                )
+    elif vicsek and vicsek.get("auroc") is not None:
         a = vicsek["auroc"]
         ci = vicsek.get("auroc_ci") or [None, None]
         triples = [

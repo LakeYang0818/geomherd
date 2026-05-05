@@ -13,11 +13,14 @@ placeholder via _common.tbd_placeholder_table.
 """
 from __future__ import annotations
 
+import json
+import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import (  # noqa: E402
+    REPO_ROOT,
     load_summary, save_table, tbd_placeholder_table, safe_get,
 )
 
@@ -35,6 +38,20 @@ def fmt(v, prec=2, default="—"):
     return f"{f:.{prec}f}"
 
 
+def _finite_scalar(x) -> bool:
+    if x is None:
+        return False
+    if isinstance(x, bool):
+        return False
+    if isinstance(x, int):
+        return True
+    try:
+        f = float(x)
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(f)
+
+
 def tab_lead_time():
     """§4.1 — lead-time Δ across financial substrates (CWS, CTZ, LLM only).
 
@@ -43,23 +60,50 @@ def tab_lead_time():
     rows = []
     substrates = [
         ("CWS",  "sprint_1_5", "headline",        260.0, 40.0, 380.0, 24),
-        ("CTZ",  "sprint_2",   "A_ctz_path_a",    None,  None, None,  None),
-        ("LLM",  "sprint_2",   "B_llm_agent_fix", None,  None, None,  None),
+        ("CTZ",  "sprint_2",   "v35_ctz_path_a",  None,  None, None,  None),
+        ("LLM",  "sprint_2",   "v35_llm_agent", None,  None, None,  None),
     ]
+    # Legacy directory names (paper-era paths)
+    legacy_map = {
+        "v35_ctz_path_a": "A_ctz_path_a",
+        "v35_llm_agent": "B_llm_agent_fix",
+    }
     for label, sprint, task, fb_med, fb_lo, fb_hi, fb_n in substrates:
         summary, status = load_summary(sprint, task)
+        if status == "tbd" and task in legacy_map:
+            summary, status = load_summary(sprint, legacy_map[task])
         if summary is None:
             if fb_med is not None:
                 rows.append((label, fb_med, fb_lo, fb_hi, fb_n, "REALIZED"))
             else:
                 rows.append((label, None, None, None, None, "TBD"))
             continue
-        med = safe_get(summary, "median_delta", default=fb_med)
-        lo = safe_get(summary, "ci_lo", default=fb_lo)
-        hi = safe_get(summary, "ci_hi", default=fb_hi)
-        n = safe_get(summary, "n_seeds", default=fb_n)
-        rows.append((label, med, lo, hi, n,
-                     "REALIZED" if status == "realized" else "PSEUDO"))
+        med = safe_get(summary, "median_delta")
+        lo = safe_get(summary, "ci_lo")
+        hi = safe_get(summary, "ci_hi")
+        n = safe_get(summary, "n_seeds")
+        hd = summary.get("headline_delta") if isinstance(summary.get("headline_delta"), dict) else {}
+        if med is None:
+            med = hd.get("median")
+        if lo is None:
+            lo = hd.get("ci_lower")
+        if hi is None:
+            hi = hd.get("ci_upper")
+        if n is None:
+            n = hd.get("n_paired")
+        if med is None:
+            med = fb_med
+        if lo is None:
+            lo = fb_lo
+        if hi is None:
+            hi = fb_hi
+        if n is None:
+            n = fb_n
+        if not (_finite_scalar(med) and _finite_scalar(lo) and _finite_scalar(hi) and _finite_scalar(n)):
+            rows.append((label, None, None, None, None, "TBD"))
+        else:
+            rows.append((label, med, lo, hi, n,
+                         "REALIZED" if status == "realized" else "PSEUDO"))
 
     body_rows = []
     for label, med, lo, hi, n, status in rows:
@@ -88,6 +132,22 @@ def tab_lead_time():
     print("  tab_lead_time.tex")
 
 
+def _s3_metric(by_substrate, substrate_code: str, median_key: str):
+    """Sprint 4 S3 writes `by_substrate` as a list of dicts with median_* keys."""
+    if not by_substrate:
+        return None
+    code = substrate_code.upper()
+    if isinstance(by_substrate, list):
+        for row in by_substrate:
+            if str(row.get("substrate", "")).upper() == code:
+                return row.get(median_key)
+    if isinstance(by_substrate, dict):
+        row = by_substrate.get(substrate_code) or by_substrate.get(substrate_code.lower())
+        if isinstance(row, dict):
+            return row.get(median_key) or row.get(median_key.replace("median_", ""))
+    return None
+
+
 def tab_diagnostic_health():
     """App H — geometry-diagnostic health table (Sprint 4 S3)."""
     summary, status = load_summary("sprint_4", "S3_appH_geom_diag")
@@ -97,15 +157,19 @@ def tab_diagnostic_health():
         r"$V_{eff}$ PSD fraction",
         "mass-flux residual",
     ]
-    metrics = ["kappa_or_var_contrib", "veff_psd_frac", "mass_flux_residual"]
+    median_keys = [
+        "median_kappa_or_var_contrib",
+        "median_veff_psd_frac",
+        "median_mass_flux_residual",
+    ]
 
-    by_substrate = safe_get(summary, "by_substrate", default={}) if summary else {}
+    by_substrate = safe_get(summary, "by_substrate", default=[]) if summary else []
 
     body_rows = []
-    for metric, target, label in zip(metrics, targets, labels):
-        cws = fmt(safe_get(by_substrate, "CWS", metric), default=r"\textit{TBD}")
-        ctz = fmt(safe_get(by_substrate, "CTZ", metric), default=r"\textit{TBD}")
-        llm = fmt(safe_get(by_substrate, "LLM", metric), default=r"\textit{TBD}")
+    for median_key, target, label in zip(median_keys, targets, labels):
+        cws = fmt(_s3_metric(by_substrate, "CWS", median_key), default=r"\textit{TBD}")
+        ctz = fmt(_s3_metric(by_substrate, "CTZ", median_key), default=r"\textit{TBD}")
+        llm = fmt(_s3_metric(by_substrate, "LLM", median_key), default=r"\textit{TBD}")
         body_rows.append(f"  {label} ({target}) & {cws} & {ctz} & {llm} \\\\")
     body = "\n".join(body_rows)
 
@@ -124,16 +188,139 @@ def tab_diagnostic_health():
     print(f"  [{badge}] tab_diagnostic_health.tex")
 
 
+def _repo_path(rel: str) -> Path:
+    return REPO_ROOT / rel
+
+
+def _baseline_cross_substrate_cws(path_rel: str) -> tuple:
+    p = _repo_path(path_rel)
+    if not p.exists():
+        return None, "TBD"
+    data = json.loads(p.read_text())
+    cs = data.get("cross_substrate") or {}
+    hd = None
+    for key in ("CWS_v34c", "CWS"):
+        blk = cs.get(key)
+        if isinstance(blk, dict):
+            hd = blk.get("headline_delta")
+            if isinstance(hd, dict) and hd.get("median") is not None:
+                break
+    if not isinstance(hd, dict):
+        hd = {}
+    med, lo, hi = hd.get("median"), hd.get("ci_lower"), hd.get("ci_upper")
+    if not (_finite_scalar(med) and _finite_scalar(lo) and _finite_scalar(hi)):
+        return None, "TBD"
+    tex = r"$\Delta = %s$ [%s, %s]" % (fmt(med, prec=0), fmt(lo, prec=0), fmt(hi, prec=0))
+    return tex, "REALIZED"
+
+
+def _paired_bootstrap_delta(path_rel: str, substrate: str, comparator: str) -> tuple:
+    p = _repo_path(path_rel)
+    if not p.exists():
+        return None, "TBD"
+    data = json.loads(p.read_text())
+    block = (data.get(substrate) or {}).get(comparator)
+    if not isinstance(block, dict):
+        return None, "TBD"
+    d, lo, hi = block.get("diff"), block.get("ci_lower"), block.get("ci_upper")
+    if not (_finite_scalar(d) and _finite_scalar(lo) and _finite_scalar(hi)):
+        return None, "TBD"
+    tex = r"$\Delta = %s$ [%s, %s]" % (fmt(d, prec=0), fmt(lo, prec=0), fmt(hi, prec=0))
+    return tex, "REALIZED"
+
+
+def _s1_tw_delta(path_rel: str, tw: int, ref_tw: int) -> tuple:
+    p = _repo_path(path_rel)
+    if not p.exists():
+        return None, "TBD"
+    data = json.loads(p.read_text())
+    cells = data.get("by_cell") or []
+
+    def median_for(level: int):
+        for c in cells:
+            if c.get("param") == "T_w" and c.get("level") == level:
+                m = c.get("median_delta")
+                return float(m) if _finite_scalar(m) else None
+        return None
+
+    m_tw, m_ref = median_for(tw), median_for(ref_tw)
+    if m_tw is None or m_ref is None:
+        return None, "TBD"
+    dd = m_tw - m_ref
+    frac = float(data.get("frac_pseudo") or 0)
+    st = "PSEUDO" if frac > 1e-6 else "REALIZED"
+    tex = r"$\delta\Delta = %+.0f$ (median, vs $T_w=%d$)" % (dd, ref_tw)
+    return tex, st
+
+
 def tab_ablation_summary():
-    """§5 — ablation summary, primarily CWS-realized."""
-    rows = [
-        ("Path A (continuous spins) [baseline]",  r"$\Delta = 260$ [40, 380]",  "REALIZED"),
-        ("Binary edges only",                     r"\textit{TBD}", "TBD"),
-        ("AFR-3 instead of ORC",                  r"\textit{TBD}", "TBD"),
-        (r"$T_w = 80$ (vs 120)",                  r"\textit{TBD}", "TBD"),
-        (r"$T_w = 160$ (vs 120)",                 r"\textit{TBD}", "TBD"),
-    ]
-    body_rows = [f"  {label} & {delta} & {status} \\\\" for label, delta, status in rows]
+    """§5 — reads ``paper_assets/data/tab_ablation_summary_binding.json``."""
+    bind_path = Path(__file__).resolve().parents[1] / "data" / "tab_ablation_summary_binding.json"
+    body_rows: list[str] = []
+    seen_tbd = False
+    seen_pseudo = False
+
+    if not bind_path.exists():
+        rows = [
+            ("Path A (continuous spins) [baseline]",  r"$\Delta = 260$ [40, 380]",  "REALIZED"),
+            ("Binary edges only",                     r"\textit{TBD}", "TBD"),
+            ("AFR-3 instead of ORC",                  r"\textit{TBD}", "TBD"),
+            (r"$T_w = 80$ (vs 120)",                  r"\textit{TBD}", "TBD"),
+            (r"$T_w = 160$ (vs 120)",                 r"\textit{TBD}", "TBD"),
+        ]
+        for label, delta, status in rows:
+            body_rows.append(f"  {label} & {delta} & {status} \\\\")
+            if status == "TBD":
+                seen_tbd = True
+            if status == "PSEUDO":
+                seen_pseudo = True
+    else:
+        bind = json.loads(bind_path.read_text())
+        base = bind.get("baseline") or {}
+        blabel = base.get("label", "Path A (continuous spins) [baseline]")
+        btype = base.get("type", "")
+        if btype == "manual":
+            btex = base.get("delta_tex") or r"\textit{TBD}"
+            bst = base.get("status", "REALIZED")
+        elif btype == "cross_substrate_cws":
+            btex, bst = _baseline_cross_substrate_cws(
+                base.get("path", "MAGeomHerd/results/sprint_2/cross_substrate_summary.json"))
+        else:
+            btex, bst = None, "TBD"
+        if btex is None:
+            btex = r"\textit{TBD}"
+            bst = "TBD"
+        body_rows.append(f"  {blabel} & {btex} & {bst} \\\\")
+        if bst == "TBD":
+            seen_tbd = True
+        if bst == "PSEUDO":
+            seen_pseudo = True
+
+        for var in bind.get("variants", []):
+            label = var["label"]
+            vtype = var.get("type", "")
+            tex, st = None, "TBD"
+            if vtype == "paired_bootstrap":
+                tex, st = _paired_bootstrap_delta(
+                    var["path"], var.get("substrate", "cws"), var.get("comparator", "srinivasan2026"))
+            elif vtype == "paired_bootstrap_optional":
+                tex, st = _paired_bootstrap_delta(
+                    var["path"], var.get("substrate", "cws"), var.get("comparator", "srinivasan2026"))
+                if tex is None:
+                    st = "TBD"
+            elif vtype == "s1_tw_delta":
+                tex, st = _s1_tw_delta(var["path"], int(var["tw"]), int(var["ref_tw"]))
+            if tex is None:
+                tex = r"\textit{TBD}"
+                st = "TBD"
+            body_rows.append(f"  {label} & {tex} & {st} \\\\")
+            if st == "TBD":
+                seen_tbd = True
+            if st == "PSEUDO":
+                seen_pseudo = True
+
+    worst_badge = "TBD" if seen_tbd else ("PSEUDO" if seen_pseudo else "REALIZED")
+
     body = "\n".join(body_rows)
     content = (
         "% Auto-generated by MAGeomHerd/paper_assets/tables/generate_tables.py\n"
@@ -146,7 +333,7 @@ def tab_ablation_summary():
         "\\end{tabular}\n"
     )
     save_table(content, "tab_ablation_summary")
-    print("  tab_ablation_summary.tex")
+    print(f"  [{worst_badge}] tab_ablation_summary.tex")
 
 
 def tab_appF_veff_bic():

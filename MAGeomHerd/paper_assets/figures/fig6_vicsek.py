@@ -1,19 +1,55 @@
-"""Fig 6 — Vicsek out-of-domain AUROC vs noise η.
+"""Fig 6 — Vicsek out-of-domain headline curve vs noise η.
 
-App C figure for G4. Sprint 2 priority C realized output.
+Uses Sprint 2 ``v35_vicsek/summary.json`` when present. Per-η AUROC-style
+series may appear as ``eta_levels`` / ``auroc_by_eta``; otherwise we plot the
+rescore bundle ``v35_vicsek_rescore/vicsek_rescore_summary.json`` (median
+geometric score vs η) when available.
 
 Output: paper/figures/fig6_vicsek.png
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import (  # noqa: E402
+    REPO_ROOT,
     load_summary, render_status_badge, save_figure, setup_mpl,
-    tbd_placeholder_figure, safe_get,
+    safe_get,
 )
+
+
+def _rescore_curve() -> Optional[Tuple[List[float], List[float], str]]:
+    p = REPO_ROOT / "MAGeomHerd/results/sprint_2/v35_vicsek_rescore/vicsek_rescore_summary.json"
+    if not p.exists():
+        return None
+    try:
+        data = json.loads(p.read_text())
+    except json.JSONDecodeError:
+        return None
+    pes = data.get("per_eta_score") or {}
+    if not pes:
+        return None
+    rule = str(data.get("recommended_rule", "at_event"))
+    etas: List[float] = []
+    meds: List[float] = []
+    for k in sorted(pes.keys(), key=lambda x: float(x)):
+        etas.append(float(k))
+        meds.append(float(pes[k]["median_score"]))
+    return etas, meds, rule
+
+
+def _legacy_auroc_curve(summary: Dict[str, Any]):
+    eta_levels = safe_get(summary, "eta_levels", default=None)
+    auroc = safe_get(summary, "auroc_by_eta", default=None)
+    if not eta_levels or not auroc:
+        return None
+    ci_lo = safe_get(summary, "auroc_ci_lo", default=None)
+    ci_hi = safe_get(summary, "auroc_ci_hi", default=None)
+    return eta_levels, auroc, ci_lo, ci_hi
 
 
 def main() -> int:
@@ -25,13 +61,10 @@ def main() -> int:
         summary, status = load_summary("sprint_2", task)
         if status != "tbd":
             break
+
     if status == "tbd":
-        # Show the planned chart structure, not just a watermark — the η-axis
-        # range and the AUROC = 0.5 / 0.78 reference lines clarify what the
-        # figure will deliver.
         fig, ax = plt.subplots(figsize=(5.5, 3.2))
         eta_levels = [0.5, 1.0, 1.5, 2.0, 2.5]
-        # Pseudo dose-response: high AUROC at low noise, decay near phase transition.
         ax.plot(eta_levels, [0.91, 0.85, 0.74, 0.62, 0.55],
                 linestyle="--", color="#bbbbbb", marker="o",
                 markerfacecolor="white", markeredgecolor="#bbbbbb")
@@ -47,37 +80,78 @@ def main() -> int:
                 transform=ax.transAxes, ha="center", va="center",
                 fontsize=10, style="italic", color="#888888",
                 bbox=dict(boxstyle="round,pad=0.4", fc="white", ec="#888888"))
-        from _common import render_status_badge as _rsb, save_figure as _sf
-        _rsb(ax, "tbd")
+        render_status_badge(ax, "tbd")
         fig.tight_layout()
-        _sf(fig, "fig6_vicsek")
+        save_figure(fig, "fig6_vicsek")
         plt.close(fig)
         print("  [TBD] fig6_vicsek.png")
         return 0
 
-    eta_levels = safe_get(summary, "eta_levels", default=[0.5, 1.0, 1.5, 2.0, 2.5])
-    auroc = safe_get(summary, "auroc_by_eta", default=[None] * len(eta_levels))
-    ci_lo = safe_get(summary, "auroc_ci_lo", default=[None] * len(eta_levels))
-    ci_hi = safe_get(summary, "auroc_ci_hi", default=[None] * len(eta_levels))
-
-    auroc = np.array([np.nan if v is None else v for v in auroc])
-    ci_lo = np.array([np.nan if v is None else v for v in ci_lo])
-    ci_hi = np.array([np.nan if v is None else v for v in ci_hi])
-
     fig, ax = plt.subplots(figsize=(5.5, 3.2))
-    yerr = np.array([auroc - ci_lo, ci_hi - auroc])
-    ax.errorbar(eta_levels, auroc, yerr=yerr,
-                fmt="o-", color="#1976d2", capsize=5, capthick=1.2, lw=1.4)
+    packed = _legacy_auroc_curve(summary or {})
+    rescore = _rescore_curve()
+
+    if packed is not None:
+        eta_levels, auroc, ci_lo, ci_hi = packed
+        auroc_a = np.array([np.nan if v is None else float(v) for v in auroc])
+        n = len(eta_levels)
+        lo_a = np.array([
+            np.nan if ci_lo is None or i >= len(ci_lo) or ci_lo[i] is None
+            else float(ci_lo[i]) for i in range(n)])
+        hi_a = np.array([
+            np.nan if ci_hi is None or i >= len(ci_hi) or ci_hi[i] is None
+            else float(ci_hi[i]) for i in range(n)])
+        yerr = np.array([auroc_a - lo_a, hi_a - auroc_a])
+        ax.errorbar(eta_levels, auroc_a, yerr=yerr,
+                    fmt="o-", color="#1976d2", capsize=5, capthick=1.2, lw=1.4)
+        ax.set_ylabel("AUROC (V_a > 0.5 first crossing)")
+        ax.set_title("App C — Vicsek OOD herding detection")
+    elif rescore is not None:
+        etas, meds, rule = rescore
+        ax.plot(etas, meds, "o-", color="#1976d2", lw=1.4, markersize=6)
+        ax.set_ylabel(f"Median geometric score (at-event, {rule})")
+        ax.set_title(f"App C — Vicsek regime separation ({rule})")
+        rs_path = (REPO_ROOT / "MAGeomHerd/results/sprint_2/v35_vicsek_rescore/"
+                   "vicsek_rescore_summary.json")
+        if rs_path.exists():
+            rs = json.loads(rs_path.read_text())
+            hl = rs.get("headline_auroc")
+            hci = rs.get("headline_auroc_ci") or [None, None]
+            if hl is not None:
+                ax.axhline(float(hl), color="#d32f2f", lw=1.0, ls="-",
+                           alpha=0.85, label="headline AUROC")
+            if hci[0] is not None and hci[1] is not None:
+                ax.axhspan(float(hci[0]), float(hci[1]), color="#d32f2f", alpha=0.08)
+    else:
+        glo = safe_get(summary, "auroc", default=None)
+        ci = safe_get(summary, "auroc_ci", default=[None, None])
+        if glo is None:
+            fig2, ax2 = plt.subplots(figsize=(5.5, 3.2))
+            ax2.axis("off")
+            ax2.text(0.5, 0.5, "Add eta_levels/auroc_by_eta to summary\n"
+                               "or run scripts/vicsek_rescore.py",
+                     ha="center", va="center", fontsize=10)
+            render_status_badge(ax2, status)
+            fig2.tight_layout()
+            save_figure(fig2, "fig6_vicsek")
+            plt.close(fig2)
+            print(f"  [{status.upper()}] fig6_vicsek.png (minimal)")
+            return 0
+        ax.axhline(float(glo), color="#1976d2", lw=1.4,
+                   label=f"pooled AUROC={float(glo):.2f}")
+        if isinstance(ci, (list, tuple)) and len(ci) == 2:
+            if ci[0] is not None and ci[1] is not None:
+                ax.axhspan(float(ci[0]), float(ci[1]), color="#1976d2", alpha=0.12)
+        ax.set_ylabel("AUROC")
+        ax.set_title("App C — Vicsek (pooled AUROC only)")
+
     ax.axhline(0.5, color="grey", lw=0.5, ls="--", label="random")
     ax.axhline(0.78, color="#388e3c", lw=0.8, ls=":",
                label="App C target: 0.78", alpha=0.7)
     ax.set_xlabel("Vicsek noise η")
-    ax.set_ylabel("AUROC (V_a > 0.5 first crossing)")
-    ax.set_title("App C — Vicsek OOD herding detection")
     ax.set_ylim(0.4, 1.0)
     ax.legend(loc="lower left", fontsize=7)
     render_status_badge(ax, status)
-
     fig.tight_layout()
     save_figure(fig, "fig6_vicsek")
     plt.close(fig)

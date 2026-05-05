@@ -167,7 +167,7 @@ def main() -> int:
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=REPO_ROOT / "results/sprint_3/T3_2_veff_baselines",
+        default=REPO_ROOT / "MAGeomHerd/results/sprint_3/T3_2_veff_baselines",
     )
     parser.add_argument("--t-w", type=int, default=120)
     parser.add_argument("--h", type=int, default=10)

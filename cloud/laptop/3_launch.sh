@@ -1,16 +1,11 @@
-#!/usr/bin/env bash
-# 3_launch.sh — launch the EC2 instance with user-data bootstrap.
-#
-# Resolves the latest Amazon Linux 2023 AMI from SSM, substitutes the bucket
-# name + config values into user_data.sh, and runs `ec2 run-instances`.
-# Saves instance ID + public IP to cloud/.last_instance_{id,ip} so the other
-# scripts can find them.
-
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLOUD_DIR="$(dirname "$SCRIPT_DIR")"
-# shellcheck source=/dev/null
+unset RUN_SPRINT_4 SPRINT2_RUN_A SPRINT2_FAIL_FAST \
+  RUN_V34D_BETA_MINUS_ON_EC2 RUN_E1_V34D_ONLY \
+  SPRINT2_EXIT_NONZERO_ON_FAIL \
+  RESULTS_SYNC_INTERVAL POST_RUN_GRACE
 source "$CLOUD_DIR/config.env"
 
 if [[ -z "${S3_BUCKET:-}" || -z "${EC2_SG_ID:-}" ]]; then
@@ -18,19 +13,22 @@ if [[ -z "${S3_BUCKET:-}" || -z "${EC2_SG_ID:-}" ]]; then
   exit 1
 fi
 
-# ── Resolve latest Amazon Linux 2023 AMI ────────────────────────────────────
+INSTANCE_TYPE="${INSTANCE_TYPE:-c7i.8xlarge}"
+
 AMI_ID="$(aws ssm get-parameter --region "$AWS_REGION" \
   --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 \
   --query 'Parameter.Value' --output text)"
 echo "[3_launch] AMI: $AMI_ID (Amazon Linux 2023, x86_64)"
 
-# ── Render user-data (substitute bucket + config values) ────────────────────
 USER_DATA_TPL="$CLOUD_DIR/ec2/user_data.sh"
 USER_DATA_RENDERED="$(mktemp)"
 sed \
   -e "s|__S3_BUCKET__|$S3_BUCKET|g" \
   -e "s|__AWS_REGION__|$AWS_REGION|g" \
   -e "s|__RUN_SPRINT_4__|${RUN_SPRINT_4:-1}|g" \
+  -e "s|__SPRINT2_RUN_A__|${SPRINT2_RUN_A:-0}|g" \
+  -e "s|__SPRINT2_FAIL_FAST__|${SPRINT2_FAIL_FAST:-0}|g" \
+  -e "s|__SPRINT2_EXIT_NONZERO_ON_FAIL__|${SPRINT2_EXIT_NONZERO_ON_FAIL:-0}|g" \
   -e "s|__RUN_V34D_BETA_MINUS_ON_EC2__|${RUN_V34D_BETA_MINUS_ON_EC2:-0}|g" \
   -e "s|__RUN_E1_V34D_ONLY__|${RUN_E1_V34D_ONLY:-0}|g" \
   -e "s|__RESULTS_SYNC_INTERVAL__|${RESULTS_SYNC_INTERVAL:-300}|g" \

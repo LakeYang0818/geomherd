@@ -7,14 +7,47 @@ Output: paper/figures/fig1_delta_violins.png
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import (  # noqa: E402
+    REPO_ROOT,
     load_summary, render_status_badge, save_figure, setup_mpl,
     tbd_placeholder_figure, safe_get,
 )
+
+
+def _load_cws_delta_v34d():
+    """Headline CWS Δ vs Srinivasan from v34d paired_bootstrap (preferred)."""
+    p = REPO_ROOT / "MAGeomHerd/results/E1_v34d_cws_binary/paired_bootstrap.json"
+    if not p.exists():
+        return None
+    try:
+        data = json.loads(p.read_text())
+    except json.JSONDecodeError:
+        return None
+    sub = data.get("cws")
+    if not isinstance(sub, dict):
+        return None
+    b = sub.get("srinivasan2026")
+    if not isinstance(b, dict):
+        return None
+    diff = b.get("diff")
+    lo = b.get("ci_lower")
+    hi = b.get("ci_upper")
+    if diff is None:
+        return None
+    return float(diff), float(lo) if lo is not None else None, float(hi) if hi is not None else None
+
+
+def _load_summary_chain(sprint: str, *tasks: str):
+    for task in tasks:
+        summary, status = load_summary(sprint, task)
+        if status != "tbd":
+            return summary, status, task
+    return None, "tbd", tasks[-1]
 
 
 def main() -> int:
@@ -23,23 +56,27 @@ def main() -> int:
 
     # Financial substrates only — Vicsek goes to App C with its own AUROC table.
     substrates = [
-        ("CWS", "sprint_1_5", "headline"),
-        ("CTZ", "sprint_2",   "A_ctz_path_a"),
-        ("LLM", "sprint_2",   "B_llm_agent_fix"),
+        ("CWS", None, None),
+        ("CTZ", "sprint_2", ("v35_ctz_path_a", "A_ctz_path_a")),
+        ("LLM", "sprint_2", ("v35_llm_agent", "B_llm_agent_fix")),
     ]
     rows = []
     any_realized = False
-    for label, sprint, task in substrates:
-        summary, status = load_summary(sprint, task)
-        # CWS is REALIZED per Sprint 1.5c regardless of summary.json existence —
-        # the headline number Δ = 260 [40, 380] is documented in data.md.
+    for label, sprint, tasks in substrates:
         if label == "CWS":
+            triplet = _load_cws_delta_v34d()
             any_realized = True
-            median = safe_get(summary, "median_delta", default=260.0)
-            lo = safe_get(summary, "ci_lo", default=40.0)
-            hi = safe_get(summary, "ci_hi", default=380.0)
+            if triplet is not None:
+                median, lo, hi = triplet
+            else:
+                summary, _ = load_summary("sprint_1_5", "headline")
+                median = safe_get(summary, "median_delta", default=260.0)
+                lo = safe_get(summary, "ci_lo", default=40.0)
+                hi = safe_get(summary, "ci_hi", default=380.0)
             rows.append((label, "realized", median, lo, hi))
-        elif status == "tbd":
+            continue
+        summary, status, _ = _load_summary_chain(sprint, *tasks)
+        if status == "tbd":
             rows.append((label, status, None, None, None))
         else:
             any_realized = True

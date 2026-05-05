@@ -121,6 +121,8 @@ class IngestConfig:
     # Set to False to operate offline; the ingest will skip un-cached items
     # and emit a deficit report rather than fail.
     fetch_remote: bool = True
+    # When False, omit per-URL lines for non-retryable HTTP errors (still tallied).
+    log_each_failed_http_url: bool = False
     # Per-run HTTP outcome tally; not user-set. Populated by _safe_get and
     # surfaced at end of run via http_status_summary.json.
     _http_status_counter: Counter = field(default_factory=Counter)
@@ -203,8 +205,9 @@ def _safe_get(url: str, cache_path: Path, cfg: IngestConfig) -> Optional[bytes]:
                     )
                     time.sleep(sleep_s)
                     continue
-            # Non-retryable (403/404/etc) — log and surrender quietly.
-            print(f"[13f] HTTP {last_status} {last_reason}: {url}", flush=True)
+            # Non-retryable (403/404/etc). Counters already updated above.
+            if cfg.log_each_failed_http_url:
+                print(f"[13f] HTTP {last_status} {last_reason}: {url}", flush=True)
             break
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             cfg._http_status_counter["network_error"] += 1
@@ -403,10 +406,18 @@ def parse_13f_xml(xml_bytes: bytes) -> List[Dict]:
         sshPrnamt (shares or principal), sshPrnamtType, putCall (or None),
         investmentDiscretion.
     """
+    raw = (xml_bytes or b"").lstrip()
+    low800 = raw[:80000].lower()
+    pre = raw[:800].lower()
+    if pre.startswith(b"<!doctype html") or pre.startswith(b"<html"):
+        if b"infotable" not in low800:
+            return []
     try:
         root = ET.fromstring(xml_bytes)
     except ET.ParseError as e:
-        print(f"[13f] xml parse failed: {e}")
+        looks_xml = raw.startswith(b"<?xml") or b"<informationtable" in low800
+        if looks_xml:
+            print(f"[13f] xml parse failed: {e}", flush=True)
         return []
 
     rows: List[Dict] = []
@@ -703,6 +714,8 @@ def main() -> None:
     ap.add_argument("--out-dir", type=Path, default=Path("MAGeomHerd/data/realdata/13f"))
     ap.add_argument("--offline", action="store_true",
                     help="do not fetch new filings; use cache only")
+    ap.add_argument("--verbose-http", action="store_true",
+                    help="log each non-retryable HTTP failure URL (noisy; default is counters only)")
     ap.add_argument("--quarters", nargs="*", default=None,
                     help="override quarter list, e.g. 2007Q3 2008Q3 ...")
     args = ap.parse_args()
@@ -710,6 +723,7 @@ def main() -> None:
     cfg = IngestConfig(
         out_dir=args.out_dir,
         fetch_remote=not args.offline,
+        log_each_failed_http_url=args.verbose_http,
     )
     if args.quarters:
         cfg.quarters = list(args.quarters)

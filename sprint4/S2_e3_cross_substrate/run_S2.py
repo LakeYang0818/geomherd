@@ -89,12 +89,12 @@ def main() -> int:
     parser.add_argument(
         "--sprint2-root",
         type=Path,
-        default=REPO_ROOT / "results/sprint_2",
+        default=REPO_ROOT / "MAGeomHerd/results/sprint_2",
     )
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=REPO_ROOT / "results/sprint_4/S2_e3_cross_substrate",
+        default=REPO_ROOT / "MAGeomHerd/results/sprint_4/S2_e3_cross_substrate",
     )
     parser.add_argument("--horizons", type=int, nargs="+", default=[1, 5, 10, 20])
     parser.add_argument("--t-w", type=int, default=120)

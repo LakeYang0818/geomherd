@@ -35,7 +35,7 @@ The instance writes results to S3 every 5 minutes from a background sync loop; o
 
 2. **Your IAM user during `1_setup_aws.sh`.** Setup creates roles and instance profiles. If you hit `iam:CreateRole` AccessDenied, temporarily attach **IAMFullAccess** + **PowerUserAccess** to your IAM user, run setup once, then detach. The EC2 box never receives these policies.
 
-3. **Instance type and vCPU quota.** Default `c7i.8xlarge` (32 vCPU) is enough for the full pipeline including Sprint 4 S1 (**720** sensitivity runs). For S1 wall time about **1.5 h** instead of **~3 h**, set `INSTANCE_TYPE=c7i.16xlarge` in `cloud/config.env` **before** `3_launch.sh`. Some new accounts cap on-demand vCPU at **5**; if `RunInstances` fails on quota, open **Service Quotas** → EC2 and request a bump (often minutes).
+3. **Instance type and vCPU quota.** Default `c7i.8xlarge` (32 vCPU) is enough for the full pipeline including Sprint 4 S1 (**720** sensitivity runs). For S1 wall time about **1.5 h** instead of **~3 h**, set `INSTANCE_TYPE=c7i.8xlarge` in `cloud/config.env` **before** `3_launch.sh`. Some new accounts cap on-demand vCPU at **5**; if `RunInstances` fails on quota, open **Service Quotas** → EC2 and request a bump (often minutes).
 
 4. **LLM cache in `2_sync_to_cloud.sh`.** You should see `Packing LLM cache: … entries` (full repo cache is **496** JSON files under `MAGeomHerd/cache/llm_responses/`). If you see **WARNING: no LLM cache found**, Sprint 2B can cold-call Bedrock (~**$10–15**). Confirm the directory exists on the laptop before syncing.
 
@@ -105,7 +105,7 @@ bash cloud/run_all.sh
 
 To skip Sprint 4 (just run Sprint 2): set `RUN_SPRINT_4=0` in `cloud/config.env` before launch.
 
-**Sprint 2 priority flags** (defaults live in `sprint2/run_sprint2_all.sh`; mirror in `cloud/config.env` for documentation): `SPRINT2_RUN_A=0` skips CTZ Path A — **default for NeurIPS revision** (see `DATA_SHEET.md` §7). Set `SPRINT2_RUN_A=1` only if you revive the CTZ harness. `SPRINT2_FAIL_FAST=0` (default) continues B→C→D→E after one priority fails; set `1` to abort on first failure.
+**Sprint 2 priority flags** — set `SPRINT2_RUN_A`, `SPRINT2_FAIL_FAST` in `cloud/config.env` **before** `3_launch.sh`; `3_launch.sh` substitutes them into `user_data.sh` so the EC2 tmux session exports them before `run_sprints.sh` runs Sprint 2. (`SPRINT2_RUN_A=0` skips CTZ Path A — **default** per `DATA_SHEET.md` §7; use `1` to run CTZ on the box.) `SPRINT2_FAIL_FAST=0` (default) continues B→C→D→E after one priority fails; set `1` to abort on first failure.
 
 ### Debugging a running run
 
@@ -125,7 +125,7 @@ If the run fails, the sentinel will be `ERROR.json` and the instance still stops
 
 ## Cost estimate
 
-| Line item | Default (`c7i.8xlarge`) | Upgrade (`c7i.16xlarge`) |
+| Line item | Default (`c7i.8xlarge`) | Upgrade (`c7i.8xlarge`) |
 |---|---|---|
 | EC2 wall-clock | ~4.5 h × $1.36/h ≈ **$6** | ~3 h × $2.72/h ≈ **$8** |
 | EBS gp3 200 GB (per-month rate, prorated) | <$0.10 for the run | <$0.10 |
@@ -133,7 +133,7 @@ If the run fails, the sentinel will be `ERROR.json` and the instance still stops
 | Bedrock tokens (Sprint 4 S1 θ_LLM dim) | $8–25 | $8–25 |
 | **Total** | **~$15–35** | **~$17–35** |
 
-If you set `INSTANCE_TYPE=c7i.16xlarge` in `config.env`, S1 finishes faster but the per-hour rate is roughly proportional. The Bedrock spend is the same either way.
+If you set `INSTANCE_TYPE=c7i.8xlarge` in `config.env`, S1 finishes faster but the per-hour rate is roughly proportional. The Bedrock spend is the same either way.
 
 ## Security notes
 
@@ -162,6 +162,8 @@ Without `--full` it only terminates the instance; the bucket + role survive so t
 | EC2 user-data log shows "Access denied" pulling from S3 | Instance role not yet propagated | Wait 60 s; user-data has built-in retries |
 | Sprint 2B (LLM-agent) errors with `AccessDeniedException` | Bedrock model access not enabled in us-east-1 | Console → Bedrock → Model access → request, then re-run launch |
 | Cache misses in 2B (high token spend) | The 496-entry cache wasn't uploaded | Check `s3://$BUCKET/state/llm_cache.tar.gz` size; re-run `2_sync_to_cloud.sh` |
+| `4_monitor` never exits on DONE; log says `ignoring stale DONE.json` and `launch≠status` | `cloud/.last_instance_id` is from an older launch while `STATUS.json` is the live box | Either delete `cloud/.last_instance_id` or overwrite it with the `instance_id` in `STATUS.json` (since 4_monitor, DONE also trusts `DONE.json` when it matches `STATUS.json`) |
+| Stale DONE/ERROR notes every poll | Previous run left sentinels on S3 | Harmless while the new run’s `STATUS.json` instance differs; optional: `aws s3 rm s3://$S3_BUCKET/state/DONE.json` and same for `ERROR.json` before launch |
 | `4_monitor.sh` shows STATUS but no progress for >15 min | Process hung (rare) | SSH in, `tmux attach -t sprints`, inspect; usually a Bedrock rate-limit retry storm |
 | `5_pull_results.sh` overwrites local results | Expected — cloud is the source of truth for the run | Local `MAGeomHerd/results/sprint_{2,4}/` get cloud versions; Sprint 1.5c and Sprint 3 dirs are not touched (cloud script doesn't write them) |
 | EC2 shows **stopped**, small ongoing charge | Shutdown preserves EBS; compute is off but disk bills ~$0.50/day at 200 GB | `bash cloud/laptop/6_teardown.sh` to terminate and delete the volume (unless you need forensics) |

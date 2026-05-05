@@ -27,8 +27,15 @@
 \newtheorem{remark}{Remark}
 \newtheorem{definition}{Definition}
 
-\newcommand{\dataMdSync}{2026-05-03}
+\newcommand{\dataMdSync}{2026-05-04}
 
+% ============================================================
+% v34c ARCHIVE MACROS (do NOT use in body text — kept for
+% registry symmetry with DATA_SHEET §1.1a / §1.2). All current
+% numerics resolve via auto/v34d_macros.tex (loaded a few lines
+% below this block) or auto/{beta_minus,cck_augmented,scheffer,
+% vicsek_rescore}_macros.tex.
+% ============================================================
 \newcommand{\diffSrin}{+173.2}
 \newcommand{\diffSrinCI}{[+52,\,+288]}
 \newcommand{\nPairedSrin}{25}
@@ -60,6 +67,9 @@
 \newcommand{\leadSrin}{52.5}
 \newcommand{\leadSandhu}{80}
 \newcommand{\leadCSAD}{180}
+% ============================================================
+% END v34c ARCHIVE MACROS
+% ============================================================
 
 \IfFileExists{auto/v34d_macros.tex}{\input{auto/v34d_macros.tex}}{%
   \newcommand{\diffSrinVd}{191.7\xspace}
@@ -128,9 +138,9 @@
   \providecommand{\schefferNSuper}{\textit{n/a}\xspace}%
 }
 
-\renewcommand{\VicsekAUROC}{0.64}%
-\renewcommand{\VicsekAUROClo}{0.51}%
-\renewcommand{\VicsekAUROChi}{0.76}%
+\renewcommand{\VicsekAUROC}{0.99}%
+\renewcommand{\VicsekAUROClo}{0.98}%
+\renewcommand{\VicsekAUROChi}{1.00}%
 \providecommand{\VicsekScoreRule}{\textit{n/a}\xspace}%
 \providecommand{\VicsekDegradation}{\textit{n/a}\xspace}%
 \IfFileExists{auto/vicsek_rescore_macros.tex}{\input{auto/vicsek_rescore_macros.tex}}{}
@@ -166,6 +176,11 @@
 }
 
 % BEGIN SPRINT_2_REALIZED_MACROS
+% Optional substrate macros from Sprint~2 aggregate:
+%   python sprint2/05_aggregate/update_main_tex_macros.py \\
+%     --main-tex paper/main.tex \\
+%     --summary MAGeomHerd/results/sprint_2/cross_substrate_summary.json
+% Vicsek headline AUROC is overridden by auto/vicsek_rescore_macros.tex when present.
 % END   SPRINT_2_REALIZED_MACROS
 
 \title{GeomHerd: A Forward-looking Herding Quantification via Ricci Flow Geometry \\on Agent Interactive Simulations}
@@ -175,7 +190,7 @@
 \maketitle
 
 \begin{abstract}
-Herding—where agents align their behaviors and act collectively—is a central mechanism behind market fragility, systemic risk, and extreme financial events. Quantifying herding is therefore important for understanding market dynamics and enabling early risk monitoring. Existing approaches largely rely on price-based dispersion or correlation statistics, which are inherently delayed because they detect herding only after coordinated behavior has propagated into realized prices. We propose GeomHerd, a forward-looking geometric framework for quantifying herding. GeomHerd constructs an agent interaction graph with LLM simulation and tracks its mean Ollivier–Ricci curvature as a structural measure of collective coordination. Theoretically, we establish a mean-field bridge to the classical CSAD herding statistic, showing that GeomHerd captures an agent-level geometric precursor of the same collective alignment that price-based statistics observe only downstream. In experiments, GeomHerd identifies the onset of herding before it becomes visible in aggregate market behavior. On a continuous-spin financial simulator, its geometric signal appears a median of 260 simulation steps earlier than the downstream herding event, with a 95\% confidence interval of [40, 380] across 24 paired comparisons. We also find that agent-level volatility signals emerge earlier than price-correlation signals by 40 steps, suggesting that coordination first forms among agents before appearing in prices. Finally, the effective vocabulary of LLM agents shrinks as herding develops, indicating that agents use increasingly similar behavioral patterns. 
+Herding—where agents align their behaviors and act collectively—is a central mechanism behind market fragility, systemic risk, and extreme financial events. Quantifying herding is therefore important for understanding market dynamics and enabling early risk monitoring. Existing approaches largely rely on price-based dispersion or correlation statistics, which are inherently delayed because they detect herding only after coordinated behavior has propagated into realized prices. We propose GeomHerd, a forward-looking geometric framework for quantifying herding. GeomHerd constructs an agent interaction graph with LLM simulation and tracks its mean Ollivier–Ricci curvature as a structural measure of collective coordination. Theoretically, we establish a mean-field bridge to the classical CSAD herding statistic, showing that GeomHerd captures an agent-level geometric precursor of the same collective alignment that price-based statistics observe only downstream. In experiments, GeomHerd identifies the onset of herding before it becomes visible in aggregate market behavior. GeomHerd's agent-graph geometric signal appears earlier than downstream aggregate indicators on the continuous-spin financial simulator: the upward detector on $\bar\kappa_{\mathrm{OR}}^{+}$ has conditional median lead \leadKappaBarVd{} steps (95\% CI \leadKappaBarVdCI{}) on supercritical trajectories, with paired lead advantages versus Srinivasan~2026 of \diffSrinVd{} steps (95\% CI \diffSrinVdCI{}, $n=\diffSrinVdNPairs{}$ supercritical pairs meeting pairing eligibility). We also find that agent-level volatility signals emerge earlier than price-correlation signals by 40 steps, suggesting that coordination first forms among agents before appearing in prices. Finally, the effective vocabulary of LLM agents shrinks as herding develops, indicating that agents use increasingly similar behavioral patterns. 
 \end{abstract}
 
 
@@ -495,7 +510,6 @@ A note on AUROC. The GeomHerd $\bar{\kappa}_{\mathrm{OR}}^{+}$ row reports AUROC
 \subsection{Scaling: agents $\times$ personas $\times$ seeds}
 \label{sec:scaling}
 
-\begin{sprintTwoBlock}
 A core question for the geometry$\times$LLM-multi-agent bridge is whether the conditional-lead claim holds as we scale agent population and persona heterogeneity. None of the published LLM-agent simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025} has reported a jointly-factored sweep on an emergent-event detector; this is the gap we fill. We sweep:
 \begin{itemize}[itemsep=1pt,topsep=1pt,leftmargin=1.6em]
   \item \textbf{Agent count.} $N\!\in\!\{20,60,200,600\}$.
@@ -503,7 +517,6 @@ A core question for the geometry$\times$LLM-multi-agent bridge is whether the co
   \item \textbf{Action-space dimensionality.} $|\mathcal{A}|\!\in\!\{3,5,7\}$.
 \end{itemize}
 The hypothesis from~\S\ref{sec:sign-decomp} is: conditional lead time should be roughly invariant to $N$ and $|\mathcal{P}|$ (both increase the substrate's expressive richness without changing the geometric averaging behavior); supercritical recall should increase modestly with $N$ (more edges support tighter cliques) and decrease with $|\mathcal{P}|$ (more personas dilute the global crystallization criterion). Bedrock-throttled compact preset (Haiku, prompt caching, 9 cells $\times$ 5 seeds $\times$ 500 steps) costs $\sim\$960$.
-\end{sprintTwoBlock}
 
 \subsection{Cross-substrate replication}
 \label{sec:cross-substrate}
@@ -512,7 +525,7 @@ We replay the headline protocol on three additional substrates with different mi
 
 (i) Vicsek self-driven-particle dynamics (App.~\ref{app:vicsek}). Tests whether the detector calibrated on financial substrates transfers to a non-financial collective-motion system. Scoring $\bar{\kappa}_{OR}$ at the polarization event yields AUROC $\approx\VicsekAUROC{}$ (95\% CI $[\VicsekAUROClo{},\,\VicsekAUROChi{}]$) on the $\eta$ sweep (see App.~\ref{app:vicsek}).
 
-(ii) LLM-agent substrate (Bedrock Claude Haiku, 8 personas; full grid deferred to App.~G). A pilot replay confirms that the agent-graph signal survives the move from numerical to LLM-driven action streams.
+(ii) LLM-agent substrate (Bedrock Claude Haiku, 8 personas; full $N\times|\mathcal{P}|\times|\mathcal{A}|$ grid deferred to follow-on work; see \S\ref{sec:scaling}). A pilot replay confirms that the agent-graph signal survives the move from numerical to LLM-driven action streams.
 
 (iii) 13F retrospective (App.~\ref{app:realdata}). Quarterly fund-as-agent graphs over 2007--2010 and 2020 stress windows. Qualitative consistency with documented stress periods; quantitative validation deferred to follow-on work.
 
@@ -576,7 +589,7 @@ Substituting the mean-field scaling into the CSAD-impact identity yields Eq.~\re
 \section{Calibration sweep, full table}
 \label{app:calibration}
 
-Operating-point sweep for the rolling-baseline CUSUM on $\kappa_{\mathrm{pos}}$ (mean curvature over positive edges), direction up, baseline snapshot window $35$ simulator steps, over a $5\times 5$ grid of $(k_\sigma,h_\sigma)$ on the v34d replay trace cache ($400$ trajectories). Generated by \texttt{scripts/calibrate\_cusum.py}; machine-readable summary in \texttt{MAGeomHerd/results/v34d\_calibration\_sweep/calibration\_summary.json}. The headline cell ($k_\sigma = 0.25$, $h_\sigma = 3$) is marked $\star$.
+Operating-point sweep for the rolling-baseline CUSUM on $\kappa_{\mathrm{pos}}$ (mean curvature over positive edges), direction up, baseline snapshot window $35$ simulator steps, over a $5\times 5$ grid of $(k_\sigma,h_\sigma)$ on the v34d replay trace cache ($400$ trajectories). Generated by \texttt{scripts/calibrate\_cusum.py}; machine-readable summary in \texttt{MAGeomHerd/results/v34d\_calibration\_sweep/calibration\_summary.json}. The sweep marks the highest-recall cell with $\star$ (Table~\ref{tab:app-calibration-sweep}); the headline $\bar\kappa_{\mathrm{OR}}^{+}$ row in Table~\ref{tab:precision_recall} uses a \emph{different} operating point $(k_\sigma,h_\sigma)=(2.0,4.0)$ chosen for subcritical FAR control on the supercritical pool, not maximum recall on the sweep grid.
 
 \begin{table}[p]
 \centering
@@ -695,7 +708,7 @@ Quarterly 13F co-holdings agent graph (funds as agents, Jaccard-overlap edges) o
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.92\linewidth]{fig_appE_sensitivity.png}
-  \caption{Sensitivity of headline geometry statistics to window and sparsification knobs (simulator bundle).}
+  \caption{Sensitivity of headline $\Delta$ to simulator and detector hyperparameters (populated when \texttt{sprint\_4/S1\_appE\_sensitivity/summary.json} is present; otherwise the asset generator emits an intentional layout placeholder).}
   \label{fig:appE-sensitivity}
 \end{figure}
 

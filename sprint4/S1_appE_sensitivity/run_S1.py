@@ -61,12 +61,23 @@ BASELINE_OP = {"N": 500, "T_w": 120, "sigma": 0.10, "theta_LLM": 0.5}
 
 def check_prereqs() -> Tuple[bool, List[str]]:
     """Verify Sprint 2 outputs exist before launching the long-pole."""
-    needed = [
-        REPO_ROOT / "results/sprint_2/A_ctz_path_a/summary.json",
-        REPO_ROOT / "results/sprint_2/B_llm_agent_fix/summary.json",
-        REPO_ROOT / "results/sprint_2/C_vicsek/summary.json",
-    ]
-    missing = [str(p) for p in needed if not p.exists()]
+    def _has(*names: str) -> bool:
+        for n in names:
+            for root in (
+                REPO_ROOT / "results/sprint_2",
+                REPO_ROOT / "MAGeomHerd/results/sprint_2",
+            ):
+                if (root / n / "summary.json").exists():
+                    return True
+        return False
+
+    missing: List[str] = []
+    if not _has("A_ctz_path_a", "v35_ctz_path_a"):
+        missing.append("CTZ sprint_2 summary (A_ctz_path_a or v35_ctz_path_a)")
+    if not _has("B_llm_agent_fix", "v35_llm_agent"):
+        missing.append("LLM sprint_2 summary (B_llm_agent_fix or v35_llm_agent)")
+    if not _has("C_vicsek", "v35_vicsek"):
+        missing.append("Vicsek sprint_2 summary (C_vicsek or v35_vicsek)")
     return (len(missing) == 0), missing
 
 
@@ -104,10 +115,11 @@ def run_e1_cell(
     ]
     logger.info("cmd: %s", " ".join(cmd))
     rc = subprocess.run(cmd, capture_output=True, text=True)
-    if rc.returncode != 0:
-        logger.error("E1 cell failed: %s", rc.stderr[:2000])
-        # Synthesize a minimal failed-cell record so the sweep aggregation
-        # still produces a complete table.
+    if rc.returncode != 0 or not summary_path.exists():
+        if rc.returncode == 0:
+            logger.error("E1 cell exited 0 but wrote no summary.json under %s", cell_dir)
+        else:
+            logger.error("E1 cell failed: %s", rc.stderr[:2000])
         result = {
             "param": param,
             "level": level,
@@ -116,7 +128,7 @@ def run_e1_cell(
             "ci_lo": None,
             "ci_hi": None,
             "status": "failed",
-            "stderr_tail": rc.stderr[-500:],
+            "stderr_tail": (rc.stderr or "")[-500:],
         }
         summary_path.write_text(json.dumps(result, indent=2))
         return result
@@ -151,7 +163,7 @@ def main() -> int:
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=REPO_ROOT / "results/sprint_4/S1_appE_sensitivity",
+        default=REPO_ROOT / "MAGeomHerd/results/sprint_4/S1_appE_sensitivity",
     )
     parser.add_argument(
         "--e1-driver",
@@ -169,6 +181,11 @@ def main() -> int:
         help="If Sprint 2 prereqs missing, fall back to synthetic — "
              "appendix table will be labeled [pseudo].",
     )
+    parser.add_argument(
+        "--pseudo-sweep",
+        action="store_true",
+        help="Skip the E1 driver and emit synthetic by_cell rows (figures/tables only).",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
@@ -183,10 +200,13 @@ def main() -> int:
         return 2
 
     rows: List[Dict] = []
-    if not args.e1_driver.exists() or not ok:
-        # Fall back to pseudo for the entire sweep.
-        logger.warning("Falling back to pseudo data (driver=%s, prereqs=%s)",
-                       args.e1_driver.exists(), ok)
+    if args.pseudo_sweep or not args.e1_driver.exists() or not ok:
+        if args.pseudo_sweep:
+            logger.info("Pseudo sweep: skipping E1 driver")
+        elif not ok:
+            logger.warning("Sprint 2 prereqs missing; synthetic App E (%s)", missing)
+        else:
+            logger.warning("E1 driver path missing; synthetic App E")
         for param, levels in SWEEP_GRID.items():
             for level in levels:
                 rows.append(synthetic_cell(param, level))

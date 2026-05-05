@@ -80,6 +80,20 @@ if [[ ! -f "${SUMMARY}" ]]; then
 EOF
 fi
 
+# Headline AUROC in the manuscript uses ``at_event`` rescoring, not the legacy
+# ``max`` rule in v35_vicsek/summary.json. Regenerate whenever per_trajectory
+# exists, and keep paper/auto in sync (preflight T3).
+RESCORE_DIR="MAGeomHerd/results/sprint_2/v35_vicsek_rescore"
+if [[ -f "${OUT_DIR}/per_trajectory.json" ]]; then
+    log "vicsek_rescore.py → ${RESCORE_DIR} (then paper/auto/vicsek_rescore_macros.tex)"
+    pyrun "${REPO_ROOT}/scripts/vicsek_rescore.py" \
+        --per-traj-json "${OUT_DIR}/per_trajectory.json" \
+        --out-dir "${RESCORE_DIR}" \
+        --eta-critical 1.6 \
+        --abm-headline-auroc 0.91 --abm-ci 0.88 0.94
+    cp "${RESCORE_DIR}/vicsek_rescore_macros.tex" "${REPO_ROOT}/paper/auto/vicsek_rescore_macros.tex"
+fi
+
 GATE_VERDICT=$(pyrun -c "import json,sys; print(json.load(open(sys.argv[1]))['gate']['verdict'])" "${SUMMARY}")
 AUROC_VICSEK="n/a"
 if [[ -f "${OUT_DIR}/auroc_vs_abm.json" ]]; then
