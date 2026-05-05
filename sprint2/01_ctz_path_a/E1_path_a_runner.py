@@ -194,9 +194,18 @@ def _run_one_trajectory(args: dict) -> dict:
     kappa_p_arr = np.asarray(pa_res["traj"]["kappa_p"], dtype=float)
     snap_t_arr = np.asarray(pa_res["traj"]["snap_times"], dtype=int)
 
-    # Apply κ̄_OR k_sigma threshold on the *kappa_bar* trajectory itself,
-    # mirroring the E1 driver's detector on a flow-step-relative z-score.
-    kb_arr = np.asarray(pa_res["traj"]["kappa_bar"], dtype=float)
+    # Apply κ̄⁺ (or κ̄ fallback) k_sigma threshold on the curvature trajectory,
+    # mirroring the CWS E1 driver's detector on a flow-step-relative z-score.
+    #
+    # Headline scalar is κ̄⁺ (mean curvature over positive-curvature edges)
+    # per DATA_SHEET §2.10, which migrated CWS from kappa_bar to
+    # kappa_pos_mean on 2026-05-04 and lifted recall from 0.046 → 0.458.
+    # CTZ Path A inherits the same migration via the next two lines:
+    # the κ̄⁺ scalar comes from the Path-A trajectory builder if present,
+    # falling back to the global mean for caches generated before this patch.
+    _traj = pa_res["traj"]
+    _scalar_key = "kappa_pos_mean" if "kappa_pos_mean" in _traj else "kappa_bar"
+    kb_arr = np.asarray(_traj[_scalar_key], dtype=float)
     baseline_mask = snap_t_arr < baseline_T
     kb_baseline = kb_arr[baseline_mask][np.isfinite(kb_arr[baseline_mask])]
     kappa_bar_alarm_t = -1

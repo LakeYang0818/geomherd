@@ -129,7 +129,11 @@ def run_sanity(
 
     # --- Statistics + gate ---------------------------------------------------
     def _trace_stats(name: str, traj: dict) -> dict:
-        kb = np.asarray(traj["kappa_bar"], dtype=float)
+        # Prefer κ̄⁺ when emitted by the Path-A trajectory builder
+        # (headline scalar; DATA_SHEET §2.10). Fall back to global κ̄ on
+        # caches generated before the κ̄⁺ migration.
+        scalar_key = "kappa_pos_mean" if "kappa_pos_mean" in traj else "kappa_bar"
+        kb = np.asarray(traj[scalar_key], dtype=float)
         finite = kb[np.isfinite(kb)]
         if len(finite) == 0:
             return {

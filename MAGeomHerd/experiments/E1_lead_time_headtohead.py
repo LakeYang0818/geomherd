@@ -1065,6 +1065,45 @@ def load_config(path: Path) -> Dict:
         return yaml.safe_load(f)
 
 
+def apply_sprint4_s1_override(cfg: Dict[str, Any], key: str, raw: str) -> None:
+    """Single ``KEY=VALUE`` from ``--override`` (Sprint 4 App E sweeps)."""
+    key = key.strip()
+    raw = raw.strip()
+    if key == "N":
+        n = int(float(raw))
+        cws = cfg.get("substrates", {}).get("cws", {})
+        if not cws.get("enabled", False):
+            return
+        p = cws.setdefault("params", {})
+        p["N_noise"] = n
+        p["N_fund"] = max(1, n // 10)
+    elif key == "T_w":
+        w = int(float(raw))
+        for d in cfg.get("diagnostics", {}).values():
+            if not isinstance(d, dict):
+                continue
+            cc = d.get("corr_cfg")
+            if isinstance(cc, dict) and "window" in cc:
+                cc["window"] = w
+            ag = d.get("agent_graph_cfg")
+            if isinstance(ag, dict) and "window" in ag:
+                ag["window"] = w
+    elif key == "sigma":
+        sig = float(raw)
+        cws = cfg.get("substrates", {}).get("cws", {})
+        if cws.get("enabled", False):
+            cws.setdefault("params", {})["kappa_sigma"] = sig
+    elif key == "theta_LLM":
+        t = float(raw)
+        llm = cfg.get("substrates", {}).get("llm_agent", {})
+        params = llm.setdefault("params", {})
+        params.setdefault("llm", {})["temperature"] = t
+    else:
+        raise SystemExit(
+            f"Unknown --override key {key!r} "
+            f"(expected N, T_w, sigma, theta_LLM)")
+
+
 def apply_quick(cfg: Dict) -> Dict:
     """Apply ``quick:`` overrides; propagates snap_every, knn_k, event_window."""
     q = cfg.get("quick", {})
@@ -1128,6 +1167,19 @@ def main():
         help="Override sweep.n_seeds_per_value after --quick (calibration).",
     )
     ap.add_argument(
+        "--n-seeds",
+        type=int,
+        default=None,
+        help="Alias for --n-seeds-per-value (Sprint 4 S1 launcher).",
+    )
+    ap.add_argument(
+        "--override",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="Repeatable App E sensitivity override (N, T_w, sigma, theta_LLM).",
+    )
+    ap.add_argument(
         "--kappa-bar-k-sigma",
         type=float,
         default=None,
@@ -1155,8 +1207,19 @@ def main():
     cfg = load_config(cfg_path)
     if args.quick:
         cfg = apply_quick(cfg)
-    if args.n_seeds_per_value is not None:
-        cfg.setdefault("sweep", {})["n_seeds_per_value"] = int(args.n_seeds_per_value)
+    seeds_override = (
+        args.n_seeds_per_value
+        if args.n_seeds_per_value is not None
+        else args.n_seeds
+    )
+    if seeds_override is not None:
+        cfg.setdefault("sweep", {})["n_seeds_per_value"] = int(seeds_override)
+
+    for spec in args.override or []:
+        if "=" not in spec:
+            raise SystemExit(f"--override expects KEY=VALUE, got {spec!r}")
+        o_key, o_val = spec.split("=", 1)
+        apply_sprint4_s1_override(cfg, o_key, o_val)
 
     kb = cfg.get("diagnostics", {}).get("geomherd_kappa_bar")
     if kb is not None:

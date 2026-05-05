@@ -40,10 +40,13 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+import math
+
 import numpy as np
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+E1_MODULE = "MAGeomHerd.experiments.E1_lead_time_headtohead"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -81,29 +84,59 @@ def check_prereqs() -> Tuple[bool, List[str]]:
     return (len(missing) == 0), missing
 
 
+def _headline_delta_from_cell(cell_dir: Path) -> Tuple[str, Dict]:
+    path = cell_dir / "delta_agent_vs_corr.json"
+    data = json.loads(path.read_text())
+    for sub in ("cws", "ctz", "llm_agent"):
+        if sub in data:
+            return sub, data[sub]
+    if not data:
+        raise ValueError("empty delta_agent_vs_corr.json")
+    k = next(iter(data))
+    return k, data[k]
+
+
+def _cell_result_from_e1_out(
+    param: str, level, n_seeds: int, cell_dir: Path,
+) -> Dict:
+    sub, d = _headline_delta_from_cell(cell_dir)
+    med = d.get("median_delta")
+    ok = med is not None and isinstance(med, (int, float)) and math.isfinite(med)
+    return {
+        "param": param,
+        "level": level,
+        "n_seeds": n_seeds,
+        "median_delta": med,
+        "ci_lo": d.get("ci_lower"),
+        "ci_hi": d.get("ci_upper"),
+        "status": "ok" if ok else "failed",
+        "substrate": sub,
+        "n_paired": d.get("n_paired"),
+    }
+
+
 def run_e1_cell(
     param: str,
     level,
     n_seeds: int,
     out_dir: Path,
-    e1_driver: Path,
 ) -> Dict:
-    """Launch the existing E1 driver with one parameter overridden.
-
-    The driver is expected to live at MAGeomHerd/driver.py and accept a
-    --config argument plus --override key=value pairs. The actual driver
-    is the existing one used for Sprint 1.5c, untouched.
-    """
+    """Run E1 once with ``--override`` via ``E1_lead_time_headtohead`` CLI."""
     cell_dir = out_dir / f"{param}_{level}"
     cell_dir.mkdir(parents=True, exist_ok=True)
     summary_path = cell_dir / "summary.json"
+    delta_path = cell_dir / "delta_agent_vs_corr.json"
+
     if summary_path.exists():
-        logger.info("cell %s=%s already done, loading", param, level)
-        return json.loads(summary_path.read_text())
+        prev = json.loads(summary_path.read_text())
+        if prev.get("status") == "ok" and delta_path.exists():
+            logger.info("cell %s=%s already done, loading", param, level)
+            return prev
 
     cmd = [
         sys.executable,
-        str(e1_driver),
+        "-m",
+        E1_MODULE,
         "--config",
         str(REPO_ROOT / "MAGeomHerd/configs/E1_headtohead_v34c_cws_scale2.yaml"),
         "--override",
@@ -115,11 +148,8 @@ def run_e1_cell(
     ]
     logger.info("cmd: %s", " ".join(cmd))
     rc = subprocess.run(cmd, capture_output=True, text=True)
-    if rc.returncode != 0 or not summary_path.exists():
-        if rc.returncode == 0:
-            logger.error("E1 cell exited 0 but wrote no summary.json under %s", cell_dir)
-        else:
-            logger.error("E1 cell failed: %s", rc.stderr[:2000])
+    if rc.returncode != 0:
+        logger.error("E1 cell failed (rc=%s): %s", rc.returncode, (rc.stderr or "")[:2000])
         result = {
             "param": param,
             "level": level,
@@ -130,9 +160,30 @@ def run_e1_cell(
             "status": "failed",
             "stderr_tail": (rc.stderr or "")[-500:],
         }
-        summary_path.write_text(json.dumps(result, indent=2))
+        summary_path.write_text(json.dumps(result, indent=2, default=str))
         return result
-    return json.loads(summary_path.read_text())
+    if not delta_path.exists():
+        logger.error(
+            "E1 cell exited 0 but wrote no delta_agent_vs_corr.json under %s",
+            cell_dir,
+        )
+        if rc.stdout:
+            logger.error("stdout tail: %s", rc.stdout[-1500:])
+        result = {
+            "param": param,
+            "level": level,
+            "n_seeds": n_seeds,
+            "median_delta": None,
+            "ci_lo": None,
+            "ci_hi": None,
+            "status": "failed",
+            "stderr_tail": (rc.stderr or "")[-500:],
+        }
+        summary_path.write_text(json.dumps(result, indent=2, default=str))
+        return result
+    out = _cell_result_from_e1_out(param, level, n_seeds, cell_dir)
+    summary_path.write_text(json.dumps(out, indent=2, default=str))
+    return out
 
 
 def aggregate_sweep(rows: List[Dict]) -> pd.DataFrame:
@@ -165,11 +216,6 @@ def main() -> int:
         type=Path,
         default=REPO_ROOT / "MAGeomHerd/results/sprint_4/S1_appE_sensitivity",
     )
-    parser.add_argument(
-        "--e1-driver",
-        type=Path,
-        default=REPO_ROOT / "MAGeomHerd/driver.py",
-    )
     parser.add_argument("--n-seeds", type=int, default=20)
     parser.add_argument(
         "--quick", action="store_true",
@@ -200,20 +246,18 @@ def main() -> int:
         return 2
 
     rows: List[Dict] = []
-    if args.pseudo_sweep or not args.e1_driver.exists() or not ok:
+    if args.pseudo_sweep or not ok:
         if args.pseudo_sweep:
             logger.info("Pseudo sweep: skipping E1 driver")
         elif not ok:
             logger.warning("Sprint 2 prereqs missing; synthetic App E (%s)", missing)
-        else:
-            logger.warning("E1 driver path missing; synthetic App E")
         for param, levels in SWEEP_GRID.items():
             for level in levels:
                 rows.append(synthetic_cell(param, level))
     else:
         for param, levels in SWEEP_GRID.items():
             for level in levels:
-                cell = run_e1_cell(param, level, n_seeds, args.out_dir, args.e1_driver)
+                cell = run_e1_cell(param, level, n_seeds, args.out_dir)
                 cell["param"] = param
                 cell["level"] = level
                 rows.append(cell)

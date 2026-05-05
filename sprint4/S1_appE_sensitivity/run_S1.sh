@@ -17,7 +17,6 @@ echo "[S1] starting App E sensitivity sweeps at $(date -u +%FT%TZ)"
 
 ARGS=(
   --out-dir "${TASK_DIR}"
-  --e1-driver "${REPO_ROOT}/MAGeomHerd/driver.py"
   --n-seeds 20
 )
 if [[ "${S1_QUICK:-0}" == "1" ]];        then ARGS+=(--quick); fi

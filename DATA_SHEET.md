@@ -1,4 +1,4 @@
-# GeomHerd DATA_SHEET — v3.3 (2026-05-04)
+# GeomHerd DATA_SHEET — v3.4 (2026-05-04 evening)
 
 > **Purpose.** Every numeric claim in `paper/main.tex` is registered here
 > with its producer file. If a claim's producer is missing, the claim
@@ -162,6 +162,89 @@ modes; they encode different hypotheses. The cross-substrate aggregator
 records the loaded CWS bundle mode in `gate.CWS_gate_mode` next to
 `gate.CWS_G1_PASS`.
 
+### §1.9 NEW (v3.4) — CTZ Path A migration to κ̄⁺ scalar
+
+**Status:** patch ready, EC2 rerun pending.
+
+**Background.** On 2026-05-04 (v3.2) the CWS headline migrated from
+the global `kappa_bar` to `kappa_pos_mean` (κ̄⁺). The CWS YAML pins
+`curvature_scalar: kappa_pos_mean`. On the same supercritical replay
+cache, recall went from 0.046 (global) to 0.458 (κ̄⁺) — a 10× lift.
+
+**Bug.** The CTZ Path A pipeline did not pick up that migration. Two
+files in `sprint2/01_ctz_path_a/` operate on global `kappa_bar`:
+
+1. `agent_graph_path_a.path_a_agent_graph_trajectory` emits only
+   `kappa_bar` (line 32366 in the condensed code dump), not
+   `kappa_pos_mean`. The CWS counterpart in
+   `common/geometry/agent_graph.py:9619-9665` emits both.
+2. `E1_path_a_runner._run_one_trajectory` reads
+   `pa_res["traj"]["kappa_bar"]` (line 32979) and applies the upward
+   z-score gate to global κ̄, not to κ̄⁺.
+
+**Symptom.** Pre-patch CTZ summary on 240 supercriticals:
+`geomherd_kappa_bar.TPR = 0.000`, `n_fires_super = 0`,
+`n_fires_sub = 0`. The κ̄_OR alarm fires zero times anywhere on this
+substrate, while every other detector fires somewhere on
+subcriticals (FPR 0.025–0.59). That "zero fires anywhere" is the tell
+that the alarm scalar is saturated against its baseline, not just
+under-tuned.
+
+**Fix.** Two-file 8-line patch (companion document `CTZ_FIX_PATCH.md`,
+unified diff `CTZ_FIX.patch`):
+
+- **Patch 1** — `agent_graph_path_a.py`: add `kappa_pos_mean` field
+  to `path_a_agent_graph_trajectory`, computed via
+  `metrics["kappa_distribution"][ks > 0].mean()` exactly as the
+  CWS implementation does.
+- **Patch 2** — `E1_path_a_runner.py`: read `kappa_pos_mean` from
+  `pa_res["traj"]` if present, fall back to `kappa_bar` for old
+  caches.
+- **Patch 3** (style-only) — `sanity_ctz_path_a.py`: same scalar
+  read in the trace-stats helper for consistency.
+
+**Producer post-patch.** After EC2 rerun
+`bash sprint2/01_ctz_path_a/run_sprint_2a_ctz.sh --full`,
+expected outputs at
+`MAGeomHerd/results/sprint_2/v35_ctz_path_a/`:
+
+| Artifact | Expected change |
+|---|---|
+| `summary.json:diagnostic_health.geomherd_kappa_bar.TPR` | 0.000 → ≥ 0.02 (gate floor); reasonable target 0.05–0.20 |
+| `summary.json:gate.fire_rate_pass` | false → true |
+| `summary.json:gate.lead_pass` | false → true (any positive marginal cond. median lead) |
+| `summary.json:gate.verdict` | FAIL → PASS |
+| `per_trajectory.json:[*].alarms.geomherd_kappa_bar` | mostly -1 → ≥ 0 on a non-trivial fraction of supercriticals |
+| `sanity/sanity.json:path_a_stats.range` | unchanged (sanity uses Path A trace; this is ratio vs binary baseline) |
+
+If the rerun comes back with `gate.verdict: FAIL` *after* the patch,
+the failure mode is one of two upstream issues that the runner shares
+with all baselines (per `CTZ_FIX_PATCH.md §7`):
+
+1. **Event detection silent on CTZ.** Every non-κ̄_OR detector also
+   has `n_fires_super = 0` pre-patch. After the patch κ̄_OR moves;
+   if other detectors still don't, inspect
+   `per_trajectory.json:[*].event_t`: if `-1` on most supercritical
+   rows, the rolling-mean event detector
+   (`E1_path_a_runner._detect_event_t`) is not firing because CTZ's
+   return ramp differs from CWS's. Tune `ramp.k_sigma_event` from
+   2.5 toward 2.0 OR `ramp.event_window` from 10 toward 5.
+2. **Genuine CTZ-substrate non-lead.** If event_t is healthy and
+   κ̄_OR fires but `marginal_cond_median_lead ≤ 0`, the κ̄_OR signal
+   on Chen-2013 asymmetric ABM may genuinely lag the return ramp by
+   median rather than lead it. That would be a substrate-specific
+   physics finding, not a code bug; document it and fall back to
+   "Vicsek + LLM as the two non-CWS substrates" claim per
+   MASTERPLAN §8.1.
+
+**Why we are confident the κ̄⁺ migration is the right fix here.**
+The same migration on CWS lifted recall 10× on a structurally
+similar baseline-saturation problem. Tuning the YAML knobs
+(`knn_k`, `window`, `k_sigma`) before fixing the scalar would amplify
+noise but cannot escape a saturated baseline; the post-patch tuning
+ladder remains useful for fine-tuning recall *after* κ̄⁺ is wired.
+See `CTZ_FIX_PATCH.md §4` for the full counter-argument.
+
 ---
 
 ## §2 · Pending producers (`\provisional{}` where surfaced in text)
@@ -210,6 +293,10 @@ Producer: `MAGeomHerd/results/v34d_kappa_pos_mean_diag/diagnostic_summary.json` 
 **Verdict (2026-05-04).** Headline **upward** CUSUM should use **κ̄⁺** (mean curvature over edges with κ>0). On 240 supercritical v34d replays: recall ≈0.046 (global κ̄) vs ≈0.458 (κ̄⁺); paired lead (κ̄⁺ − κ̄) median +30 steps, 95% CI [10, 50], `n_paired=11` where both detectors fire pre-event.
 
 **Implementation** (config + code; refresh Table~2 via §2.2): `curvature_scalar: kappa_pos_mean` under `geomherd_kappa_bar` in `MAGeomHerd/configs/E1_headtohead_v34d_cws_binary.yaml`; `common/geometry/agent_graph.py` emits `kappa_pos_mean`; `MAGeomHerd/experiments/E1_lead_time_headtohead.py` reads `curvature_scalar` (default `kappa_bar` for legacy YAML).
+
+**v3.4 NEW.** CTZ Path A pipeline now also emits `kappa_pos_mean` via
+the patch in §1.9; runner falls back to `kappa_bar` for old caches.
+Validation pending EC2 rerun.
 
 ### §2.11 Decomposed ablation Table 4 (pending sweep detail)
 
@@ -284,6 +371,7 @@ have **no producer** and **must not be put back into the paper**.
 | "GeomHerd is a forward-looking herding detector" (without sparsity caveat) | The 11.7% recall on supercriticals is a load-bearing number; abstract must not hide it. | Limitations paragraph explicit about sparsity. Profile column in Table 2. |
 | "40-step earlier than price-correlation signals" (V_eff vs price corr.) | Citation of `compute_veff_kappa_xcorr.py` output but the +40 number is from the v2 dropped-claim batch. | V_eff framing is preserved as the lightweight NLP-side detector; the +40 cross-correlation peak-lag claim has been kept in the abstract draft as collaborator-suggested but is wrapped in language ("agent-level volatility signals emerge earlier") that does not commit to a specific step-count until Sprint 2 V_eff/κ̄ x-corr producer is online. |
 | "β_- precision = 1.00, FAR = 0.00" (v3.0 abstract & Table 3) | Producer `beta_minus_summary.json` had `n_sub = 0`; the v1 of `beta_minus_detector.py` silently emitted `precision = 1.00` from `tp / (tp + 0)`, which is mechanically true but vacuous (the cache contains no opportunity for false positives). | The v3.1 `beta_minus_detector_v2.py` emits `n/a` macros when `n_sub = 0` and `\betaMinusCaveatActive = 1` for inline paper text. After running the subcritical extension, real numbers replace the `n/a` macros. |
+| **NEW (v3.4)** "CTZ recall lifted by knn_k 10→12 / window 100→80 / k_sigma 2.0→1.75" | The YAML's documented escalation ladder treats a *symptom* (low recall on tunable threshold) but the actual bug is the scalar source. Tuning knobs without the scalar fix amplifies noise but cannot escape a saturated baseline. See `CTZ_FIX_PATCH.md §4`. | Patch the κ̄⁺ scalar wiring (§1.9). YAML knobs become a second-pass fine-tuning lever after κ̄⁺ is correct, not the primary fix. |
 
 ---
 
@@ -299,6 +387,16 @@ have **no producer** and **must not be put back into the paper**.
 
 ## §6 · Changelog
 
+- **v3.4 (2026-05-04 evening):**
+  - Paper bumped to v2.2 (citation-free abstract, all numerics retained).
+  - **CTZ Path A bug located (§1.9).** Two-file 8-line patch ready
+    (`CTZ_FIX_PATCH.md`, `CTZ_FIX.patch`); EC2 rerun pending. Companion
+    inventory of frontend/backend remaining work in
+    `MANUSCRIPT_REVIEW_INVENTORY.md`.
+  - §4 adds a dropped-claim row for the YAML-knob escalation that the
+    intermediate diagnosis suggested before the κ̄⁺ scalar bug was
+    located.
+  - §2.10 records the κ̄⁺ wiring extension into the CTZ Path A pipeline.
 - **v3.3 (2026-05-04):** Gate refactor — dispatch on `gate.mode`. New
   `v34d_sparse` mode aligns the Sprint-2 substrate gate with the
   manuscript's headline operating point (sparse high-precision κ̄⁺,

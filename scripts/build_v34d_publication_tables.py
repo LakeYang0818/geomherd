@@ -7,6 +7,7 @@ publication-ready artifacts:
 
   1. precision_recall_lead_table.tex   — Table 2 row data (latex tabular)
   2. v34d_macros.tex                    — \diff*Vd, \p*Vd, \leadKappaBarVd,
+                                          \leadKappaBarVdCI (same conditional_lead CI as Table 2),
                                           \recallKappaBarPctSuperVd, … for \input{} in main.tex
 
 Inputs:
@@ -204,9 +205,22 @@ def build_macros(panel: Dict, paired: Dict, lead: Dict, substrate: str) -> str:
         emit(f"{stem}NPairs", _fmt_num(n))
         emit(f"p{stem[4:]}", _fmt_p(b.get("p_value")))
 
-    # Conditional lead for geomherd_kappa_bar (κ̄⁺ when curvature_scalar=kappa_pos_mean)
-    emit("leadKappaBarVd",   _fmt_num(lt_kbar.get("median_lead")))
-    emit("leadKappaBarVdCI", _fmt_ci(lt_kbar.get("ci_lower"), lt_kbar.get("ci_upper")))
+    # Conditional lead for geomherd_kappa_bar — median + CI match Table 2 (panel
+    # conditional_lead). Detection-rate/n still come from lead_times_summary.json.
+    cl = panel_kbar.get("conditional_lead") or {}
+    med = cl.get("median_lead")
+    if med is None or (isinstance(med, float) and math.isnan(med)):
+        med = lt_kbar.get("median_lead")
+    ci_lo, ci_hi = cl.get("ci_lo"), cl.get("ci_hi")
+    if (
+        ci_lo is None
+        or ci_hi is None
+        or (isinstance(ci_lo, float) and math.isnan(ci_lo))
+        or (isinstance(ci_hi, float) and math.isnan(ci_hi))
+    ):
+        ci_lo, ci_hi = lt_kbar.get("ci_lower"), lt_kbar.get("ci_upper")
+    emit("leadKappaBarVd",   _fmt_num(med))
+    emit("leadKappaBarVdCI", _fmt_ci(ci_lo, ci_hi))
     emit("recallKappaBarVd", _fmt_num(lt_kbar.get("detection_rate"), 3))
     emit("nKappaBarVd",      _fmt_num(lt_kbar.get("n")))
     dr = lt_kbar.get("detection_rate")
