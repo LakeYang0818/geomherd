@@ -3,7 +3,8 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-TASK_DIR="${REPO_ROOT}/results/sprint_3/T3_3_firing_time"
+# Keep in sync with paper_assets (prefers MAGeomHerd/results/.../grid.csv).
+TASK_DIR="${REPO_ROOT}/MAGeomHerd/results/sprint_3/T3_3_firing_time"
 SUMMARY="${TASK_DIR}/summary.json"
 
 if [[ -f "${SUMMARY}" && "${FORCE:-0}" != "1" ]]; then

@@ -120,6 +120,20 @@ def main() -> int:
     fig, ax = plt.subplots(figsize=(7.0, 2.8))
     ax.plot(dates, yplot, color="#1976d2", lw=1.0)
 
+    if np.all(np.isfinite(yplot)) and float(np.nanmax(np.abs(yplot))) < 1e-9:
+        ax.text(
+            0.5,
+            0.55,
+            "Zero-density placeholder (no edges in this 20-fund stub).\n"
+            r"Qualitative stress bands only — $\bar{\kappa}_{OR}$ trajectory pending.",
+            transform=ax.transAxes,
+            ha="center",
+            va="center",
+            fontsize=7,
+            style="italic",
+            color="#546e7a",
+        )
+
     # Stress bands.
     bands = [
         ("GFC",         "2007-08-01", "2009-06-30"),

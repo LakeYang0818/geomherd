@@ -91,7 +91,16 @@ def main() -> int:
     packed = _legacy_auroc_curve(summary or {})
     rescore = _rescore_curve()
 
-    if packed is not None:
+    # Prefer headline rescore (at_event AUROC / geometry score vs η), then legacy
+    # per-η AUROC series; pooled horizontal AUROC is last-resort (often misleading
+    # on the η axis unless explicitly annotated).
+    if rescore is not None:
+        etas, meds, rule = rescore
+        ax.plot(etas, meds, "o-", color="#1976d2", lw=1.4, markersize=6)
+        ax.set_ylabel(f"Median geometric score ({rule})")
+        ax.set_title(f"App C — Vicsek regime separation ({rule})")
+        # Do not overlay headline AUROC here: y is a geometry score, not AUROC.
+    elif packed is not None:
         eta_levels, auroc, ci_lo, ci_hi = packed
         auroc_a = np.array([np.nan if v is None else float(v) for v in auroc])
         n = len(eta_levels)
@@ -104,24 +113,8 @@ def main() -> int:
         yerr = np.array([auroc_a - lo_a, hi_a - auroc_a])
         ax.errorbar(eta_levels, auroc_a, yerr=yerr,
                     fmt="o-", color="#1976d2", capsize=5, capthick=1.2, lw=1.4)
-        ax.set_ylabel("AUROC (V_a > 0.5 first crossing)")
+        ax.set_ylabel("AUROC")
         ax.set_title("App C — Vicsek OOD herding detection")
-    elif rescore is not None:
-        etas, meds, rule = rescore
-        ax.plot(etas, meds, "o-", color="#1976d2", lw=1.4, markersize=6)
-        ax.set_ylabel(f"Median geometric score (at-event, {rule})")
-        ax.set_title(f"App C — Vicsek regime separation ({rule})")
-        rs_path = (REPO_ROOT / "MAGeomHerd/results/sprint_2/v35_vicsek_rescore/"
-                   "vicsek_rescore_summary.json")
-        if rs_path.exists():
-            rs = json.loads(rs_path.read_text())
-            hl = rs.get("headline_auroc")
-            hci = rs.get("headline_auroc_ci") or [None, None]
-            if hl is not None:
-                ax.axhline(float(hl), color="#d32f2f", lw=1.0, ls="-",
-                           alpha=0.85, label="headline AUROC")
-            if hci[0] is not None and hci[1] is not None:
-                ax.axhspan(float(hci[0]), float(hci[1]), color="#d32f2f", alpha=0.08)
     else:
         glo = safe_get(summary, "auroc", default=None)
         ci = safe_get(summary, "auroc_ci", default=[None, None])
@@ -137,20 +130,50 @@ def main() -> int:
             plt.close(fig2)
             print(f"  [{status.upper()}] fig6_vicsek.png (minimal)")
             return 0
-        ax.axhline(float(glo), color="#1976d2", lw=1.4,
-                   label=f"pooled AUROC={float(glo):.2f}")
-        if isinstance(ci, (list, tuple)) and len(ci) == 2:
-            if ci[0] is not None and ci[1] is not None:
-                ax.axhspan(float(ci[0]), float(ci[1]), color="#1976d2", alpha=0.12)
+        # Pooled AUROC: draw constant band vs η grid so the x-axis matches Vicsek sweep.
+        eta_markers = [0.5, 1.0, 1.6, 2.0, 2.5]
+        glo_f = float(glo)
+        ax.plot(eta_markers, [glo_f] * len(eta_markers), "o-", color="#1976d2",
+                lw=1.4, markersize=5,
+                label=f"pooled AUROC={glo_f:.2f} (legacy max rule)")
+        if isinstance(ci, (list, tuple)) and len(ci) == 2 \
+                and ci[0] is not None and ci[1] is not None:
+            lo_c, hi_c = float(ci[0]), float(ci[1])
+            ax.fill_between(eta_markers, lo_c, hi_c, color="#1976d2", alpha=0.12)
+        ax.set_xlim(0.35, 2.65)
         ax.set_ylabel("AUROC")
-        ax.set_title("App C — Vicsek (pooled AUROC only)")
+        ax.set_title("App C — Vicsek (pooled AUROC; prefer rescore for headline)")
+        ax.text(
+            0.02,
+            0.06,
+            "Flat curve = single pooled AUROC from summary.json,\n"
+            "not per-\\(\\eta\\) discrimination; run vicsek_rescore for headline.",
+            transform=ax.transAxes,
+            fontsize=6,
+            color="#616161",
+            va="bottom",
+        )
 
-    ax.axhline(0.5, color="grey", lw=0.5, ls="--", label="random")
-    ax.axhline(0.78, color="#388e3c", lw=0.8, ls=":",
-               label="App C target: 0.78", alpha=0.7)
     ax.set_xlabel("Vicsek noise η")
-    ax.set_ylim(0.4, 1.0)
-    ax.legend(loc="lower left", fontsize=7)
+    if rescore is not None:
+        ax.margins(y=0.12)
+        ax.text(
+            0.99,
+            0.02,
+            "Y-axis: median geometry score at event (not AUROC). "
+            "Reported headline AUROC is in the main text / macros.",
+            transform=ax.transAxes,
+            ha="right",
+            va="bottom",
+            fontsize=5.5,
+            color="#616161",
+        )
+    else:
+        ax.axhline(0.5, color="grey", lw=0.5, ls="--", label="random")
+        ax.axhline(0.78, color="#388e3c", lw=0.8, ls=":",
+                   label="App C target: 0.78", alpha=0.7)
+        ax.set_ylim(0.4, 1.0)
+        ax.legend(loc="lower left", fontsize=7)
     render_status_badge(ax, status)
     fig.tight_layout()
     save_figure(fig, "fig6_vicsek")

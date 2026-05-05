@@ -58,13 +58,21 @@ def _row_metrics(panel: Dict, lead: Dict, substrate: str = "cws") -> Dict[str, s
     kbar = panel.get("geomherd_kappa_bar", {})
     cl = kbar.get("conditional_lead", {})
     lead_kbar = lead.get(substrate, {}).get("geomherd_kappa_bar", {})
+    # Median lead and its CI must come from the same object: `conditional_lead`
+    # in extended_metrics_panel.json. Mixing median from `conditional_lead` with
+    # CI from lead_times_summary.json produced inconsistent rows (e.g. [10,407]
+    # vs median 178 while ci_lo/ci_hi in the panel were [71,407]).
+    ci_lo = cl.get("ci_lo")
+    ci_hi = cl.get("ci_hi")
+    if ci_lo is None or ci_hi is None:
+        ci_lo = lead_kbar.get("ci_lower")
+        ci_hi = lead_kbar.get("ci_upper")
     return {
         "precision":   _fmt(kbar.get("precision"), 2),
         "recall":      _fmt(kbar.get("recall"), 2),
         "auroc":       _fmt(kbar.get("auroc"), 2),
         "median_lead": _fmt(cl.get("median_lead"), 0),
-        "ci":          (f"[{_fmt(lead_kbar.get('ci_lower'), 0)}, "
-                        f"{_fmt(lead_kbar.get('ci_upper'), 0)}]"),
+        "ci":          (f"[{_fmt(ci_lo, 0)}, {_fmt(ci_hi, 0)}]"),
     }
 
 

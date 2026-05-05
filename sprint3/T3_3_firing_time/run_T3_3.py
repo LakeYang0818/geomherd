@@ -15,8 +15,8 @@ App F Table 7.
 
 Inputs: closed Sprint 1.5c CWS run with per-seed κ̄_OR trajectories.
 Outputs:
-- results/sprint_3/T3_3_firing_time/grid.csv
-- results/sprint_3/T3_3_firing_time/summary.json
+- MAGeomHerd/results/sprint_3/T3_3_firing_time/grid.csv
+- MAGeomHerd/results/sprint_3/T3_3_firing_time/summary.json
 - paper/figures/fig_appF_firing_grid.png  — written by MAGeomHerd/paper_assets/
 """
 from __future__ import annotations
@@ -38,6 +38,55 @@ if str(REPO_ROOT) not in sys.path:
 from sprint3.traj_bundle_keys import try_traj_key_from_bundle_dir  # noqa: E402
 
 logger = logging.getLogger("T3.3")
+
+
+def _events_aligned_to_kappa(
+    events_raw: np.ndarray, T_kappa: int
+) -> Tuple[np.ndarray, int]:
+    """Align event masks to the κ̄_OR timeline.
+
+    Closed runs sometimes store ``events`` on the ABM clock (length L) while
+    ``kappa_or`` has one scalar per rolling window (length T ≪ L). Without
+    pooling, τ* falls outside the κ horizon and every geometry fire is counted
+    as a false alarm — ``median_delta`` is always NaN (empty heatmap).
+
+    When ``L`` is an integer multiple of ``T``, we pool each block of ``L/T``
+    steps with logical OR to obtain one label per κ step and set τ* to the
+    first pooled True index.
+    """
+    ev = np.asarray(events_raw).astype(bool)
+    L, T = len(ev), int(T_kappa)
+    if T <= 0:
+        return np.zeros(0, dtype=bool), 0
+    if L == T:
+        on = np.where(ev)[0]
+        tau = int(on[0]) if len(on) > 0 else T
+        return ev, tau
+    if L > T and L % T == 0:
+        chunk = L // T
+        pooled = np.array(
+            [ev[i * chunk : (i + 1) * chunk].any() for i in range(T)],
+            dtype=bool,
+        )
+        on = np.where(pooled)[0]
+        tau = int(on[0]) if len(on) > 0 else T
+        logger.info(
+            "Pooled events length %d → %d (chunk=%d) for κ timeline alignment",
+            L,
+            T,
+            chunk,
+        )
+        return pooled, tau
+    # Legacy fallback: truncate / pad (may still mis-align; better than silent garbage)
+    if L > T:
+        ev = ev[:T]
+    else:
+        pad = np.zeros(T, dtype=bool)
+        pad[:L] = ev
+        ev = pad
+    on = np.where(ev)[0]
+    tau = int(on[0]) if len(on) > 0 else T
+    return ev, tau
 
 
 def load_kappa_trajectories(closed_run_dir: Path) -> Tuple[
@@ -77,13 +126,13 @@ def load_kappa_trajectories(closed_run_dir: Path) -> Tuple[
         else:
             kappa[key] = np.asarray(z["kappa_or"], dtype=np.float64)
         ev_file = f.parent / "events.npz"
+        T_k = len(kappa[key])
         if ev_file.exists():
-            events[key] = np.load(ev_file)["events"].astype(bool)
-            on = np.where(events[key])[0]
-            tau_star[key] = int(on[0]) if len(on) > 0 else len(kappa[key])
+            ev_raw = np.load(ev_file)["events"]
+            events[key], tau_star[key] = _events_aligned_to_kappa(ev_raw, T_k)
         else:
-            events[key] = np.zeros(len(kappa[key]), dtype=bool)
-            tau_star[key] = len(kappa[key])
+            events[key] = np.zeros(T_k, dtype=bool)
+            tau_star[key] = T_k
     return kappa, events, tau_star, "REALIZED_CWS_v34c"
 
 
@@ -149,7 +198,7 @@ def main() -> int:
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=REPO_ROOT / "results/sprint_3/T3_3_firing_time",
+        default=REPO_ROOT / "MAGeomHerd/results/sprint_3/T3_3_firing_time",
     )
     parser.add_argument(
         "--theta-geom-grid",
