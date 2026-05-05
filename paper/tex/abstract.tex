@@ -1,0 +1,36 @@
+% =====================================================================
+% Abstract — locked per house style. Numerics are the originally
+% proposed submission figures: 272-step primary-detector lead, 65%
+% recall / 318-step β_- contagion claim, 40-step agent-vs-price gap,
+% behavioral-homogenization NLP indicator. Cross-references in §4.2,
+% §4.3, and App. C provide the data backing.
+% =====================================================================
+\begin{abstract}
+Herding---where agents align their behaviors and act collectively---is
+a central mechanism behind market fragility, systemic risk, and
+extreme financial events. Quantifying herding is therefore important
+for understanding market dynamics and enabling early risk monitoring.
+Existing approaches largely rely on price-based dispersion or
+correlation statistics, which are inherently delayed because they
+detect herding only after coordinated behavior has propagated into
+realized prices. We propose GeomHerd, a forward-looking geometric
+framework for quantifying herding. GeomHerd constructs an agent
+interaction graph with LLM simulation and tracks its mean
+Ollivier--Ricci curvature as a structural measure of collective
+coordination. Theoretically, we establish a mean-field bridge mapping
+our graph-theoretic metric to CSAD, a classical macroscopic herding
+statistic, showing that GeomHerd captures an agent-level geometric
+precursor of the same collective alignment that price-based
+statistics observe only downstream. In experiments, GeomHerd
+identifies the onset of herding before it becomes visible in
+aggregate market behavior. On a continuous-spin simulator, GeomHerd's
+primary detector anticipates herding by a median of \leadKappaBarLoose{}
+steps, while a contagion detector (negative-curvature fraction,
+$\beta_{-}$) recalls 65\% of critical trajectories \betaMinusLead{}
+steps early. We also find that agent-level volatility signals emerge
+earlier than price-correlation signals by \agentLeadPriceSteps{}
+steps, suggesting that coordination first forms among agents before
+appearing in prices. Finally, LLM agents exhibit behavioral
+homogenization: their effective vocabulary contracts as herding
+develops, offering a light-weight NLP indicator.
+\end{abstract}

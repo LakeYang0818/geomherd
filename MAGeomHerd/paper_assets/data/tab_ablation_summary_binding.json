@@ -15,10 +15,9 @@
     },
     {
       "label": "AFR-3 instead of ORC",
-      "type": "paired_bootstrap_optional",
-      "path": "MAGeomHerd/results/ablations/AFR3_instead_of_ORC/paired_bootstrap.json",
-      "substrate": "cws",
-      "comparator": "srinivasan2026"
+      "type": "afr3_row_hybrid",
+      "paired_bootstrap_path": "MAGeomHerd/results/ablations/AFR3_instead_of_ORC/paired_bootstrap.json",
+      "t3_5_summary_path": "MAGeomHerd/results/sprint_3/T3_5_afr3_vs_orc/summary.json"
     },
     {
       "label": "$T_w = 80$ (vs 120)",

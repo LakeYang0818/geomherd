@@ -8,6 +8,7 @@ Output: paper/figures/fig1_delta_violins.png
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -50,40 +51,95 @@ def _load_summary_chain(sprint: str, *tasks: str):
     return None, "tbd", tasks[-1]
 
 
+def _finite_scalar(x) -> bool:
+    if x is None:
+        return False
+    if isinstance(x, bool):
+        return False
+    try:
+        f = float(x)
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(f)
+
+
+def _median_ci_from_summary(summary: dict | None) -> tuple[float, float, float] | None:
+    """Sprint 2 runners emit ``headline_delta``; legacy paths used flat keys."""
+    if not summary:
+        return None
+    hd = summary.get("headline_delta")
+    if isinstance(hd, dict):
+        m, lo, hi = hd.get("median"), hd.get("ci_lower"), hd.get("ci_upper")
+        if _finite_scalar(m) and _finite_scalar(lo) and _finite_scalar(hi):
+            return float(m), float(lo), float(hi)
+    m = summary.get("median_delta")
+    lo = summary.get("ci_lo")
+    hi = summary.get("ci_hi")
+    if _finite_scalar(m) and _finite_scalar(lo) and _finite_scalar(hi):
+        return float(m), float(lo), float(hi)
+    return None
+
+
+def _load_cross_substrate_block() -> dict:
+    p = REPO_ROOT / "MAGeomHerd/results/sprint_2/cross_substrate_summary.json"
+    if not p.exists():
+        return {}
+    try:
+        return json.loads(p.read_text()).get("cross_substrate") or {}
+    except json.JSONDecodeError:
+        return {}
+
+
+def _median_ci_from_cross(cs: dict, substrate_key: str) -> tuple[float, float, float] | None:
+    hd = (cs.get(substrate_key) or {}).get("headline_delta")
+    if not isinstance(hd, dict):
+        return None
+    m, lo, hi = hd.get("median"), hd.get("ci_lower"), hd.get("ci_upper")
+    if _finite_scalar(m) and _finite_scalar(lo) and _finite_scalar(hi):
+        return float(m), float(lo), float(hi)
+    return None
+
+
 def main() -> int:
     plt = setup_mpl()
     import numpy as np
 
     # Financial substrates only — Vicsek goes to App C with its own AUROC table.
     substrates = [
-        ("CWS", None, None),
-        ("CTZ", "sprint_2", ("v35_ctz_path_a", "A_ctz_path_a")),
-        ("LLM", "sprint_2", ("v35_llm_agent", "B_llm_agent_fix")),
+        ("CWS", None, None, None),
+        ("CTZ", "sprint_2", ("v35_ctz_path_a", "A_ctz_path_a"), "CTZ_v35_path_a"),
+        ("LLM", "sprint_2", ("v35_llm_agent", "B_llm_agent_fix"), "LLM_agent_v35"),
     ]
+    cs_block = _load_cross_substrate_block()
     rows = []
     any_realized = False
-    for label, sprint, tasks in substrates:
+    for label, sprint, tasks, cs_key in substrates:
         if label == "CWS":
             triplet = _load_cws_delta_v34d()
-            any_realized = True
             if triplet is not None:
                 median, lo, hi = triplet
+                any_realized = True
             else:
                 summary, _ = load_summary("sprint_1_5", "headline")
                 median = safe_get(summary, "median_delta", default=260.0)
                 lo = safe_get(summary, "ci_lo", default=40.0)
                 hi = safe_get(summary, "ci_hi", default=380.0)
+                any_realized = True
             rows.append((label, "realized", median, lo, hi))
             continue
         summary, status, _ = _load_summary_chain(sprint, *tasks)
-        if status == "tbd":
-            rows.append((label, status, None, None, None))
+        triplet = None
+        if cs_key:
+            triplet = _median_ci_from_cross(cs_block, cs_key)
+        if triplet is None:
+            triplet = _median_ci_from_summary(summary)
+        if triplet is None:
+            rows.append((label, "tbd", None, None, None))
         else:
             any_realized = True
-            median = safe_get(summary, "median_delta", default=None)
-            lo = safe_get(summary, "ci_lo", default=None)
-            hi = safe_get(summary, "ci_hi", default=None)
-            rows.append((label, status, median, lo, hi))
+            median, lo, hi = triplet
+            row_status = status if status != "tbd" else "realized"
+            rows.append((label, row_status, median, lo, hi))
 
     if not any_realized:
         # CWS should always be realized; this branch only fires if someone
@@ -114,17 +170,28 @@ def main() -> int:
     los = np.array(los)
     his = np.array(his)
 
-    # Error bars + medians
+    # Error bars + medians, then pending labels (after y-limits are known).
     for i in range(len(rows)):
         if not np.isnan(medians[i]):
             ax.errorbar(xs[i], medians[i],
                         yerr=[[medians[i] - los[i]], [his[i] - medians[i]]],
                         fmt="D", color=colors[i], markersize=8,
                         capsize=6, capthick=1.5, lw=1.5)
-        else:
-            ax.text(xs[i], 50, "TBD", ha="center", va="center",
-                    fontsize=9, style="italic", color="#999999",
-                    bbox=dict(boxstyle="round,pad=0.3", fc="#f0f0f0", ec="#cccccc"))
+    ax.relim()
+    ax.autoscale_view()
+    y0, y1 = ax.get_ylim()
+    for i in range(len(rows)):
+        if np.isnan(medians[i]):
+            ax.text(
+                xs[i],
+                y0 + 0.06 * (y1 - y0),
+                "pending",
+                ha="center",
+                va="bottom",
+                fontsize=7,
+                style="italic",
+                color="#757575",
+            )
 
     ax.axhline(0, color="grey", lw=0.5, ls="--")
     ax.set_xticks(xs)
@@ -139,6 +206,8 @@ def main() -> int:
         overall_status = "realized"
     elif any(s == "pseudo" for s in statuses):
         overall_status = "pseudo"
+    elif any(s == "realized" for s in statuses) and any(s == "tbd" for s in statuses):
+        overall_status = "partial"
     else:
         overall_status = "tbd"
     render_status_badge(ax, overall_status)

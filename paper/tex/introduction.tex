@@ -1,0 +1,299 @@
+% =====================================================================
+% Introduction. Lead with the three-pillar storyline:
+%   (1) τ_sing as a forward-looking scalar (vs. Srinivasan static
+%       clustering);
+%   (2) agent-graph substrate (vs. price-correlation graph) as the
+%       causal-upstream pivot;
+%   (3) CSAD/LSV compatibility as a defensive consistency anchor.
+% Followed by Table 1 positioning vs. prior discrete-curvature work.
+% =====================================================================
+
+\section{Introduction}
+\label{sec:intro}
+
+Herding---the phenomenon by which market participants align their
+behaviors and act collectively rather than on their own private
+information---has long been recognized as a primary driver of market
+fragility, contagion, and tail-risk
+events~\citep{BikhchandaniSharma2001,BrunnermeierPedersen2009}.
+Theoretical work documents two distinct microfoundations for the
+behavior. Under \emph{informational cascades}, rational Bayesian
+agents observe their predecessors' actions and at some point
+optimally ignore their own private signal, freezing
+public-information
+aggregation~\citep{BikhchandaniHirshleiferWelch1992,AveryZemsky1998};
+under the orthogonal \emph{reputational} channel, fund managers align
+with peers because being wrong with the crowd is safer for one's
+career than being wrong alone, even when private signals
+contradict~\citep{ScharfsteinStein1990}. Either channel produces the
+same empirical signature---a localized cluster of agents whose actions
+co-move beyond what their fundamentals would predict, eventually
+manifesting in coordinated trading and a compressed cross-section of
+returns. Quantifying this signature \emph{cleanly and early} is
+therefore foundational for risk monitoring, regulatory tripwires,
+and fragility-aware portfolio construction.
+
+Despite its importance, accurately detecting herding remains an
+inherently challenging task compared to traditional asset pricing,
+and existing approaches arrive too late by construction. The finance
+literature offers two well-established families of instruments. The
+first observes herding from \emph{disclosed trading data}: the LSV
+statistic of~\citet{LSV1992}, computed from the cross-sectional
+buy/sell imbalance of institutional investors, and its
+descendants---momentum-decomposed sequential trade
+correlations~\citep{Sias2004}, finite-sample bias-corrected
+variants~\citep{FreyHerbstWalter2007}, and mutual-fund flow
+extensions~\citep{Wermers1999}. These rely on 13F-style holdings
+disclosures and are intrinsically restricted to quarterly frequency.
+The second family observes herding from the \emph{return
+cross-section}: the cross-sectional standard deviation
+of~\citet{ChristieHuang1995}, the cross-sectional absolute deviation
+regression of~\citet{ChangChengKhorana2000} (CCK), and the
+state-space residual decomposition of~\citet{HwangSalmon2004}. These
+can be computed at any sampling frequency but are post-hoc by
+construction---they detect herding only \emph{after} coordinated
+agent decisions have moved realized prices and the cross-section has
+visibly compressed.
+
+The core challenge lies in moving from a downstream observable (a
+disclosed flow or a realized return covariance) to the
+\emph{upstream object} that causes both: the structure of agent-level
+interactions. A more recent geometric line of
+work~\citep{SandhuRicciFlow2016,SamalRicci2021,WangZhao2023,SanchezGarcia2024,Srinivasan2026,Akguller2025}
+applies discrete Ricci curvature to the price-correlation graph and
+reports curvature signatures near systemic stress events; while
+methodologically attractive, these methods substrate-pivot only
+sideways within the second family, since their input is once again
+the realized return covariance. At the same time, the classical
+contagion literature has long argued that the network structure of
+agent linkages---and specifically its topology---is what determines
+whether shocks dissipate or
+propagate~\citep{AllenGale2000,AcemogluOzdaglar2015,ElliottGolubJackson2014,BrunnermeierPedersen2009}.
+A signal computed on the agent interaction layer would, in
+principle, be available before the same coordination is reflected
+in disclosed holdings or in realized prices. However, existing
+methods operate on either trade-flow aggregates or realized
+covariance, and none has yet operationalized geometry on the agent
+layer itself, leaving open how to transform the rich structural
+information embedded in agent-level interactions into a
+forward-looking risk signal.
+
+\paragraph{Three pillars of GeomHerd.}
+In this paper, we propose GeomHerd, a discrete Ricci-flow geometric
+framework that operates on the \emph{agent interaction graph} rather
+than on the price-correlation graph, supported by three
+interconnected pillars. (P1)~\textbf{A forward-looking scalar
+$\tau_{\text{sing}}$}. Beyond computing static Ollivier--Ricci
+curvature at each snapshot, GeomHerd runs Ricci flow on the agent
+graph and identifies when the first neckpinch singularity forms; the
+step count to that event is $\tau_{\text{sing}}$, a scalar summary of
+how close the system is to a herding cascade derived entirely from
+the geometric evolution of agent behavior rather than from price
+history. The contrast with~\citet{Srinivasan2026} is concrete:
+Srinivasan uses an orchestrator agent together with Ricci-flow
+neckpinch detection as a \emph{static clustering algorithm} on a
+price correlation graph---no time-series dimension. We take the same
+geometric machinery and apply it to a \emph{dynamically evolving}
+agent interaction graph, so the flow trajectory itself---not just its
+endpoint---becomes the herding descriptor. (P2)~\textbf{The agent
+graph as substrate}. Existing geometric diagnostics, including
+Srinivasan's, apply Ricci flow to the price-correlation graph: a
+graph built from observed return time series, with stocks as nodes
+and rolling-window pairwise correlations as edges. That graph is, in
+a precise causal sense, a \emph{downstream observational shadow}: by
+the time a neckpinch appears on the correlation graph, coordinated
+agent behavior has already propagated into realized prices. We
+instead construct an agent interaction graph whose nodes are the
+decision-making agents themselves and whose edges encode how
+similarly two agents are behaving over a recent window. This places
+Ricci measurement causally upstream of price formation: when agents
+begin imitating each other's buy or sell actions, the agent-graph
+geometry registers it before the resulting price co-movement has had
+time to show up in returns. There is a separable semantic-coherence
+argument as well. Ollivier--Ricci curvature, in its original
+definition, is the contraction rate of a lazy random
+walk~\citep{Ollivier2009}; on a similarity-weighted graph this has a
+clean physical interpretation that maps exactly onto the
+phenomenology of herding (agents behaving the same way are easier for
+the random walk to connect, their neighborhoods overlap more, and
+curvature is positive). On a price-correlation graph the random walk
+traverses return-co-movement relationships and the contraction rate
+reflects return clustering rather than agent-level imitation; the
+geometry still works but is decoupled from the herding construct,
+which is why it cannot, structurally, provide edge-level localization
+of where coordination is forming. (P3)~\textbf{Compatibility with the
+classical herding measures}. The third pillar is a defensive
+consistency argument. Because CSAD~\citep{ChangChengKhorana2000}
+and LSV~\citep{LSV1992} have been the standard herding statistics for
+decades, a paper introducing a new metric must show that it does not
+contradict them but rather operates at a finer granularity. We
+provide two anchors: Proposition~\ref{prop:bridge} establishes a
+mean-field consistency between $\bar\kappa_{OR}$ and the standard
+CSAD estimand (return track), and a parallel LSV alignment analysis
+shows that the geometric signal aligns in direction with LSV but
+precedes it in time on the same simulated trade flows
+(trading track).
+
+\paragraph{Why LLM agents.}
+LLM-driven multi-agent
+simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024}
+provide a substrate where the agent action stream is observable by
+construction at every step, lifting the central
+identification-restriction the disclosed-flow and return-based
+families face. The role of LLM agents in this paper is specific and
+separable: they are not a modification of the curvature operator but
+the \emph{behavior generator}. Each agent receives a persona and
+produces actions conditioned on market state, giving the simulator a
+substantially richer and more heterogeneous action stream than
+traditional ABMs with a handful of hardcoded agent types. Richer
+heterogeneity means the agent graph at baseline is more dispersed
+and structurally informative, so when herding develops and the graph
+begins clustering, the geometric signal is cleaner and the contrast
+against baseline is sharper. This is the mechanism by which
+LLM-driven simulation improves forward-looking detection.
+
+\paragraph{Our triplet of signals.}
+To effectively leverage the agent-graph substrate, GeomHerd employs
+a coupled triplet of scalar signals computed without observing
+future actions or prices. The geometric pair
+$(\bar\kappa_{OR}^{+}, \beta_{-})$ tracks within-clique cascades and
+between-clique bridges respectively, both monitored under one-sided
+CUSUM detectors~\citep{Page1954} chosen over Shewhart-style z-score
+gating for their optimal-detection-delay property under sustained
+drifts (\S\ref{sec:detection}). The Ricci-flow singularity time
+$\tau_{\text{sing}}(t)$ extends this with a forward-looking
+time-to-coordination descriptor along the flow trajectory. An
+information-theoretic effective vocabulary
+$V_{\text{eff}}(t) = \exp(H(p_t))$ on a fixed FSQ codebook of
+agent-action features~\citep{Mentzer2024FSQ} provides a
+separately-derived NLP-side detector. Together,
+$(\bar\kappa_{OR}^{+}, \beta_{-}, \tau_{\text{sing}}, V_{\text{eff}})$
+form a multi-perspective coordination signature that exceeds what
+any single scalar can resolve.
+
+\paragraph{Evaluation.}
+We evaluate GeomHerd on three substrates: a continuous-spin (CWS)
+financial agent-based model, an LLM-agent simulator built on Bedrock
+Claude Haiku, and the Vicsek~\citep{Vicsek1995} self-driven particle
+model as an out-of-domain non-financial transfer test. Following the
+multi-axis evaluation philosophy
+of~\citet{TopologicalEWS2025,Bury2021}, we report precision, recall,
+F1, FAR, AUROC/AUPRC, conditional median lead time, and the
+rare-event-stable metric of~\citet{Nikolopoulos2025}; we benchmark
+against a six-detector slate covering all three substrate families
+(trading-based, return-based, and prior correlation-graph geometric
+work). We further anchor GeomHerd to the classical literature with
+two regression-style consistency checks
+(\S\ref{sec:cck-augmented}): an augmented CCK regression that adds
+$\bar\kappa_{OR}$ as a third regressor (motivated by the mean-field
+bridge of Proposition~\ref{prop:bridge}), and an LSV-track
+comparison on simulated trade flows.
+
+\paragraph{Contributions.}
+The main contributions of this work are summarized as follows:
+\begin{itemize}[itemsep=2pt,topsep=2pt,leftmargin=1.6em]
+  \item \textbf{Substrate pivot from price-correlation to
+    agent-interaction graph} (\S\ref{sec:method}): we re-target
+    discrete Ricci-flow geometry at the upstream agent layer where
+    coordination is born, with $W_1$ Wasserstein distance solved
+    exactly by linear programming~\citep{flamary2021pot}.
+  \item \textbf{Sign-decomposed dual detector unifying herding and
+    contagion} (\S\ref{sec:sign-decomp}): rising positive curvature
+    for within-clique cascades, falling negative curvature for
+    between-clique bridges. To our knowledge this is the first
+    application of the \citet{Sia2019}/\citet{Ni2019}
+    community-bridge interpretation to financial early-warning
+    evaluation, with the contagion side empirically validated
+    by~\citet{Jiang2023}.
+  \item \textbf{Forward-looking flow descriptor
+    $\tau_{\text{sing}}$} (\S\ref{sec:other-signals}): we use Ricci
+    flow as a \emph{descriptor generator} along a dynamic agent
+    graph, tracking the flow trajectory rather than applying
+    neckpinch surgery, which lifts neckpinch detection from a static
+    clustering operator~\citep{Srinivasan2026} to a time-series
+    early-warning signal.
+  \item \textbf{Two-anchor theoretical bridge to the classical
+    finance literature} (\S\ref{sec:csad-bridge},
+    \S\ref{sec:lsv-anchor}, \S\ref{sec:cck-augmented}):
+    Proposition~\ref{prop:bridge} establishes a mean-field
+    consistency between $\bar\kappa_{OR}$ and the standard CSAD
+    estimand of~\citet{ChangChengKhorana2000} (return-track
+    anchor); a parallel LSV alignment analysis anchors the signal
+    against the trading-flow pillar of~\citet{LSV1992}
+    (trading-track anchor). The two anchors together address both
+    pillars of the herding-measurement literature.
+  \item \textbf{Detector design grounded in EWS theory and operational
+    addressing of the unobservability concern}
+    (\S\ref{sec:detection}, \S\ref{sec:lsv-anchor}):
+    one-sided CUSUM~\citep{Page1954} on the upward direction
+    (replacing earlier z-score baselines) plus a
+    CUSUM-plus-Kendall-$\tau$ slope detector on the downward
+    direction, motivated by the classical critical-slowing-down
+    literature~\citep{Scheffer2009,Bury2021,Bury2023}. We
+    explicitly reframe the simulator-only observability of the
+    agent graph as an upstream design choice and identify LSV as
+    the production-time operational fallback under disclosed-flow
+    constraints.
+  \item \textbf{Information-theoretic NLP complement}
+    (\S\ref{sec:other-signals}): the effective vocabulary
+    $V_{\text{eff}} = \exp(H(p_t))$ on a fixed FSQ codebook of
+    agent-action features~\citep{Mentzer2024FSQ}, providing a
+    separately-derived lightweight signal that does not depend on
+    the geometric pipeline.
+  \item \textbf{Multi-axis evaluation, OOD transfer, and joint
+    scaling sweep}
+    (\S\ref{sec:results}, \S\ref{sec:scaling}): beyond
+    precision/recall, we report AUROC, AUPRC, conditional lead
+    time, expected time to detection, and the
+    \citet{Scheffer2009} critical-slowing-down sanity check. To
+    our knowledge this is also the first jointly-factored
+    $N \times |\mathcal{P}| \times |\mathcal{A}|$ sweep on an
+    emergent-event detector for LLM-agent
+    simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025},
+    plus an out-of-domain transfer to the
+    Vicsek~\citep{Vicsek1995} self-driven-particle model.
+\end{itemize}
+
+\paragraph{Positioning vs. prior discrete-curvature work.}
+Table~\ref{tab:positioning} summarizes where GeomHerd sits relative
+to the closest prior work on a five-axis comparison:
+\emph{substrate} (price-correlation graph vs.\ agent graph),
+\emph{geometric scalar} (global vs.\ sign-decomposed),
+\emph{detector} (z-score vs.\ CUSUM/slope),
+\emph{evaluation depth} (single-metric vs.\ multi-axis), and
+\emph{out-of-domain transfer} (none vs.\ tested). To our knowledge,
+GeomHerd is simultaneously the first to substrate-pivot to the
+agent layer, sign-decompose the curvature signal, ground the
+detector design in CUSUM theory, evaluate on a multi-axis protocol,
+and exercise out-of-domain transfer in the
+financial-stress-detection context.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Positioning vs.\ prior discrete-curvature work on financial
+networks. Five-axis comparison: substrate, scalar choice, detector
+rule, evaluation breadth, and out-of-domain transfer. Where prior
+work uses a specific tool we name it (e.g.\ ``ORC mean'',
+``F-Ricci'') instead of marking the cell with a generic dash; this
+preserves the comparison without flattening prior contributions.
+PCG = price-correlation graph; AG = agent graph; PP = point-process
+network.}
+\label{tab:positioning}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{0.20\linewidth}lllll}
+\toprule
+\textbf{Method} & \textbf{Substrate} & \textbf{Scalar} & \textbf{Detector} & \textbf{Evaluation} & \textbf{OOD} \\
+\midrule
+\citet{SandhuRicciFlow2016}      & PCG          & ORC mean (global)   & descriptive    & VIX-corr (1 metric)        & -- \\
+\citet{SamalRicci2021}           & PCG          & ORC vs.\ F-Ricci    & VIX-corr only  & VIX-corr (1 metric)        & -- \\
+\citet{WangZhao2023}             & PCG          & F-Ricci             & descriptive    & descriptive only           & -- \\
+\citet{SanchezGarcia2024}        & PCG          & ORC                 & post-hoc       & post-hoc only              & -- \\
+\citet{Akguller2025}             & PCG (MI)     & F-Ricci, sliding    & descriptive    & sectoral                   & -- \\
+\citet{Srinivasan2026}           & PCG          & ORC + neckpinch     & clustering     & cluster quality            & -- \\
+\citet{Jiang2023}                & PP-net       & ORC mean (negative-only) & ranking & precision, lead vs.\ CATFIN & -- \\
+\midrule
+\textbf{GeomHerd (ours)}         & \textbf{AG}  & \textbf{ORC sign-decomp} & \textbf{CUSUM + Kendall-$\tau$} & \textbf{multi-axis (8+ metrics)} & \textbf{\checkmark{} Vicsek} \\
+\bottomrule
+\end{tabular}
+\end{table}

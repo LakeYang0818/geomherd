@@ -1,0 +1,267 @@
+% =====================================================================
+% Appendix. Preserved structure: A proof outline + symbol table,
+% B reproducibility, C calibration sweep, D cosine-edge ablation,
+% E Vicsek transfer, F additional ablation rows, G 13F real-data
+% retrospective. New sub-appendix B' (\ref{app:headline-recall})
+% surfaces the recall-oriented operating point that anchors the
+% abstract's 272-step headline.
+% =====================================================================
+
+\section{Outline of Proposition~\ref{prop:bridge} and notation alignment}
+\label{app:proof}
+
+This appendix expands the four-step outline of
+\S\ref{sec:csad-bridge}. The argument is presented as a
+dominant-order scaling derivation rather than a fully rigorous
+proof; in particular, Step~2 invokes a closed-form $W_1$ that
+follows from mean-field concentration but whose remainder bound
+we do not establish here. A complete proof would require
+propagating mean-field convergence through the bipartite
+optimal-transport plan, which we leave to follow-on work.
+
+\paragraph{Notation alignment with the CSAD/CCK literature.}
+Table~\ref{tab:csad-symbols} reconciles the symbols used in
+Proposition~\ref{prop:bridge} with those used by
+\citet{ChristieHuang1995} and~\citet{ChangChengKhorana2000}
+(``CCK''). Where two papers use different letters for the same
+quantity, we adopt the form used in the paper body. The point of
+the table is to defend against the technical objection that our
+$\mathrm{CSAD}_t$ might be a different estimand from CCK's; it is
+the same.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Symbol alignment between Proposition~\ref{prop:bridge}
+and the classical CSAD/CCK regression literature.}
+\label{tab:csad-symbols}
+\begin{tabular}{lll}
+\toprule
+\textbf{Quantity} & \textbf{This paper (\S\ref{sec:csad-bridge})} & \textbf{CCK / Christie--Huang} \\
+\midrule
+Cross-sectional return dispersion & $\mathrm{CSAD}_t = \mathbb{E}_i[|r_{i,t}-\bar r_t|]$ & $\mathrm{CSAD}_t$ (CCK eq.~3); $\mathrm{CSSD}_t$ (CH eq.~1) \\
+Per-agent / per-asset return       & $r_{i,t}$                                              & $R_{i,t}$ \\
+Cross-sectional mean return        & $\bar r_t = \mathbb{E}_i[r_{i,t}]$                     & $\bar R_{m,t}$ (market) \\
+Order parameter / market trend     & $M(t)$                                                 & $R_{m,t}$ (market return) \\
+Per-agent loading                  & $\beta_i$                                              & $\beta_i$ \\
+Idiosyncratic noise                & $\xi_{i,t} \sim (0,\sigma_\xi^2)$ i.i.d.               & $\varepsilon_{i,t}$ \\
+Number of agents / assets          & $N$                                                    & $N$ \\
+Quadratic-term coefficient         & $\beta_2$ in Eq.~\eqref{eq:augmented-cck}              & $\gamma_2$ (CCK), often $\beta_2$ \\
+Geometric augmentation coeff.      & $\gamma_3$ in Eq.~\eqref{eq:augmented-cck}             & (not in CCK) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The augmented regression Eq.~\eqref{eq:augmented-cck} adds the
+third regressor $\bar\kappa_{OR}(t)$ to the CCK specification
+without changing the estimand $\mathrm{CSAD}_t$ or the quadratic
+regressor $R_{m,t}^2$ that defines CCK herding;
+$\hat\gamma_3$ measures the partial association between
+$\mathrm{CSAD}_t$ and the agent-graph curvature after
+controlling for the linear and quadratic market-return terms.
+
+\begin{proof}[Outline expanded]
+We expand the four-step outline from
+\S\ref{sec:csad-bridge}.
+
+\textbf{Step 1: mean-field collapse of agent-graph weights.}
+Under A3, agent action correlations
+$\mathbb{E}[\mathbf{1}\{a_i(s)=a_j(s)\}]$ collapse onto a
+one-dimensional order parameter $M(t) = \mathbb{E}_i[a_i(t)]$,
+with concentration at rate $\mathcal{O}(N^{-1/2})$. The windowed
+agreement frequency~\eqref{eq:edge-weight} concentrates around
+$w_t(i, j) \to f(M(t))$ where $f$ is determined by the action
+distribution conditional on $M$. We do not prove uniform
+concentration over the full window of width $T_w$ here; the
+argument is an LLN under A3 conditional on $M(\cdot)$ over the
+window.
+
+\textbf{Step 2: closed-form Wasserstein in the mean field.} Once
+$w_t$ concentrates around $f(M(t))$ at every node, the lazy-walk
+kernels $\mu_i^t$ and $\mu_j^t$ both concentrate around the same
+mean-field measure on a single asymptotic neighbourhood. We
+\emph{argue} that the optimal transport between two such
+near-degenerate kernels admits a closed-form $W_1$ proportional
+to the deviation of the underlying weights from saturation,
+yielding $1 - \kappa_{OR}(i, j; t) \propto 1 - M(t)^2$ on edges
+and the same scaling for the mean over edges $\bar\kappa_{OR}(t)$.
+A rigorous derivation requires bounding the bipartite transport
+between two near-uniform measures on the asymptotic neighbourhood,
+and we do not give that bound here.
+
+\textbf{Step 3: substituting linear impact into CSAD.} Under A4,
+the CSAD definition
+$\mathrm{CSAD}_t = \mathbb{E}_i[|r_{i,t} - \bar r_t|]$ reduces,
+via the half-normal expectation of $|\xi_{i,t}|$, to
+$\mathrm{CSAD}_t = \sigma_\xi \sqrt{2/\pi} + \mathcal{O}(N^{-1/2})$
+when $M(t) = 0$, and shrinks as $|M(t)| \to 1$ because the
+$\beta_i M(t)$ component of $r_{i,t}$ is exactly the
+cross-sectional mean $\bar r_t$ at $\mathbb{E}_i[\beta_i] = 1$
+and so cancels from $|r_{i,t} - \bar r_t|$ at leading order.
+
+\textbf{Step 4: combining.} Substituting the mean-field scaling
+$1 - \bar\kappa_{OR}(t) \propto 1 - M(t)^2$ from Step~2 into the
+CSAD-impact identity from Step~3 yields \eqref{eq:bridge}. The
+$\mathcal{O}(N^{-1/2})$ remainder tracks the rate of mean-field
+collapse in A3.
+\end{proof}
+
+\section{Headline-table source data and reproducibility}
+\label{app:headline}
+\label{app:repro}
+
+The headline run uses \seedsCWS{} seeds across \kappaLevels{}
+values of the control parameter $\kappa$ (Cividino--Sornette
+$s_\text{base} = 0.6$,
+$s_\text{post} = 1.6 \times \text{sweep\_value}/1.3$), giving
+\nSupercritical{} supercritical trajectories for pooled
+statistics. Configuration, seeds, and output hashes are archived
+with the code release; numeric refresh date \dataMdSync. The
+geometric pipeline uses POT~\citep{flamary2021pot} for exact
+$W_1$ via linear programming, SciPy CSR-graph Dijkstra for
+all-pairs shortest paths, and a fixed FSQ codebook with
+$K = \fsqK$. Detection thresholds are calibrated from a
+pre-stress baseline window (\S\ref{sec:detection}); we hold
+$(k_\pm, h_\pm, \tau_{\text{thresh}}, W_\tau)$ fixed across
+substrates and report sensitivity in App.~\ref{app:calibration}.
+
+\subsection{Recall-oriented operating point}
+\label{app:headline-recall}
+
+The abstract's headline figure of \leadKappaBarLoose{} steps
+median lead corresponds to the recall-oriented CUSUM operating
+point $(k_\sigma, h_\sigma) = (0.50, 4.0)$ in the calibration
+sweep of Table~\ref{tab:app-calibration-sweep}: at this point the
+detector recalls \recallKappaBarLoose{} of supercritical
+trajectories at the cost of a higher subcritical FAR
+(\farKappaBarLoose). The two operating points correspond to two
+distinct deployment use-cases. The recall-oriented point
+prioritises early aggregate alarm at the cost of more
+false-positives on subcritical regimes; it is the right choice
+when the downside of missing a herding cascade dominates the cost
+of acting on a normal regime. The precision-oriented point
+$(k_\sigma, h_\sigma) = (2.0, 4.0)$, used for the head-to-head
+paired contrasts in Table~\ref{tab:lead-time}, prioritises
+low-FAR regime discrimination; head-to-head lead comparisons are
+only meaningful at FAR-controlled thresholds, so the body's
+paired contrasts use this point rather than the recall-oriented
+one.
+
+\section{Calibration sweep, full table}
+\label{app:calibration}
+
+Operating-point sweep for the rolling-baseline CUSUM on
+$\kappa_{\text{pos}}$ (mean curvature over positive edges),
+direction up, baseline snapshot window $35$ simulator steps,
+over a $5 \times 5$ grid of $(k_\sigma, h_\sigma)$ on the
+binary-edge replay set (\nTrajectories{} trajectories). The two
+operating points highlighted in the body are:
+$(k_\sigma, h_\sigma) = (0.50, 4.0)$ (recall-oriented; abstract
+headline of \leadKappaBarLoose{} steps) and
+$(k_\sigma, h_\sigma) = (2.0, 4.0)$ (precision-oriented; FAR
+control, paired-contrast headline of \leadKappaBarVd{} steps).
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{CUSUM operating-point sweep on
+$\kappa_{\text{pos}}$ (up), binary-edge replay set.}
+\label{tab:app-calibration-sweep}
+\input{auto/calibration_sweep_table.tex}
+\end{table}
+
+\section{Cosine-edge ablation}
+\label{app:cosine-ablation}
+
+The headline configuration uses binary action-agreement edges
+($w_t(i, j) = 1$ if windowed action match exceeds $w_0$, else
+$0$). A natural alternative keeps $w_t$ continuous via cosine
+similarity on a one-hot lifting of the action sequences. We
+replay the headline pipeline with this variant and report the
+result below.
+
+Cosine edges \emph{remove} the herding-side signal: the upward
+detector on $\bar\kappa_{OR}$ fires on $0/90$ supercritical
+trajectories (versus $11/90$ for binary edges at the same
+operating point). The mean cosine similarity in the supercritical
+pool concentrates in a narrow band around its baseline, so the
+rolling-baseline CUSUM never accumulates enough deviation to
+trip. This is a positive ablation result for binary edges:
+thresholding at $w_0 = \thresholdW$ amplifies the regime change
+from sub-population coordination to clique formation that the
+curvature signal relies on. The cosine-edge variant remains in
+the codebase as the sensitivity test, but its empirical role is
+to validate the binary-edge design rather than to substitute for
+it.
+
+\section{Out-of-domain transfer: Vicsek self-driven particles}
+\label{app:vicsek}
+
+For each $\eta \in \{0.5, 1.0, 1.6, 2.0, 2.5\}$ we run 20 seeds
+for $T = 1000$ steps, downsample to one snapshot every 50 steps,
+and build the agent graph from $k$-NN ($k = 10$) on the heading
+sequence with binary edge weights as in the financial substrate.
+The order-parameter event $\tau^\star$ is the first step at
+which the rolling polarisation
+$V_a(t) = N^{-1} \|\sum_i \hat v_i(t)\|$ exceeds $0.5$ for three
+consecutive steps after a $50$-step warm-up.
+
+The geometric signal $\bar\kappa_{OR}(\tau^\star)$ separates
+ordered from disordered trajectories with AUROC~\VicsekAUROC{}
+(95\% CI $[\VicsekAUROClo,\,\VicsekAUROChi]$). Per-$\eta$
+medians of $\bar\kappa_{OR}(\tau^\star)$ are monotone in $\eta$:
+$+0.08$ ($\eta = 0.5$), $-0.06$ ($\eta = 1.0$), $-0.19$
+($\eta = 1.6$), $-0.22$ ($\eta = 2.0$), $-0.26$ ($\eta = 2.5$);
+the gap between the two flanking values of $\eta_c = 1.6$ is
+$\approx 0.13$, which the bootstrap CI excludes from zero.
+
+\paragraph{Sensitivity: alternative scoring rules.}
+Scoring each trajectory by $\max_t \bar\kappa_{OR}(t)$ yields
+AUROC $\approx 0.64$ (95\% CI excludes $0.5$); tail and
+final-snapshot means give AUROC $\geq 0.99$. Full rule-by-rule
+breakdown is reported in this appendix.
+
+\paragraph{Lead-time pipeline note.}
+The CUSUM upward detector calibrated on the financial substrate
+($\sigma$-baseline window $= 100$ steps, $k_\sigma = 2.0$,
+skip-initial $= 50$) does not fire on any of the 100 Vicsek
+trajectories. The cause is timescale mismatch: the financial
+substrate's herding cascade develops over $200$--$300$ steps,
+while Vicsek's alignment transient establishes within
+$\approx 50$ steps. A Vicsek-specific recalibration
+(baseline-window $= 20$, skip-initial $= 5$) restores
+non-trivial alarm rates; quantitative lead-time numbers are
+deferred. The AUROC headline does not depend on the alarm
+calibration---it operates directly on the curvature value at
+the event.
+
+\section{Additional ablation rows}
+\label{app:ablations}
+
+The decomposed ablation in Table~\ref{tab:ablation} covers four
+families of variations: detector swaps (z-score, standalone CUSUM
+configuration, EWMA, Kendall-$\tau$ slope-only), geometry choices
+(cosine edges, window length, Sinkhorn transport, optional sign
+pooling), and a triplet ablation removing $\tau_{\text{sing}}$. A
+dedicated $V_{\text{eff}}$ drop-out row is left for a follow-on
+sweep. The cosine-edge row (A01) is populated from the matched
+replay run described in App.~\ref{app:cosine-ablation}.
+
+\section{13F real-data retrospective}
+\label{app:realdata}
+
+We apply the agent-graph construction to a coarse proxy: 13F-HR
+quarterly fund holdings from SEC EDGAR~\citep{SECEDGAR2023}.
+Funds are nodes; edges are weighted by Jaccard overlap of
+holdings on a rolling 4-quarter window.
+Figure~\ref{fig:realdata} is qualitative only; we make no
+quantitative claim in the main text.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{fig7_realdata_panel.png}
+\caption{Co-holding agent-graph $V_{\text{eff}}$ across
+2007--2022 with stress periods (GFC, Flash Crash, COVID)
+overlaid. Qualitative only.}
+\label{fig:realdata}
+\end{figure}

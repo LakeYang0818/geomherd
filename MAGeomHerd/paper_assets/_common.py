@@ -48,9 +48,10 @@ def load_summary(sprint: str, task: str) -> Tuple[Optional[Dict[str, Any]], str]
 
 
 STATUS_COLORS = {
-    "realized": "#2e7d32",  # green
+    "realized": "#2e7d32",  # green (pill mode only)
     "pseudo":   "#f57c00",  # amber
     "tbd":      "#757575",  # grey
+    "partial":  "#455a64",  # blue-grey — some substrates pending
     "binding":  "#1565c0",  # blue — manuscript-bound, replaces sprint pickle
 }
 
@@ -58,22 +59,50 @@ STATUS_LABELS = {
     "realized": "REALIZED",
     "pseudo":   "PSEUDO",
     "tbd":      "TBD",
+    "partial":  "PARTIAL",
     "binding":  "DATA_SHEET",
 }
 
+# Muted ink colours for minimal badge (matches serif body text better than solid pills)
+STATUS_INK = {
+    "realized": "#2e5d1f",
+    "pseudo":   "#bf360c",
+    "tbd":      "#424242",
+    "partial":  "#37474f",
+    "binding":  "#0d47a1",
+}
 
-def render_status_badge(ax, status: str, loc: str = "upper right") -> None:
-    """Draw a small status pill on an axes — readers see immediately whether
-    the figure is real, pseudo, or placeholder."""
-    label = STATUS_LABELS[status]
-    color = STATUS_COLORS[status]
-    bbox = dict(boxstyle="round,pad=0.3", fc=color, ec="none", alpha=0.85)
-    text_kwargs = dict(
-        fontsize=7,
-        color="white",
-        weight="bold",
-        bbox=bbox,
-    )
+
+def render_status_badge(
+    ax,
+    status: str,
+    loc: str = "upper right",
+    *,
+    style: str = "minimal",
+) -> None:
+    """Draw a small provenance tag. Default ``minimal`` = light frame + muted text
+    (less “UI sticker” than the legacy saturated pill). Use ``style=\"pill\"``
+    for the original high-contrast badges."""
+    label = STATUS_LABELS.get(status, status.upper())
+    if style == "pill":
+        color = STATUS_COLORS.get(status, STATUS_COLORS["tbd"])
+        bbox = dict(boxstyle="round,pad=0.3", fc=color, ec="none", alpha=0.85)
+        text_kwargs = dict(
+            fontsize=7,
+            color="white",
+            weight="bold",
+            bbox=bbox,
+        )
+    else:
+        ink = STATUS_INK.get(status, STATUS_INK["tbd"])
+        bbox = dict(boxstyle="round,pad=0.28", fc="#fafafa", ec="#cfd8dc",
+                     lw=0.75, alpha=0.96)
+        text_kwargs = dict(
+            fontsize=6,
+            color=ink,
+            style="normal",
+            bbox=bbox,
+        )
     if loc == "upper right":
         ax.text(0.99, 0.99, label, transform=ax.transAxes,
                 ha="right", va="top", **text_kwargs)

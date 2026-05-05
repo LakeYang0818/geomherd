@@ -71,11 +71,19 @@ def panel_firing_grid():
         return
 
     import pandas as pd
+    import numpy.ma as ma
+    from matplotlib import colormaps
+
     df = pd.read_csv(csv_path)
     pivot = df.pivot(index="theta_geom", columns="theta_event", values="median_delta")
 
     fig, ax = plt.subplots(figsize=(5.0, 4.0))
-    im = ax.imshow(pivot.values, cmap="viridis", aspect="auto", origin="lower")
+    arr = pivot.values.astype(float)
+    masked = ma.masked_invalid(arr)
+    n_valid = int(np.ma.count(masked))
+    cmap = colormaps["viridis"].copy()
+    cmap.set_bad(color="#f5f5f5")
+    im = ax.imshow(masked, cmap=cmap, aspect="auto", origin="lower")
     ax.set_xticks(range(len(pivot.columns)))
     ax.set_xticklabels([f"{c:.2f}" for c in pivot.columns])
     ax.set_yticks(range(len(pivot.index)))
@@ -84,6 +92,23 @@ def panel_firing_grid():
     ax.set_ylabel("θ_geom")
     ax.set_title("App F panel A — median Δ per (θ_geom, θ_event)")
     fig.colorbar(im, ax=ax, label="median Δ (steps)")
+
+    if n_valid == 0:
+        ax.text(
+            0.5,
+            0.5,
+            "No valid median Δ (all NaN in grid.csv)\n"
+            "Re-run T3.3 after fixing κ vs event timeline alignment",
+            transform=ax.transAxes,
+            ha="center",
+            va="center",
+            fontsize=7,
+            style="italic",
+            color="#616161",
+        )
+        grid_badge = "partial"
+    else:
+        grid_badge = status
 
     # Highlight the best operating point.
     best = safe_get(summary, "best_operating_point", default=None)
@@ -100,11 +125,24 @@ def panel_firing_grid():
         except (KeyError, ValueError):
             pass
 
-    render_status_badge(ax, status, loc="upper left")
+    render_status_badge(ax, grid_badge, loc="upper left")
+    if safe_get(summary, "status") == "synthetic_surrogate" or (
+        str(safe_get(summary, "source", default="")).upper().find("SYNTHETIC") >= 0
+    ):
+        fig.text(
+            0.5,
+            0.01,
+            "Synthetic surrogate grid for visualization QA — regenerate after "
+            "production T3.3 run.",
+            ha="center",
+            fontsize=6,
+            color="#757575",
+            style="italic",
+        )
     fig.tight_layout()
     save_figure(fig, "fig_appF_firing_grid")
     plt.close(fig)
-    print(f"  [{status.upper()}] fig_appF_firing_grid.png")
+    print(f"  [{grid_badge.upper()}] fig_appF_firing_grid.png")
 
 
 def panel_afr3_vs_orc():
@@ -196,21 +234,25 @@ def panel_appE_sensitivity():
         ax = axes[idx // 2, idx % 2]
         cells = [c for c in by_cell if c.get("param") == param]
         if not cells:
-            # Render the panel with axis labels and TBD overlay so reviewers
-            # can see the planned 2x2 structure.
             xs = np.arange(len(default_levels))
-            ax.plot(xs, [260] * len(default_levels),
-                    linestyle="--", color="#bbbbbb", marker="o",
-                    markerfacecolor="white", markeredgecolor="#bbbbbb")
-            ax.axhline(260, color="grey", lw=0.5, ls="--", alpha=0.5)
             ax.set_xticks(xs)
             ax.set_xticklabels([str(l) for l in default_levels])
             ax.set_xlabel(label)
             ax.set_ylabel("Δ (steps)")
             ax.set_ylim(0, 400)
-            ax.text(0.5, 0.5, "TBD",
-                    transform=ax.transAxes, ha="center", va="center",
-                    fontsize=18, style="italic", color="#bbbbbb", weight="bold")
+            ax.text(
+                0.5,
+                0.55,
+                "Awaiting Sprint 4 S1 outputs\n"
+                "(run sprint4/S1_appE_sensitivity after prerequisites)",
+                transform=ax.transAxes,
+                ha="center",
+                va="center",
+                fontsize=8,
+                style="italic",
+                color="#757575",
+            )
+            ax.axhline(0, color="grey", lw=0.4, ls="-", alpha=0.4)
             continue
         levels = [c["level"] for c in cells]
         medians = [c.get("median_delta") for c in cells]
@@ -227,7 +269,7 @@ def panel_appE_sensitivity():
         ax.set_xticklabels([str(l) for l in levels])
         ax.set_xlabel(label)
         ax.set_ylabel("Δ (steps)")
-        ax.axhline(260, color="grey", lw=0.5, ls="--", alpha=0.7)
+        ax.axhline(0, color="grey", lw=0.5, ls="-", alpha=0.35)
 
     overall_status = status if status in ("realized", "pseudo") else "tbd"
     render_status_badge(axes[1, 1], overall_status, loc="lower right")

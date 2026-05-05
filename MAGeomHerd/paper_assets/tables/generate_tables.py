@@ -52,70 +52,91 @@ def _finite_scalar(x) -> bool:
     return math.isfinite(f)
 
 
-def tab_lead_time():
-    """§4.1 — lead-time Δ across financial substrates (CWS, CTZ, LLM only).
+def _headline_delta_tuple(hd) -> tuple | None:
+    """Parse aggregator ``headline_delta`` → (med, lo, hi, n, REALIZED) or None."""
+    if not isinstance(hd, dict) or len(hd) == 0:
+        return None
+    med = hd.get("median")
+    lo = hd.get("ci_lower")
+    hi = hd.get("ci_upper")
+    n = hd.get("n_paired")
+    for x in (med, lo, hi, n):
+        if x is None:
+            return None
+        if isinstance(x, float) and (math.isnan(x) or not math.isfinite(x)):
+            return None
+    try:
+        n_int = int(n)
+    except (TypeError, ValueError):
+        return None
+    if n_int <= 0:
+        return None
+    return (float(med), float(lo), float(hi), n_int, "REALIZED")
 
-    Vicsek is OOD AUROC and goes to a separate table in App C, NOT here.
+
+def _cws_row_from_paired_bootstrap() -> tuple | None:
+    """Fallback CWS row: Srinivasan comparator from v34d ``paired_bootstrap.json``."""
+    p = REPO_ROOT / "MAGeomHerd/results/E1_v34d_cws_binary/paired_bootstrap.json"
+    if not p.exists():
+        return None
+    try:
+        data = json.loads(p.read_text())
+    except json.JSONDecodeError:
+        return None
+    block = (data.get("cws") or {}).get("srinivasan2026")
+    if not isinstance(block, dict):
+        return None
+    d = block.get("diff")
+    lo = block.get("ci_lower")
+    hi = block.get("ci_upper")
+    n = block.get("n_pairs")
+    if not (_finite_scalar(d) and _finite_scalar(lo) and _finite_scalar(hi)
+            and _finite_scalar(n)):
+        return None
+    return (float(d), float(lo), float(hi), int(n), "REALIZED")
+
+
+def tab_lead_time():
+    """§4.1 — median paired Δ vs correlation-graph headline comparator per substrate.
+
+    Primary: ``MAGeomHerd/results/sprint_2/cross_substrate_summary.json``
+    (keys ``CWS``, ``CTZ_v35_path_a``, ``LLM_agent_v35`` → ``headline_delta``).
+
+    CWS fallback: ``paired_bootstrap.json`` (Srinivasan 2026), aligned with
+    Table~\\ref{tab:lead-time}. Vicsek (OOD) is not listed here.
     """
-    rows = []
-    substrates = [
-        ("CWS",  "sprint_1_5", "headline",        260.0, 40.0, 380.0, 24),
-        ("CTZ",  "sprint_2",   "v35_ctz_path_a",  None,  None, None,  None),
-        ("LLM",  "sprint_2",   "v35_llm_agent", None,  None, None,  None),
+    cs_path = REPO_ROOT / "MAGeomHerd/results/sprint_2/cross_substrate_summary.json"
+    cs: dict = {}
+    if cs_path.exists():
+        try:
+            cs = json.loads(cs_path.read_text()).get("cross_substrate") or {}
+        except json.JSONDecodeError:
+            cs = {}
+
+    row_cws = _headline_delta_tuple((cs.get("CWS") or {}).get("headline_delta"))
+    if row_cws is None:
+        row_cws = _cws_row_from_paired_bootstrap()
+
+    row_ctz = _headline_delta_tuple((cs.get("CTZ_v35_path_a") or {}).get("headline_delta"))
+    row_llm = _headline_delta_tuple((cs.get("LLM_agent_v35") or {}).get("headline_delta"))
+
+    rows_pack = [
+        ("CWS", row_cws),
+        ("CTZ", row_ctz),
+        ("LLM", row_llm),
     ]
-    # Legacy directory names (paper-era paths)
-    legacy_map = {
-        "v35_ctz_path_a": "A_ctz_path_a",
-        "v35_llm_agent": "B_llm_agent_fix",
-    }
-    for label, sprint, task, fb_med, fb_lo, fb_hi, fb_n in substrates:
-        summary, status = load_summary(sprint, task)
-        if status == "tbd" and task in legacy_map:
-            summary, status = load_summary(sprint, legacy_map[task])
-        if summary is None:
-            if fb_med is not None:
-                rows.append((label, fb_med, fb_lo, fb_hi, fb_n, "REALIZED"))
-            else:
-                rows.append((label, None, None, None, None, "TBD"))
-            continue
-        med = safe_get(summary, "median_delta")
-        lo = safe_get(summary, "ci_lo")
-        hi = safe_get(summary, "ci_hi")
-        n = safe_get(summary, "n_seeds")
-        hd = summary.get("headline_delta") if isinstance(summary.get("headline_delta"), dict) else {}
-        if med is None:
-            med = hd.get("median")
-        if lo is None:
-            lo = hd.get("ci_lower")
-        if hi is None:
-            hi = hd.get("ci_upper")
-        if n is None:
-            n = hd.get("n_paired")
-        if med is None:
-            med = fb_med
-        if lo is None:
-            lo = fb_lo
-        if hi is None:
-            hi = fb_hi
-        if n is None:
-            n = fb_n
-        if not (_finite_scalar(med) and _finite_scalar(lo) and _finite_scalar(hi) and _finite_scalar(n)):
-            rows.append((label, None, None, None, None, "TBD"))
-        else:
-            rows.append((label, med, lo, hi, n,
-                         "REALIZED" if status == "realized" else "PSEUDO"))
 
     body_rows = []
-    for label, med, lo, hi, n, status in rows:
-        if med is None:
-            ci = r"\textit{TBD}"
-            n_cell = r"\textit{TBD}"
-            med_cell = r"\textit{TBD}"
+    for label, pack in rows_pack:
+        if pack is None:
+            med_cell = ci = n_cell = r"\textit{TBD}"
+            st = "TBD"
         else:
+            med, lo, hi, n, st = pack
             med_cell = fmt(med, prec=0)
             ci = f"[{fmt(lo, prec=0)}, {fmt(hi, prec=0)}]"
             n_cell = fmt(n, prec=0)
-        body_rows.append(f"  {label} & {med_cell} & {ci} & {n_cell} & {status} \\\\")
+        body_rows.append(f"  {label} & {med_cell} & {ci} & {n_cell} & {st} \\\\")
     body = "\n".join(body_rows)
 
     content = (
@@ -229,6 +250,50 @@ def _paired_bootstrap_delta(path_rel: str, substrate: str, comparator: str) -> t
     return tex, "REALIZED"
 
 
+def _resolve_t3_5_afr3_summary(path_rel: str) -> Path | None:
+    """T3.5 may write under ``MAGeomHerd/results/`` or repo ``results/``."""
+    candidates = []
+    rel = (path_rel or "").strip()
+    if rel:
+        candidates.append(_repo_path(rel))
+    candidates += [
+        REPO_ROOT / "results/sprint_3/T3_5_afr3_vs_orc/summary.json",
+        REPO_ROOT / "MAGeomHerd/results/sprint_3/T3_5_afr3_vs_orc/summary.json",
+    ]
+    for p in candidates:
+        if p.exists():
+            return p
+    return None
+
+
+def _t3_5_afr3_correlation(path_rel: str) -> tuple:
+    """App F / T3.5: median AFR-3 vs ORC correlation (not headline paired Δ)."""
+    p = _resolve_t3_5_afr3_summary(path_rel)
+    if p is None:
+        return None, "TBD"
+    data = json.loads(p.read_text())
+    rho = data.get("median_corr_afr3_orc")
+    lo, hi = data.get("ci_corr_lo"), data.get("ci_corr_hi")
+    if not _finite_scalar(rho):
+        return None, "TBD"
+    if _finite_scalar(lo) and _finite_scalar(hi):
+        tex = r"$\rho_{\mathrm{AFR3,OR}} = %s$ [%s, %s]" % (
+            fmt(rho, prec=3), fmt(lo, prec=3), fmt(hi, prec=3))
+    else:
+        tex = r"$\rho_{\mathrm{AFR3,OR}} = %s$" % fmt(rho, prec=3)
+    return tex, "REALIZED"
+
+
+def _afr3_instead_of_orc_row(paired_path: str, t3_path: str) -> tuple:
+    """Prefer paired headline Δ (true ablation bundle); else T3.5 correlation proxy."""
+    pp = paired_path.strip()
+    if pp:
+        tex, st = _paired_bootstrap_delta(pp, "cws", "srinivasan2026")
+        if tex is not None:
+            return tex, st
+    return _t3_5_afr3_correlation(t3_path)
+
+
 def _s1_tw_delta(path_rel: str, tw: int, ref_tw: int) -> tuple:
     p = _repo_path(path_rel)
     if not p.exists():
@@ -308,6 +373,13 @@ def tab_ablation_summary():
                     var["path"], var.get("substrate", "cws"), var.get("comparator", "srinivasan2026"))
                 if tex is None:
                     st = "TBD"
+            elif vtype == "t3_5_afr3_correlation":
+                tex, st = _t3_5_afr3_correlation(var.get("path", ""))
+            elif vtype == "afr3_row_hybrid":
+                tex, st = _afr3_instead_of_orc_row(
+                    var.get("paired_bootstrap_path", ""),
+                    var.get("t3_5_summary_path", "MAGeomHerd/results/sprint_3/T3_5_afr3_vs_orc/summary.json"),
+                )
             elif vtype == "s1_tw_delta":
                 tex, st = _s1_tw_delta(var["path"], int(var["tw"]), int(var["ref_tw"]))
             if tex is None:

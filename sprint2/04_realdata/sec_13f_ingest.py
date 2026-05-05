@@ -398,6 +398,47 @@ def _local(tag: str) -> str:
     return _NS_RE.sub("", tag)
 
 
+_PLAIN_LINE_RE = re.compile(
+    # Legacy plaintext table row: … TITLE … <CUSIP> <value USD thousands> <sh/prn amt> SH|PRN …
+    r"\s([0-9A-Z]{9})\s+(\d+)\s+(\d+)\s+(SH|PRN)\b",
+    flags=re.I,
+)
+
+
+def parse_13f_plaintext(raw: bytes) -> List[Dict]:
+    """Parse pre-XML mandate 13F filings whose information table is embedded as plain text.
+
+    SEC archived many historical 13Fs as ``blkinc.txt`` / ``*.txt`` with no separate
+    ``informationtable.xml``. ``parse_13f_xml`` cannot extract rows from these.
+    """
+    text = raw.decode("latin-1", errors="ignore")
+    rows: List[Dict] = []
+    in_table = False
+    for line in text.splitlines():
+        line_u = line.upper()
+        if not in_table:
+            if "FORM 13F INFORMATION TABLE" in line_u or (
+                "NAME OF ISSUER" in line and "CUSIP" in line
+            ):
+                in_table = True
+            continue
+        ls = line.strip()
+        if not ls or set(ls) <= {"-", " "}:
+            continue
+        if "COLUMN 1" in line_u and "COLUMN 2" in line_u:
+            continue
+        m = _PLAIN_LINE_RE.search(line)
+        if not m:
+            continue
+        cusip, v_thousands, sh_amt, _kind = m.groups()
+        rows.append({
+            "cusip": cusip.upper(),
+            "value_kusd": _safe_float(v_thousands),
+            "shares": _safe_float(sh_amt),
+        })
+    return rows
+
+
 def parse_13f_xml(xml_bytes: bytes) -> List[Dict]:
     """Parse a 13F-HR information-table XML document into rows.
 
@@ -497,17 +538,29 @@ def _xml_urls_from_index_html(html: bytes, base: str) -> List[str]:
 def _try_parse_information_xml(url: str, cache_root: Path, accession: str, cfg: IngestConfig) -> List[Dict]:
     cache_path = _filing_asset_cache_path(cache_root, accession, url)
     data = _safe_get(url, cache_path, cfg)
-    if not data or b"<" not in data or _is_bad_archive_body(data):
+    if not data or _is_bad_archive_body(data):
         return []
-    return parse_13f_xml(data)
+    low500k = data[:500000].lower()
+    if (
+        b"form 13f information table" in low500k
+        and b"<informationtable" not in low500k
+    ):
+        rows = parse_13f_plaintext(data)
+        if rows:
+            return rows
+    rows = parse_13f_xml(data)
+    if rows:
+        return rows
+    return parse_13f_plaintext(data)
 
 
 def _fetch_information_table(filing: Dict, cfg: IngestConfig) -> List[Dict]:
-    """Download the 13F information table (XML) for one filing accession.
+    """Download the 13F information table for one filing accession.
 
-    Paths vary: submissions ``primaryDocument`` (often under ``xslForm13F_*``),
-    flat ``informationtable.xml``, ``*-index.json`` (newer), or ``*-index.html``
-    (older).  Plain-text-only legacy 13Fs are skipped here.
+    Paths vary: submissions ``primaryDocument`` (often ``xslForm13F_*/*.xml`` or
+    legacy ``blkinc.txt``), flat ``informationtable.xml``, ``*-index.json``, or
+    ``*-index.html``. XML is preferred when present; plaintext ``FORM 13F
+    INFORMATION TABLE`` blocks are parsed when XML is absent (common pre-2014).
     """
     cik = int(filing["cik"])
     accession = str(filing["accession"]).replace("-", "")
