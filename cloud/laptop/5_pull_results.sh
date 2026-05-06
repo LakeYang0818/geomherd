@@ -2,7 +2,8 @@
 # 5_pull_results.sh — sync cloud results from S3 back to local.
 #
 # Pulls into MAGeomHerd/results/sprint_{2,4}/, E1_v34d_cws_binary/ (when present
-# on S3), and cloud-side logs into MAGeomHerd/results/cloud_logs/.
+# on S3), E2_n_scaling_* bundles (binary + kNN), and cloud-side logs into
+# MAGeomHerd/results/cloud_logs/.
 
 set -euo pipefail
 
@@ -40,6 +41,9 @@ else
   echo "[5_pull] (skip) no s3://$S3_BUCKET/results/E1_v34d_cws_binary/"
 fi
 
+# E2 N-scaling (binary + kNN diagnostic): required before laptop aggregation of figN / macros.
+bash "$SCRIPT_DIR/sync_e2_n_scaling_results.sh"
+
 # Sentinel files (DONE.json or ERROR.json + STATUS.json)
 mkdir -p "$LOCAL_RESULTS/cloud_logs/state"
 aws s3 sync "s3://$S3_BUCKET/state/" "$LOCAL_RESULTS/cloud_logs/state/" \
@@ -58,4 +62,9 @@ if [[ -f "$LOCAL_RESULTS/E1_v34d_cws_binary/extended_metrics_panel.json" ]]; the
 else
   echo "  (none — re-run this script after E1-only EC2 run, or check S3 prefix)"
 fi
+echo "E2 N-scaling (for figN / n_scaling_summary.json):"
+for n in E2_n_scaling_N66 E2_n_scaling_N200 E2_n_scaling_N500; do
+  p="$LOCAL_RESULTS/$n/per_trajectory.csv"
+  if [[ -f "$p" ]]; then echo "  $p"; fi
+done
 echo "If you're done, terminate the instance: bash cloud/laptop/6_teardown.sh"

@@ -129,6 +129,8 @@ class LLMClientConfig:
 
     model_id: str = DEFAULT_MODEL
     region_name: str = "us-east-1"
+    # YAML convenience — ignored by Bedrock client (documents provider intent).
+    provider: Optional[str] = None
     # Shared-credentials profile (~/.aws/config); None = default chain.
     aws_profile: Optional[str] = None
     # e.g. https://bedrock-runtime.us-east-1.vpce-xxxxx.amazonaws.com
@@ -145,6 +147,11 @@ class LLMClientConfig:
     # Cache
     cache_dir: Optional[str] = "MAGeomHerd/cache/llm_responses"
     cache_enabled: bool = True
+    # When True with on_miss='skip', disk-cache misses do not call Bedrock
+    # (Sprint 2 replay — avoids throttling when prompts diverge from cache keys).
+    cache_readonly: bool = False
+    # ``call`` | ``skip`` — if ``skip``, cache miss returns placeholder text.
+    on_miss: str = "call"
     # If True, skip the one-call Bedrock ping in LLMAgentSimulator.__init__.
     # Use for replay runs where responses come from cache_dir (cache keys include
     # model_id — mismatched model vs cache entries → misses → live API).
@@ -237,6 +244,8 @@ class BedrockLLMClient:
     def _save_cached(self, key: str, response: Dict) -> None:
         if not (self.cfg.cache_enabled and self.cfg.cache_dir):
             return
+        if bool(getattr(self.cfg, "cache_readonly", False)):
+            return
         p = self._cache_path(key)
         try:
             with open(p, "w") as f:
@@ -306,6 +315,15 @@ class BedrockLLMClient:
             self.n_cache_hits += 1
             return cached["text"]
         self.n_cache_misses += 1
+
+        if (
+            self.cfg.cache_enabled
+            and self.cfg.cache_dir
+            and bool(getattr(self.cfg, "cache_readonly", False))
+            and str(getattr(self.cfg, "on_miss", "call")).lower() == "skip"
+        ):
+            # Deterministic fallback — parsed as HOLD by LLM-agent simulator.
+            return "HOLD"
 
         converse_messages = _messages_for_converse(messages)
         converse_kw: Dict[str, Any] = {

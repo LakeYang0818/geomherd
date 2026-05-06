@@ -50,18 +50,16 @@ next filepath paper/auto/beta_minus_macros.tex
 
 filepath paper/auto/beta_minus_macros.tex
 file code
-\newcommand{\betaMinusRecall}{0.65\xspace}
-\newcommand{\betaMinusLead}{318\xspace}
-\newcommand{\betaMinusLeadCI}{[272,\,344]\xspace}
-\newcommand{\betaMinusNLead}{157\xspace}
-\newcommand{\betaMinusTauNeg}{-0.4\xspace}
-\newcommand{\betaMinusNSuper}{240\xspace}
-\newcommand{\betaMinusNSub}{160\xspace}
-
-\newcommand{\betaMinusPrecision}{0.55\xspace}
-\newcommand{\betaMinusFAR}{0.81\xspace}
-
-\newcommand{\betaMinusCaveatActive}{0}
+\providecommand{\betaMinusRecall}{0.65\xspace}
+\providecommand{\betaMinusLead}{318\xspace}
+\providecommand{\betaMinusLeadCI}{[272,\,344]\xspace}
+\providecommand{\betaMinusNLead}{157\xspace}
+\providecommand{\betaMinusTauNeg}{-0.4\xspace}
+\providecommand{\betaMinusNSuper}{240\xspace}
+\providecommand{\betaMinusNSub}{160\xspace}
+\providecommand{\betaMinusFAR}{0.81\xspace}
+\providecommand{\betaMinusPrecision}{0.55\xspace}
+\providecommand{\betaMinusCaveatActive}{0}
 
 next filepath paper/auto/calibration_sweep_table.tex
 ================================================================================
@@ -105,13 +103,13 @@ next filepath paper/auto/cck_augmented_macros.tex
 
 filepath paper/auto/cck_augmented_macros.tex
 file code
-\newcommand{\gammaThreeMedian}{-0.0072\xspace}
-\newcommand{\gammaThreeCI}{[-0.00769,\,-0.00602]\xspace}
-\newcommand{\gammaThreeNSeeds}{240\xspace}
-\newcommand{\gammaThreeFracSig}{0\xspace}
-\newcommand{\betaTwoBaseMedian}{-1.15\xspace}
-\newcommand{\betaTwoAugMedian}{-1.24\xspace}
-\newcommand{\betaTwoAbsShrinkPct}{-8\xspace}
+\providecommand{\gammaThreeMedian}{-0.0072\xspace}
+\providecommand{\gammaThreeCI}{[-0.00769,\,-0.00602]\xspace}
+\providecommand{\gammaThreeNSeeds}{240\xspace}
+\providecommand{\gammaThreeFracSig}{0\xspace}
+\providecommand{\betaTwoBaseMedian}{-1.15\xspace}
+\providecommand{\betaTwoAugMedian}{-1.24\xspace}
+\providecommand{\betaTwoAbsShrinkPct}{8\xspace}
 
 next filepath paper/auto/cusum_vs_zscore_stylized.tex
 ================================================================================
@@ -138,17 +136,35 @@ file code
 \renewcommand{\VicsekAUROClo}{0.98}
 \renewcommand{\VicsekAUROChi}{1.00}
 
+next filepath paper/auto/n_scaling_knn_macros.tex
+================================================================================
+
+filepath paper/auto/n_scaling_knn_macros.tex
+file code
+\expandafter\providecommand\csname scaleDeltaN66\endcsname{n/a}
+\expandafter\providecommand\csname scaleDeltaCIN66\endcsname{n/a}
+\expandafter\providecommand\csname scaleAurocN66\endcsname{n/a}
+\expandafter\providecommand\csname scaleNseedsN66\endcsname{20}
+\expandafter\providecommand\csname scaleDeltaN200\endcsname{n/a}
+\expandafter\providecommand\csname scaleDeltaCIN200\endcsname{n/a}
+\expandafter\providecommand\csname scaleAurocN200\endcsname{n/a}
+\expandafter\providecommand\csname scaleNseedsN200\endcsname{20}
+\expandafter\providecommand\csname scaleDeltaN500\endcsname{n/a}
+\expandafter\providecommand\csname scaleDeltaCIN500\endcsname{n/a}
+\expandafter\providecommand\csname scaleAurocN500\endcsname{n/a}
+\expandafter\providecommand\csname scaleNseedsN500\endcsname{20}
+
 next filepath paper/auto/n_scaling_macros.tex
 ================================================================================
 
 filepath paper/auto/n_scaling_macros.tex
 file code
-\expandafter\providecommand\csname scaleDeltaN66\endcsname{224}
-\expandafter\providecommand\csname scaleDeltaCIN66\endcsname{[82,\,316]}
+\expandafter\providecommand\csname scaleDeltaN66\endcsname{214}
+\expandafter\providecommand\csname scaleDeltaCIN66\endcsname{[82,\,314]}
 \expandafter\providecommand\csname scaleAurocN66\endcsname{n/a}
 \expandafter\providecommand\csname scaleNseedsN66\endcsname{20}
-\expandafter\providecommand\csname scaleDeltaN200\endcsname{-49}
-\expandafter\providecommand\csname scaleDeltaCIN200\endcsname{[-49,\,-49]}
+\expandafter\providecommand\csname scaleDeltaN200\endcsname{n/a}
+\expandafter\providecommand\csname scaleDeltaCIN200\endcsname{n/a}
 \expandafter\providecommand\csname scaleAurocN200\endcsname{n/a}
 \expandafter\providecommand\csname scaleNseedsN200\endcsname{20}
 \expandafter\providecommand\csname scaleDeltaN500\endcsname{n/a}
@@ -190,12 +206,12 @@ next filepath paper/auto/scheffer_macros.tex
 
 filepath paper/auto/scheffer_macros.tex
 file code
-\newcommand{\schefferAcOneSlope}{0.028\xspace}
-\newcommand{\schefferVarSlope}{-0.044\xspace}
-\newcommand{\schefferSkewSlope}{-0.041\xspace}
-\newcommand{\schefferAllThreeRate}{0.00\xspace}
-\newcommand{\schefferAnyRate}{0.37\xspace}
-\newcommand{\schefferNSuper}{240\xspace}
+\providecommand{\schefferAcOneSlope}{0.028\xspace}
+\providecommand{\schefferVarSlope}{-0.044\xspace}
+\providecommand{\schefferSkewSlope}{-0.041\xspace}
+\providecommand{\schefferAllThreeRate}{0.00\xspace}
+\providecommand{\schefferAnyRate}{0.37\xspace}
+\providecommand{\schefferNSuper}{240\xspace}
 
 next filepath paper/auto/stylized_facts_macros.tex
 ================================================================================
@@ -337,30 +353,9 @@ file code
   \toprule
   Metric (target) & CWS & CTZ & LLM \\
   \midrule
-  $\bar\kappa_{OR}$ var contribution (> 0.6) & 0.61 & 0.64 & 0.61 \\
+  $\bar\kappa_{OR}$ var contribution (> 0.6) & 0.63 & 0.64 & 0.63 \\
   $V_{eff}$ PSD fraction (> 0.99) & 0.99 & 0.99 & 0.99 \\
   mass-flux residual (< 1e-3) & 0.00 & 0.00 & 0.00 \\
-  \bottomrule
-\end{tabular}
-
-next filepath paper/tables/tab_forecasting_mae.tex
-================================================================================
-
-filepath paper/tables/tab_forecasting_mae.tex
-file code
-\begin{tabular}{lcc}
-  \toprule
-  Conditioning detector & IQM MAE & 95\% CI \\
-  \midrule
-  GeomHerd triplet $(\bar\kappa_{OR}, \tau_{\mathrm{sing}}, V_{\mathrm{eff}})$ & \textbf{0.012} & [0.010, 0.014] \\
-  Bury2021 (DL-EWS) & 0.016 & [0.014, 0.019] \\
-  Tessera2026 (AA-MI) & 0.017 & [0.014, 0.020] \\
-  Gong2023 (Laplacian-CSAD) & 0.017 & [0.015, 0.020] \\
-  Sandhu2016 (Forman-Ricci) & 0.018 & [0.016, 0.021] \\
-  CSAD & 0.018 & [0.016, 0.021] \\
-  Srinivasan2026 (corr-graph neckpinch) & 0.019 & [0.017, 0.022] \\
-  Persistent-homology L1 & 0.019 & [0.016, 0.022] \\
-  Price-only AR & 0.022 & [0.019, 0.026] \\
   \bottomrule
 \end{tabular}
 
@@ -378,3 +373,4 @@ file code
   LLM & \mbox{---} & \mbox{---} & \mbox{---} & N/A \\
   \bottomrule
 \end{tabular}
+

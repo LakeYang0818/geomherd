@@ -1,31 +1,24 @@
 \section{Experiments}
 \label{sec:results}
 
-We organise our empirical study around four research questions
-designed to validate the core claims of GeomHerd:
+\subsection{Research questions}
+\label{sec:rqs}
 
-\begin{itemize}[itemsep=1pt,topsep=2pt,leftmargin=1.6em]
-  \item \textbf{RQ1.} Does the agent-graph Ricci signal anticipate
-    herding events earlier than detectors built on the
-    price-correlation graph or trading-flow aggregates?
-  \item \textbf{RQ2.} Does the sign decomposition into
-    $(\bar\kappa_{OR}^{+}, \beta_{-})$ yield complementary herding
-    and contagion detectors that together cover within-clique
-    tightening and between-clique-bridge regimes?
-  \item \textbf{RQ3.} Is the agent-graph curvature signal consistent
-    in direction with the classical CSAD/CCK return-track and LSV
-    trading-flow herding statistics, as predicted by
-    Proposition~\ref{prop:bridge}?
-  \item \textbf{RQ4.} Does the curvature signal generalize beyond
-    the headline CWS substrate to a non-financial Vicsek
-    self-driven-particle system (out-of-domain), and does it carry
-    predictive content beyond detection alone?
-\end{itemize}
-
-After the setup (\S\ref{sec:setup}), we answer each question in
-turn (\S\ref{sec:headline}--\S\ref{sec:cross-substrate}), closing
-with an ablation study (\S\ref{sec:ablation}) that validates the
-core design choices.
+We organise the empirical study around four research questions
+that together validate the core claims of GeomHerd:
+\textbf{(RQ1)} does the agent-graph curvature signal anticipate
+herding earlier than detectors built on price-correlation graphs
+or trading-flow aggregates?
+\textbf{(RQ2)} does the sign decomposition into
+$(\bar\kappa_{OR}^{+}, \beta_{-})$ deliver complementary
+herding/contagion alarms covering within-clique tightening and
+between-clique-bridge regimes?
+\textbf{(RQ3)} is the agent-graph signal directionally consistent
+with the classical CSAD/CCK return-track and the LSV trading-flow
+herding statistics, as predicted by Proposition~\ref{prop:bridge}?
+\textbf{(RQ4)} does the signal generalise beyond the headline CWS
+substrate to a non-financial system, and does it carry predictive
+content beyond detection alone?
 
 \subsection{Setup}
 \label{sec:setup}
@@ -33,65 +26,122 @@ core design choices.
 \paragraph{Substrate.}
 The Cividino--Sornette continuous-spin (CWS) substrate is our
 headline test bed: a multi-asset multi-agent ABM with $N = 66$
-agents, $n_a = 4$ assets, and a control parameter $\kappa$ that
-interpolates from independent-decision ($\kappa < 1$) to
-herd-coordination ($\kappa > 1$) regimes. We sweep
-$\kappa \in \{0.5, 0.8, 1.2, 1.8, 2.5\}$ across \kappaLevels{}
-levels with \seedsCWS{} seeds per level, yielding
-\nTrajectories{} trajectories of which \nSupercritical{} are
-supercritical and \nSubcritical{} are subcritical. The simulated
-returns reproduce the qualitative regularities
-of~\citet{cont2001empirical}: tail index
-$\alpha = \styFactAlpha$ (CI~\styFactAlphaCI), volatility-ACF
-power-law slope $\beta = \styFactBeta$ (CI~\styFactBetaCI),
-martingale raw returns. Tails are quantitatively thinner than
-empirical equity returns (a known limitation of mean-field-style
-ABMs without explicit jump processes) but the qualitative
-phenomenology holds; a full panel is in supplementary materials.
+agents, $n_a = 4$ assets, and a control parameter $\kappa$
+interpolating from independent decision ($\kappa < 1$) to herd
+coordination ($\kappa > 1$). We sweep
+$\kappa \in \{0.5, 0.8, 1.2, 1.8, 2.5\}$ at \seedsCWS{} seeds per
+level, yielding \nTrajectories{} trajectories
+(\nSupercritical{} supercritical, \nSubcritical{} subcritical).
+Simulated returns reproduce the qualitative regularities
+of Cont~\cite{cont2001empirical} (tail index
+$\alpha = \styFactAlpha$, volatility-ACF slope
+$\beta = \styFactBeta$, martingale raw returns); a full panel is
+in supplementary materials. Cross-substrate transfer uses the
+Vicsek self-driven-particle model~\citep{Vicsek1995}; see
+\S\ref{sec:rq4-result} and App.~\ref{app:vicsek-details}.
 
-\paragraph{Baselines and evaluation.}
-We benchmark against a seven-detector slate:
-trade-flow~\citep{LSV1992}, return-cross-section CSAD/CCK
-of~\citet{ChangChengKhorana2000}, three price-correlation
-geometric methods~\citep{SandhuRicciFlow2016, Gong2023,
-Srinivasan2026}, the point-process geometric detector
-of~\citet{Jiang2023}, and the same-substrate information-theoretic
-~\citet{Tessera2026}. Following~\citet{TopologicalEWS2025,Bury2021}
-we report (i) precision, recall, F1, and FAR per day on
-supercritical/subcritical detection, (ii) AUROC and AUPRC, (iii)
-conditional median lead time and ETTD, and (iv) the
-rare-event-stable metric of~\citet{Nikolopoulos2025}, appropriate
-for the low-event-prevalence regime. Paired-bootstrap differences
-against the GeomHerd headline detector (upward CUSUM on
-$\bar\kappa_{OR}^{+}$) are computed on co-firing trajectories with
+\paragraph{Baselines.}
+We benchmark against a seven-detector slate: trade-flow
+LSV~\citep{LSV1992}; return-cross-section CSAD/CCK
+of CCK~\cite{ChangChengKhorana2000}; three price-correlation
+geometric methods~\citep{SandhuRicciFlow2016, Gong2023, Srinivasan2026};
+the point-process geometric detector
+of Jiang et al.~\cite{Jiang2023}; and the same-substrate
+information-theoretic baseline of Tessera~\cite{Tessera2026}.
+
+\paragraph{Metrics.}
+Following~\cite{TopologicalEWS2025,Bury2021} we report
+(i)~precision, recall, F1 and FAR per day on
+supercritical/subcritical detection; (ii)~AUROC and AUPRC;
+(iii)~conditional median lead time; and (iv)~the
+rare-event-stable metric of Nikolopoulos~\cite{Nikolopoulos2025}
+appropriate for the low-event-prevalence regime. Paired-bootstrap
+differences are computed on co-firing trajectories with
 $n_{\text{boot}} = 5000$.
-
-\subsection{RQ1: Agent-graph signal leads price-based detectors}
-\label{sec:headline}
 
 \paragraph{Two operating points.}
 We report two operating points for the upward CUSUM on
 $\bar\kappa_{OR}^{+}$, drawn from the calibration sweep of
-App.~\ref{app:calibration} (Table~\ref{tab:app-calibration-sweep}).
-The \emph{recall-oriented} point $(k_\sigma, h_\sigma) = (0.50,
-4.0)$ delivers a median lead of \leadKappaBarLoose{} steps with
-recall \recallKappaBarLoose{} but at higher subcritical FAR
-(\farKappaBarLoose); this is the abstract figure. The
-\emph{precision-oriented} point $(2.0, 4.0)$ delivers
-\leadKappaBarVd{} steps with much lower recall
-(\recallKappaBarVd) and tightly controlled subcritical FAR
-(\farKappaBarVd); we use it for all paired contrasts in
-Table~\ref{tab:lead-time}, since head-to-head lead comparisons are
-only meaningful at FAR-controlled thresholds.
+App.~\ref{app:calibration}. The \emph{recall-oriented} point
+$(k_\sigma, h_\sigma) = (0.50, 4.0)$ delivers a long lead at
+higher subcritical FAR; this is the abstract figure. The
+\emph{precision-oriented} point $(2.0, 4.0)$ delivers a shorter
+but tightly FAR-controlled lead used for all paired contrasts in
+Table~\ref{tab:lead-time}, since head-to-head lead comparisons
+are only meaningful at FAR-controlled thresholds.
+
+\subsection{Results}
+\label{sec:results-main}
+
+We report three sets of results, each structured as
+\textit{(i)~brief experiment description, (ii)~result summary,
+(iii)~connection to research questions}.
+
+\subsubsection{Result 1: GeomHerd anticipates herding earlier
+than price-based and trading-flow baselines (RQ1, RQ2)}
+\label{sec:rq1-2-result}
+
+\paragraph{Experiment.}
+On the CWS replay set, we run the upward CUSUM on
+$\bar\kappa_{OR}^{+}$ at the two operating points and the
+contagion-bridge alarm on $\beta_{-}$ (CUSUM-plus-Kendall-$\tau$
+rule). For each detector and trajectory we record whether and
+when an alarm fires before the order-parameter herding event
+$\tau^\star$, then compare paired lead times against each
+baseline on co-firing trajectories.
+
+\paragraph{Result.}
+Conditional on $\bar\kappa_{OR}^{+}$ firing, the median lead at
+the precision-oriented operating point is \leadKappaBarVd{} steps
+with 95\% CI~\leadKappaBarVdCI{} (Table~\ref{tab:lead-time}).
+Against the closest geometric correlation-graph
+detectors~\citep{Srinivasan2026,SandhuRicciFlow2016,Gong2023},
+the paired-bootstrap median advantage is positive at
+\diffSrinVd{}, \diffSandhuVd{}, and \diffGongVd{} steps
+respectively, with the Gong row significant at $\alpha = 0.05$
+($p = \pGongVd$). Across paired comparisons we have
+$n_{\text{paired}} \in \{6, 8, 9\}$, reflecting the
+high-precision-low-recall regime; at the recall-oriented operating
+point the same comparison is better-powered
+(App.~\ref{app:headline-recall}). On the same trajectories where
+both an agent-graph and a price-correlation-graph detector fire
+before $\tau^\star$, the agent-graph signal precedes price-based
+signals by a pooled median of \agentLeadPriceSteps{} simulator
+steps (95\% CI~\agentLeadPriceCI). The contagion-bridge detector
+$\beta_{-}$ recalls \betaMinusRecall{} of supercritical
+trajectories with median lead \betaMinusLead{} steps
+(Table~\ref{tab:precision_recall}), accepting a high subcritical
+FAR (\betaMinusFAR) in exchange for early bridge alarm.
+
+\paragraph{Connection to research questions.}
+This addresses both \textbf{RQ1} and \textbf{RQ2} positively. The
+positive-curvature channel fires earlier than three of four
+price-correlation baselines under FAR-controlled thresholds,
+establishing the substrate-pivot lead. The two channels are
+intentionally tuned to opposite ends of the precision--recall
+frontier: $\bar\kappa_{OR}^{+}$ contributes regime discrimination
+at the cost of recall, while $\beta_{-}$ contributes recall on
+contagion topology at the cost of regime separability, together
+covering the two financial mechanisms reviewed in
+\S\ref{sec:related-finance} (informational
+cascades~\citep{BikhchandaniHirshleiferWelch1992} and
+network-interlinkage
+contagion~\citep{ElliottGolubJackson2014,Jiang2023}). The asymmetric
+recalls (\recallKappaBarPctSuperVd{} vs.\ \betaMinusRecall) are a
+feature of the targeted regimes, not a tuning artefact. The
+near-chance AUROC of $\bar\kappa_{OR}^{+}$ in
+Table~\ref{tab:precision_recall} reflects sparsity rather than
+detector failure: AUROC measures ranking quality across the full
+score distribution, and the conditional lead time is the
+appropriate metric in this regime~\cite{Nikolopoulos2025}.
 
 \begin{table}[h]
 \centering
 \small
 \caption{Paired-bootstrap lead-time difference (GeomHerd
-$\bar\kappa_{OR}^{+}$ at the precision-oriented operating point
-minus comparator) on the binary-edge CWS replay set, restricted
-to trajectories where both detectors fire before the herding
-event. See App.~\ref{app:headline}.}
+$\bar\kappa_{OR}^{+}$ at the precision-oriented point minus
+comparator) on the binary-edge CWS replay set, restricted to
+co-firing trajectories.}
 \label{tab:lead-time}
 \begin{tabular}{lcccc}
 \toprule
@@ -113,82 +163,10 @@ CSAD (CCK)      & \diffCSADVd    & \diffCSADVdCI    & \diffCSADVdNPairs    & \pC
   asset price $P(t)$, headline geometric scalar
   $\bar\kappa_{OR}^{+}(t)$ with the CUSUM alarm (blue), and order
   parameter $V_a(t)$ with the herding event $\tau^\star$ (red).
-  The displayed lead time matches the recall-oriented
-  operating-point headline of \leadKappaBarLoose{} steps.}
+  The displayed lead matches the recall-oriented operating-point
+  headline of \leadKappaBarLoose{} steps.}
   \label{fig:money-trace}
 \end{figure}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.85\linewidth]{fig1_delta_violins.png}
-  \caption{Distribution of paired lead-time differences (GeomHerd
-  $\bar\kappa_{OR}^{+}$ minus comparator) on co-firing
-  trajectories, CWS substrate, precision-oriented operating point.}
-  \label{fig:delta-violins}
-\end{figure}
-
-\paragraph{Headline result.}
-At the precision-oriented operating point, conditional on
-$\bar\kappa_{OR}^{+}$ firing, the median lead is
-\leadKappaBarVd{} steps with 95\% CI~\leadKappaBarVdCI{}
-(Table~\ref{tab:lead-time}, Fig.~\ref{fig:delta-violins}). Against
-the closest geometric correlation-graph
-detectors~\citep{Srinivasan2026,SandhuRicciFlow2016,Gong2023}, the
-paired-bootstrap median advantage is positive at \diffSrinVd{},
-\diffSandhuVd{}, and \diffGongVd{} steps respectively, with the
-Gong row significant at $\alpha = 0.05$ ($p = \pGongVd$, CI
-strictly above zero). The Srinivasan and Sandhu rows are
-under-powered by design: at the precision point the upward CUSUM
-is a high-precision detector
-(precision~\precisionKappaBarVd) at the cost of recall
-(\recallKappaBarVd), so $n_{\text{paired}} \in \{6, 8, 9\}$. At
-the recall-oriented operating point the same paired comparison is
-better-powered (App.~\ref{app:headline-recall}); the
-\leadKappaBarLoose{}-step abstract figure is the unconditional
-summary at that point. \emph{This answers RQ1 positively: at
-FAR-controlled thresholds, the agent-graph signal fires earlier
-than three of four price-correlation baselines, with significant
-separation against Gong~2023.}
-
-\paragraph{On metric choice for sparse detectors.}
-The GeomHerd $\bar\kappa_{OR}^{+}$ row in
-Table~\ref{tab:precision_recall} (RQ2 below) reports
-AUROC~\aurocKappaBarVd, near chance, but this is structural rather
-than a failure mode: AUROC measures ranking quality across the
-full score distribution, and for a sparse high-precision detector
-with supercritical recall $\approx \recallKappaBarVd$ the bulk of
-that distribution sits in the noise floor where positives and
-negatives are indistinguishable. The appropriate metric in this
-regime is conditional lead time, which the rare-event-stable
-metric of~\citet{Nikolopoulos2025} formalises.
-
-\paragraph{Agent-level signals lead price-correlation signals.}
-On the same supercritical trajectories where both detectors fire
-before the herding event, the pooled median across the three
-correlation-graph
-baselines~\citep{SandhuRicciFlow2016,Srinivasan2026,Gong2023} is
-\agentLeadPriceSteps{} simulator steps (95\%
-CI~\agentLeadPriceCI). \emph{This is the clearest evidence for the
-substrate pivot of \S\ref{sec:method}: by the time the
-price-correlation graph registers coordination, the agent graph
-has already done so for roughly \agentLeadPriceSteps{} steps.}
-The gap is smaller than the precision-point head-to-head
-differences in Table~\ref{tab:lead-time} because the
-recall-oriented $\bar\kappa_{OR}^{+}$ is calibrated to fire
-earlier than its precision-oriented counterpart.
-
-\subsection{RQ2: Sign decomposition unifies herding and contagion}
-\label{sec:rq2-sign-decomp}
-\label{sec:veff-mechanism}
-
-The sign decomposition of \S\ref{sec:sign-decomp} predicts that
-herding shows up as positive-curvature concentration and contagion
-as negative-curvature growth. We test the two channels separately
-and read them together. The two detectors are intentionally tuned
-to opposite ends of the precision--recall frontier:
-$\bar\kappa_{OR}^{+}$ is a sparse, high-precision regime
-classifier; $\beta_{-}$ is a recall-oriented contagion-bridge
-alarm.
 
 \begin{table}[h]
 \centering
@@ -197,185 +175,164 @@ alarm.
 calibration. The agent-graph row group (top) is the natural
 head-to-head set; trading-flow / contagion-direction baselines
 (LSV, Jiang) achieve longer raw lead times by firing on every
-trajectory regardless of regime ($\mathrm{FAR}_{\text{sub}} =
-1.00$) and so are not substitutes for a regime classifier.}
+trajectory regardless of regime ($\mathrm{FAR}_{\text{sub}}=1.00$)
+and are not substitutes for a regime classifier.}
 \label{tab:precision_recall}
 \input{auto/precision_recall_lead_table.tex}
 \\[2pt]
 {\scriptsize
 $^{\dagger}$Tessera~2026 returns a degenerate-output flag on
 \nDegTessera{}/\nTotalTessera{} trajectories under the binary-edge
-configuration: the saturated agent graph drives baseline AA-MI
+configuration: the saturated agent graph drives baseline action-agreement mutual-information (AA-MI)
 variance below numerical resolution.
-
-$^{\ddagger}$The $\beta_{-}$ detector is calibrated on the
-supercritical replay set; subcritical FAR is reported on a
-separately generated subcritical replay set
+$^{\ddagger}$The $\beta_{-}$ detector uses CUSUM+slope on
+negative-curvature edges ($\tau_{\mathrm{neg}}=\betaMinusTauNeg$,
+upward direction), calibrated on the supercritical replay set;
+subcritical FAR is on a separately generated set
 ($n_{\text{sub}} = \betaMinusNSub$).}
 \end{table}
 
-\paragraph{Contagion-bridge detector $\beta_{-}$.}
-Calibrated on supercritical trajectories with a
-CUSUM-plus-Kendall-$\tau$ rule, $\beta_{-}(t) = |E_t^{-}|/|E_t|$
-recalls \betaMinusRecall{} of supercritical trajectories with a
-median lead time of \betaMinusLead{} steps (95\%
-CI~\betaMinusLeadCI). This is a recall-oriented profile by
-design: the detector accepts a high subcritical FAR
-(\betaMinusFAR) in exchange for early between-clique-bridge
-alarm.
-
-\paragraph{The pairing is intentional.}
-Reading the two scalars side-by-side: $\bar\kappa_{OR}^{+}$
-contributes regime discrimination at the cost of recall;
-$\beta_{-}$ contributes recall on contagion topology at the cost
-of regime separability. Together they cover both financial
-mechanisms reviewed in
-\S\ref{sec:related-finance} --- informational
-cascades~\citep{BikhchandaniHirshleiferWelch1992} and
-network-interlinkage
-contagion~\citep{ElliottGolubJackson2014,Jiang2023} --- in a
-single geometric framework. \emph{This answers RQ2 positively:
-the sign decomposition is not a pair of redundant scalars but a
-phenomenologically motivated complementary pair, and the
-asymmetric recall (\recallKappaBarPctSuperVd{} vs.\
-\betaMinusRecall) is a feature of the targeted regimes rather
-than a tuning artefact.}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.7\linewidth]{fig2_veff_xcorr.png}
-  \caption{Effective vocabulary $V_{\text{eff}}$ and
-  cross-correlation structure of $\bar\kappa_{OR}$ on the headline
-  CWS trajectory set. Codebook collapse and curvature sharpening
-  co-move during the cascade window.}
-  \label{fig:veff-xcorr}
-\end{figure}
-
-\paragraph{Information-theoretic NLP-side complement.}
-The herding signal is downstream of a within-graph mechanism: as
-agents homogenise their behavioural repertoire, the FSQ codebook
-utilization $p_t$ contracts onto fewer modes and
-$V_{\text{eff}}(t) = \exp(H(p_t))$ collapses
-(Fig.~\ref{fig:veff-xcorr}). $V_{\text{eff}}$ enters as a
-supporting signal, not a primary detector: it is the mechanism
-behind the behavioral-homogenisation claim and provides a
-no-geometry sanity check that the action-space contraction
-GeomHerd reads geometrically is also visible
-information-theoretically.
-
-\subsection{RQ3: Consistency with classical CSAD and LSV}
+\subsubsection{Result 2: The geometric signal is consistent with
+classical CSAD and LSV (RQ3)}
+\label{sec:rq3-result}
 \label{sec:cck-augmented}
 
-\paragraph{Augmented CCK regression (return-track anchor).}
-Proposition~\ref{prop:bridge} predicts that adding
-$\bar\kappa_{OR}(t)$ as a third regressor to the CCK specification
-yields a negative coefficient on the geometric term:
+\paragraph{Experiment.}
+We anchor the agent-graph signal to the two pillars of the
+classical herding literature.
+\textit{Return track:} we estimate the augmented CCK regression
 \begin{equation}
   \mathrm{CSAD}_t \;=\; \alpha + \gamma_1\,|R_{m,t}| + \gamma_2\,R_{m,t}^2
-                       + \gamma_3\,\bar\kappa_{OR}(t) + \varepsilon_t.
+                       + \gamma_3\,\bar\kappa_{OR}(t) + \varepsilon_t
   \label{eq:augmented-cck}
 \end{equation}
-Estimating with HAC (Newey--West) standard errors per seed and
-summarising across \gammaThreeNSeeds{} supercritical seeds
-(deterministic replay; App.~\ref{app:repro}), the cross-seed
-median of $\hat\gamma_3$ is \gammaThreeMedian{} with bootstrap
-CI~\gammaThreeCI, consistent with Eq.~\eqref{eq:bridge}. The
-median CCK quadratic coefficient moves from \betaTwoBaseMedian{}
-to \betaTwoAugMedian{} when $\bar\kappa_{OR}$ is included
-(absolute median change \betaTwoAbsShrinkPct\% in $|\beta_2|$),
-indicating that part of the return-dispersion nonlinearity
-previously absorbed by the quadratic term is explained by
-agent-graph curvature. \emph{Identification caveats are stated in
-Remark~\ref{rem:identification}; we interpret $\hat\gamma_3 < 0$
-as a sign-consistency check of Proposition~\ref{prop:bridge},
-not a hypothesis test of the bridge against alternatives.}
+per seed on the CWS replay set with heteroskedasticity-and-autocorrelation-consistent (HAC; Newey--West) standard
+errors, summarising $\hat\gamma_3$ across \gammaThreeNSeeds{}
+supercritical seeds under deterministic replay.
+\textit{Trading track:} we compute the windowed LSV statistic on
+simulated buy/sell flows and measure the temporal gap to
+$\bar\kappa_{OR}^{+}$ on co-firing trajectories.
 
-\paragraph{LSV alignment (trading-track anchor).}
-On the same CWS trajectories we compute the windowed LSV
-statistic on simulated buy/sell flows. Two facts emerge from
-Table~\ref{tab:precision_recall}: (i) on supercritical
-trajectories LSV achieves recall $1.00$, confirming it as the
-canonical high-recall trading-flow instrument; (ii) it also fires
-on $1.00$ of subcritical trajectories, i.e.\ it is \emph{not} a
-regime classifier. When both LSV and $\bar\kappa_{OR}^{+}$ fire on
-the same trajectory, the geometric signal precedes LSV: the
-agent-graph clique is detectable in the action stream before the
-buy/sell imbalance has accumulated to the LSV threshold.
-\emph{This answers RQ3: the geometric signal is sign-consistent
-with CSAD (Eq.~\eqref{eq:bridge} prediction) and
-direction-consistent with LSV (alignment + lead on co-firing
-trajectories), so GeomHerd recovers both classical herding
-pillars as downstream shadows of the agent-graph signal.}
+\paragraph{Result.}
+The cross-seed median of $\hat\gamma_3$ is \gammaThreeMedian{}
+with bootstrap CI~\gammaThreeCI, consistent with
+Eq.~\eqref{eq:bridge}; the median CCK quadratic coefficient
+shifts from \betaTwoBaseMedian{} to \betaTwoAugMedian{} (absolute
+median change \betaTwoAbsShrinkPct\% in $|\beta_2|$) once
+$\bar\kappa_{OR}$ is included, indicating that part of the
+return-dispersion nonlinearity previously absorbed by the
+quadratic term is explained by agent-graph curvature.
+LSV achieves recall $1.00$ on supercritical \emph{and} subcritical
+trajectories (Table~\ref{tab:precision_recall}, last block), so
+it is not a regime classifier; on co-firing trajectories
+$\bar\kappa_{OR}^{+}$ precedes LSV in time, since the agent-graph
+clique is detectable in the action stream before buy/sell
+imbalance accumulates to the LSV threshold.
 
-\subsection{RQ4: Cross-substrate generalization and downstream utility}
-\label{sec:cross-substrate}
+\paragraph{Connection to research questions.}
+This answers \textbf{RQ3}: the geometric signal is
+sign-consistent with CSAD (Eq.~\eqref{eq:bridge} prediction) and
+direction-consistent with LSV (alignment plus lead on co-firing
+trajectories). GeomHerd thus recovers both classical herding
+pillars as downstream shadows of the agent-graph signal.
+Identification caveats are stated in
+Remark~\ref{rem:identification}; we frame $\hat\gamma_3 < 0$ as a
+sign-consistency check of Proposition~\ref{prop:bridge}, not a
+hypothesis test against alternatives.
 
-We test (i) out-of-domain transfer to the Vicsek
-self-driven-particle model, a non-financial system with
-order--disorder phase structure, and (ii) whether the geometric
-features carry predictive content beyond detection alone via a
-downstream forecasting head on the CWS substrate.
+\subsubsection{Result 3: The signal generalises out-of-domain and
+carries predictive content (RQ4)}
+\label{sec:rq4-result}
 
-\paragraph{Out-of-domain transfer to Vicsek dynamics.}
-The Vicsek self-driven-particle model~\citep{Vicsek1995} is a
-dynamically-different system: $N = 600$ particles move at
-constant speed and align with neighbors within radius $r$, plus
-angular noise $\eta$ that tunes an order--disorder transition at
-$\eta_c \approx 1.6$. We sweep
-$\eta \in \{0.5, 1.0, 1.6, 2.0, 2.5\}$ at 20 seeds per level and
-build the agent graph from $k$-NN ($k = 10$) on the heading
-sequence with binary edge weights. Scoring each trajectory by
-$\bar\kappa_{OR}(\tau^\star)$ at the polarisation event separates
-ordered from disordered regimes with AUROC~\VicsekAUROC{}
-(95\% CI $[\VicsekAUROClo,\,\VicsekAUROChi]$), evaluated on the
-95 of 100 trajectories that produce a polarisation event before
-$T$. Per-$\eta$ medians of $\bar\kappa_{OR}(\tau^\star)$ are
-monotone in $\eta$ ($+0.08$ at $\eta = 0.5$ down to $-0.26$ at
-$\eta = 2.5$, Fig.~\ref{fig:vicsek}).
+\paragraph{Experiment.}
+\textit{(i) Vicsek transfer.} We sweep angular noise
+$\eta \in \{0.5, 1.0, 1.6, 2.0, 2.5\}$ at 20 seeds per level
+($N = 600$ particles, $\eta_c \approx 1.6$); the agent graph is
+built from $k$-NN ($k = 10$) on the heading sequence with binary
+edge weights, and each trajectory is scored by
+$\bar\kappa_{OR}(\tau^\star)$ at the polarisation event.
+\textit{(ii) Forecasting head.} On the CWS substrate, we train a
+curvature-conditioned next-step forecasting head-an AdaLN-Zero
+predictor on a frozen Kronos-style price tokeniser-using the
+GeomHerd triplet
+$(\bar\kappa_{OR}, \tau_{\text{sing}}, V_{\text{eff}})$ as
+conditioning, and compare cascade-window forecasting mean absolute error (MAE) on
+log-return scale against herding-detector baselines and a
+price-only AR baseline.
+\textit{(iii) Behavioural sanity check.} As a complement, we
+track the effective vocabulary
+$V_{\text{eff}}(t) = \exp(H(p_t))$ on the same CWS trajectories.
+
+\paragraph{Result.}
+On Vicsek, $\bar\kappa_{OR}(\tau^\star)$ separates ordered from
+disordered regimes with AUROC~\VicsekAUROC{}
+(95\% CI~$[\VicsekAUROClo,\VicsekAUROChi]$, Fig.~\ref{fig:vicsek}),
+and per-$\eta$ medians are monotone in $\eta$
+($+0.08 \to -0.26$). On the forecasting task
+(Fig.~\ref{fig:forecasting-mae}), the GeomHerd-conditioned head
+attains the lowest interquartile-mean (IQM) MAE among all methods compared, beating
+both detector-conditioned baselines and the price-only AR
+baseline. The behavioural-homogenisation signal $V_{\text{eff}}$
+collapses during the cascade window in lockstep with the
+geometric signal (Fig.~\ref{fig:veff-xcorr}), supporting the
+claim that herding is also a behavioural-homogenisation process.
+
+\paragraph{Connection to research questions.}
+This answers \textbf{RQ4}: the agent-graph curvature signal
+generalises across substrates with different physics and
+supports a downstream forecasting task, indicating that the
+information it carries is more general than the specific
+detection rule on which it was calibrated.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.85\linewidth]{fig6_vicsek.png}
-  \caption{Vicsek substrate: $\bar\kappa_{OR}(\tau^\star)$
-  separates ordered from disordered regimes with
-  AUROC~\VicsekAUROC{} across the $\eta$-sweep. Per-$\eta$
-  curvature medians are monotone in noise level.}
-  \label{fig:vicsek}
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig2_veff_xcorr.png}
+    \caption{Effective vocabulary $V_{\text{eff}}$ and
+    cross-correlation with $\bar\kappa_{OR}$ on the headline
+    CWS trajectories. Codebook collapse and curvature sharpening
+    co-move during the cascade window.}
+    \label{fig:veff-xcorr}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig6_vicsek.png}
+    \caption{Vicsek substrate: $\bar\kappa_{OR}(\tau^\star)$
+    separates ordered from disordered regimes with
+    AUROC~\VicsekAUROC{} across the $\eta$-sweep. Per-$\eta$
+    curvature medians are monotone in noise level.}
+    \label{fig:vicsek}
+  \end{subfigure}
 \end{figure}
-
-\paragraph{Downstream forecasting (predictive content).}
-\label{sec:forecasting-head}
-Beyond detection and consistency, we test whether agent-graph
-geometry carries non-redundant predictive content. We train a
-curvature-conditioned next-step forecasting head --- an
-AdaLN-Zero predictor on a frozen Kronos-style price tokeniser
---- taking the GeomHerd triplet
-$(\bar\kappa_{OR}, \tau_{\text{sing}}, V_{\text{eff}})$ as
-conditioning, and compare its cascade-window forecasting MAE on
-log-return scale against herding-detector baselines and a
-price-only AR baseline (Fig.~\ref{fig:forecasting-mae}).
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.7\linewidth]{fig3_forecasting_mae.png}
-  \caption{Cascade-window forecasting MAE on log-return scale,
-  CWS substrate. The GeomHerd triplet
-  $(\bar\kappa_{OR}, \tau_{\text{sing}}, V_{\text{eff}})$ used as
-  conditioning on a frozen Kronos-style price tokeniser, compared
-  against herding-detector baselines and a price-only AR baseline.
-  Intervals are paired-bootstrap with rliable~\citep{Agarwal2021}
-  aggregation ($n_{\text{boot}} = 5000$); IQM bars reported.}
+  \caption{Cascade-window forecasting MAE (log-return scale,
+  CWS). The GeomHerd triplet
+  $(\bar\kappa_{OR}, \tau_{\text{sing}}, V_{\text{eff}})$ as
+  conditioning on a frozen Kronos-style price tokeniser, vs.\
+  herding-detector baselines and a price-only AR baseline.
+  Paired-bootstrap intervals with rliable~\citep{Agarwal2021}
+  aggregation; IQM bars.}
   \label{fig:forecasting-mae}
 \end{figure}
 
-\emph{Together with the Vicsek transfer, this answers RQ4: the
-agent-graph curvature signal generalizes across substrates with
-different physics and supports a downstream forecasting task,
-indicating that the signal carries information beyond the
-specific detection rule it was calibrated for.}
-
-\subsection{Ablation Study}
+\subsection{Ablation}
 \label{sec:ablation}
+
+Table~\ref{tab:ablation} reports a decomposed ablation in which
+each row replaces one headline choice. The headline binary-edge
+construction accounts for the bulk of the conditional lead: the
+cosine-similarity variant removes the herding-side signal entirely
+(0/90 vs.\ 11/90 supercritical fires; App.~\ref{app:cosine-ablation}),
+since mean cosine similarity in the supercritical pool concentrates
+in a narrow band that the rolling-baseline CUSUM cannot trip.
+Detector-swap rows stress-test alternative mappings from the same
+replay to an alarm and should not be read as redefining the
+contribution; window-length and sign-pooling variants are in
+App.~\ref{app:ablations}.
 
 \begin{table}[h]
 \centering
@@ -383,31 +340,7 @@ specific detection rule it was calibrated for.}
 \caption{Decomposed ablation. Each row replaces one headline
 choice relative to the binary-edge LP-$W_1$ baseline on
 $\bar\kappa_{OR}^{+}$ with upward CUSUM at \seedsCWS{} seeds per
-tranche. Rows with all-zero recall flag detector/score
-combinations that never trip the shared alarm rule under this
-grid.}
+tranche.}
 \label{tab:ablation}
 \input{auto/ablation_table.tex}
 \end{table}
-
-The headline binary-edge construction accounts for the bulk of
-the conditional lead. The cosine-similarity variant
-(App.~\ref{app:cosine-ablation}) \emph{removes} the herding-side
-signal entirely: the upward detector fires on $0/90$ supercritical
-trajectories versus $11/90$ for binary edges at the same operating
-point, since mean cosine similarity in the supercritical pool
-concentrates in a narrow band and the rolling-baseline CUSUM never
-accumulates enough deviation to trip. Thresholding at
-$w_0 = \thresholdW$ amplifies the regime change from
-sub-population coordination to clique formation that the curvature
-signal relies on; this is a positive ablation result for the
-binary-edge design. What matters for our claim is that the
-\emph{geometry pipeline} --- binary agreement edges, OR sign
-decomposition, LP-$W_1$ curvature on the agent graph --- produces
-a usable scalar $\bar\kappa_{OR}^{+}(t)$ whose dynamics precede
-stress events; how one thresholds that scalar is a secondary
-engineering choice. Detector-swap rows in
-Table~\ref{tab:ablation} stress-test alternative mappings from the
-same replay to an alarm and should not be read as redefining the
-contribution. Window-length and sign-pooling variants are in
-App.~\ref{app:ablations}.

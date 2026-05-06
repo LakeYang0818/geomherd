@@ -73,6 +73,10 @@ substrates:
         # Was: us.anthropic.claude-opus-4-6-v1
         model_id: us.anthropic.claude-haiku-4-5-20251001-v1:0
         region_name: us-east-1
+        # Bedrock throttles hard if each timestep fires many parallel Converse
+        # calls (default LLMClientConfig.max_workers=8). Serialized invokes
+        # avoid EC2 runs dying mid-grid with ThrottlingException.
+        max_workers: 1
         max_tokens: 200
         temperature: 0.0
         max_retries: 12
@@ -210,7 +214,9 @@ gate:
   fire_rate_floor: 0.25
 
 parallel:
-  n_workers: 4                          # cache-bound, lower workers fine
+  # Keep trajectories mostly serial so Bedrock TPM/RPM limits are not hit
+  # when cache misses still occur (readonly + on_miss=skip is not 100% hits).
+  n_workers: 2
   per_substrate:
-    llm_agent: 4
+    llm_agent: 2
   chunk_by: seed

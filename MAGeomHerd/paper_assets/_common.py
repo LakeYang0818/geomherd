@@ -5,12 +5,20 @@ Every generator follows the same pattern:
 
 Figures and tables are written next to the manuscript under paper/figures/
 and paper/tables/.
+
+Figure build modes
+------------------
+Pass ``--draft`` to any figure script to draw provenance corner badges
+(REALIZED / DATA_SHEET / PARTIAL / …).  Default (camera-ready / NeurIPS):
+no badges — omit the flag or pass ``--final`` explicitly.
 """
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_ROOT = REPO_ROOT / "results"
@@ -73,16 +81,37 @@ STATUS_INK = {
 }
 
 
+def status_badges_enabled(argv: Optional[Sequence[str]] = None) -> bool:
+    """Return True only for internal ``--draft`` builds (corner provenance tags).
+
+    Camera-ready default is **off**.  Optional env override for CI:
+    ``MAGEOM_FIGURE_BADGES=1`` forces badges on; ``MAGEOM_FIGURE_BADGES=0``
+    forces them off regardless of argv.
+    """
+    env = os.environ.get("MAGEOM_FIGURE_BADGES", "").strip().lower()
+    if env in ("0", "false", "no", "off"):
+        return False
+    if env in ("1", "true", "yes", "on", "draft"):
+        return True
+    a = list(sys.argv if argv is None else argv)
+    if "--final" in a:
+        return False
+    return "--draft" in a
+
+
 def render_status_badge(
     ax,
     status: str,
     loc: str = "upper right",
     *,
     style: str = "minimal",
+    enabled: Optional[bool] = None,
 ) -> None:
     """Draw a small provenance tag. Default ``minimal`` = light frame + muted text
     (less “UI sticker” than the legacy saturated pill). Use ``style=\"pill\"``
     for the original high-contrast badges."""
+    if enabled is False or (enabled is None and not status_badges_enabled()):
+        return
     label = STATUS_LABELS.get(status, status.upper())
     if style == "pill":
         color = STATUS_COLORS.get(status, STATUS_COLORS["tbd"])

@@ -59,6 +59,9 @@ class MarketClearingConfig:
         Optional Gaussian noise added to the per-step return — useful
         for keeping price discovery non-degenerate when LLM produces
         very uniform actions early in a run.
+    execution_cost : float
+        Per-step additive penalty on the log-return (YAML alias for microstructure
+        friction). Applied after the clearing mechanism, before noise.
     """
 
     mechanism: str = "linear_impact"
@@ -73,6 +76,7 @@ class MarketClearingConfig:
     track_positions: bool = True
     position_size: float = 1.0
     noise_std: float = 0.001
+    execution_cost: float = 0.0
 
 
 # =============================================================================
@@ -148,6 +152,7 @@ def clear_market_step(
     else:
         raise ValueError(f"Unknown mechanism: {cfg.mechanism}")
 
+    ret -= float(cfg.execution_cost)
     ret += cfg.risk_premium
     if cfg.noise_std > 0:
         ret += float(rng.normal(0, cfg.noise_std))

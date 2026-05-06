@@ -71,12 +71,15 @@ def main() -> int:
 
     render_status_badge(axes[2], "realized", loc="lower right")
 
-    fig.suptitle("§3 — Geometry leads herding: κ̄_OR rises before order parameter",
-                 fontsize=10, y=1.02)
+    fig.suptitle(
+        r"Geometry leads herding: $\bar\kappa_{OR}$ rises before the order parameter",
+        fontsize=10,
+        y=1.02,
+    )
     fig.tight_layout()
     save_figure(fig, "fig5_pedagogical")
     plt.close(fig)
-    print("  [REALIZED] fig5_pedagogical.png")
+    print("  fig5_pedagogical.png")
     return 0
 
 

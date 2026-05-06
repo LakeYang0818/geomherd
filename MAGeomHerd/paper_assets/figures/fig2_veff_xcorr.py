@@ -1,12 +1,9 @@
-"""Fig 2 — Within-agent-graph cross-correlation: V_eff vs κ̄_OR (§4.2).
+"""Fig 2 — Within-agent-graph cross-correlation: V_eff vs κ̄_OR.
 
-Peak lag is manuscript-bound to 15 simulator steps (DATA_SHEET.md §6),
-matching ``\\peakLag`` in ``paper/main.tex``.
-
-Optional real curve: place JSON at
-``MAGeomHerd/paper_assets/data/fig2_veff_kappa_or_xcorr.json`` with keys
-``peak_lag``, ``lags``, ``xcorr`` (equal length). Use ``"source": "computed"``
-for a REALIZED badge; otherwise DATA_SHEET.
+Peak lag is manuscript-bound when only a scalar is available; with a closed
+E1 run, prefer ``veff_kappa_xcorr.json`` from ``tools/compute_veff_kappa_xcorr.py``
+or the bridged file
+``MAGeomHerd/paper_assets/data/fig2_veff_kappa_or_xcorr.json``.
 
 Output: paper/figures/fig2_veff_xcorr.png
 """
@@ -15,39 +12,91 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any, Dict, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from _common import PAPER_ASSETS_DATA, render_status_badge, save_figure, setup_mpl  # noqa: E402
+from _common import (  # noqa: E402
+    PAPER_ASSETS_DATA,
+    REPO_ROOT,
+    render_status_badge,
+    save_figure,
+    setup_mpl,
+)
+
+
+def _discover_veff_xcorr_json() -> Optional[Path]:
+    """Prefer paper_assets copy, then E1 result dirs (v34d → v34c)."""
+    ordered = [
+        PAPER_ASSETS_DATA / "fig2_veff_kappa_or_xcorr.json",
+        REPO_ROOT / "MAGeomHerd/results/E1_v34d_cws_binary/veff_kappa_xcorr.json",
+        REPO_ROOT / "MAGeomHerd/results/E1_v34c_cws_scale2/veff_kappa_xcorr.json",
+    ]
+    for p in ordered:
+        if p.exists():
+            return p
+    return None
+
+
+def _parse_curve_payload(data: Dict[str, Any]) -> Optional[Tuple[Any, Any, int, str]]:
+    """Return (lags, corr, peak_lag, status) or None."""
+    import numpy as np
+
+    # Flat fig2 bridge schema
+    lags = data.get("lags")
+    xcorr = data.get("xcorr")
+    if isinstance(lags, list) and isinstance(xcorr, list) and len(lags) == len(xcorr) and lags:
+        peak = data.get("peak_lag")
+        if peak is None:
+            peak = int(lags[int(np.argmax(np.asarray(xcorr, dtype=float)))])
+        else:
+            peak = int(peak)
+        src = data.get("source", "file")
+        status = "realized" if src == "computed" else "binding"
+        return (
+            np.asarray(lags, dtype=float),
+            np.asarray(xcorr, dtype=float),
+            peak,
+            status,
+        )
+
+    # tools/compute_veff_kappa_xcorr.py aggregate (per substrate)
+    for key in ("cws", "CWS"):
+        block = data.get(key)
+        if not isinstance(block, dict):
+            continue
+        lg = block.get("lag_grid") or block.get("lags")
+        mx = block.get("mean_xcorr") or block.get("xcorr")
+        if not (isinstance(lg, list) and isinstance(mx, list) and len(lg) == len(mx)):
+            continue
+        peak_med = block.get("peak_lag_median")
+        if peak_med is None:
+            arr = np.asarray(mx, dtype=float)
+            peak = int(lg[int(np.argmax(np.abs(arr)))])
+        else:
+            peak = int(round(float(peak_med)))
+        return (
+            np.asarray(lg, dtype=float),
+            np.asarray(mx, dtype=float),
+            peak,
+            "realized",
+        )
+    return None
+
+
+def load_optional_curve():
+    path = _discover_veff_xcorr_json()
+    if path is None:
+        return None
+    try:
+        data = json.loads(path.read_text())
+    except json.JSONDecodeError:
+        return None
+    return _parse_curve_payload(data)
 
 
 def main() -> int:
     plt = setup_mpl()
     import numpy as np
-
-    def load_optional_curve():
-        path = PAPER_ASSETS_DATA / "fig2_veff_kappa_or_xcorr.json"
-        if not path.exists():
-            return None
-        try:
-            data = json.loads(path.read_text())
-        except json.JSONDecodeError:
-            return None
-        lags = data.get("lags")
-        xcorr = data.get("xcorr")
-        if not isinstance(lags, list) or not isinstance(xcorr, list):
-            return None
-        if len(lags) != len(xcorr) or len(lags) == 0:
-            return None
-        lag_arr = np.asarray(lags, dtype=float)
-        corr_arr = np.asarray(xcorr, dtype=float)
-        peak = data.get("peak_lag")
-        if peak is None:
-            peak = int(lag_arr[int(np.argmax(corr_arr))])
-        else:
-            peak = int(peak)
-        src = data.get("source", "file")
-        status = "realized" if src == "computed" else "binding"
-        return lag_arr, corr_arr, peak, status
 
     loaded = load_optional_curve()
     if loaded is not None:
@@ -81,7 +130,7 @@ def main() -> int:
     )
     ax.set_ylabel("Cross-correlation")
     ax.set_title(
-        r"§4.2 — Agent-graph $V_{\mathrm{eff}}$ vs.\ $\bar\kappa_{OR}$",
+        r"Agent-graph $V_{\mathrm{eff}}$ vs.\ $\bar\kappa_{OR}$",
         fontsize=10,
     )
     ax.legend(loc="upper left", fontsize=8)
@@ -90,7 +139,7 @@ def main() -> int:
     fig.tight_layout()
     save_figure(fig, "fig2_veff_xcorr")
     plt.close(fig)
-    print(f"  [{status.upper()}] fig2_veff_xcorr.png")
+    print(f"  fig2_veff_xcorr.png ({status})")
     return 0
 
 

@@ -3,45 +3,47 @@
 
 We model interactions among $N$ agents at each simulator step $t$
 as a weighted graph $G_t = (V, E_t, w_t)$ with $|V| = N$ and
-self-loops $w_t(i, i) = 0$ throughout. The pipeline has four
-stages --- graph construction (\S\ref{sec:graph-construction}),
-edge curvature (\S\ref{sec:edge-curvature}), scalar aggregation
-with sign decomposition (\S\ref{sec:sign-decomp}), and detection
-(\S\ref{sec:detection}). We complete the pipeline with two further
-scalars from the same geometry: a forward-looking flow descriptor
-$\tau_{\text{sing}}$ and an information-theoretic NLP-side detector
-$V_{\text{eff}}$ (\S\ref{sec:other-signals}).
+self-loops $w_t(i, i) = 0$. The pipeline has four stages:
+graph construction (\S\ref{sec:graph-construction}), edge
+curvature (\S\ref{sec:curvature-and-signs}), detection
+(\S\ref{sec:detection}), and two complementary scalars from the
+same geometry-the forward-looking flow descriptor
+$\tau_{\text{sing}}$ and the information-theoretic $V_{\text{eff}}$
+(\S\ref{sec:other-signals}). A theoretical bridge to the classical
+CSAD return-dispersion statistic
+(\S\ref{sec:csad-bridge}) anchors the geometric signal to the
+finance literature; assumptions, the proof sketch, identification
+caveats, and the relation to the LSV trading-flow track are in
+App.~\ref{app:proof}.
 
 \subsection{Agent graph construction}
 \label{sec:graph-construction}
 
-The graph $G_t$ has five design axes, summarised in
+The graph $G_t$ has five design axes summarised in
 Table~\ref{tab:design-axes}; all five are ablated in
-\S\ref{sec:ablation}. The choices are governed by a single
-three-layer logic: alignment with the ABM substrate (the simulator
-already exposes discrete actions), with the phenomenological
-definition of herding as synchronised action-taking
-(\S\ref{sec:related-finance}), and with the Ricci-geometry
-interpretation (the curvature operator stays semantically coupled
-to the herding construct). The two consequential choices are
-\emph{nodes-as-individual-agents} (collapsing into persona
-super-nodes would destroy the within-cluster dynamics; using assets
-as nodes recreates the price-correlation graph
-of~\citealp{SandhuRicciFlow2016,Srinivasan2026}) and
+\S\ref{sec:ablation}. The choices are governed by a three-layer
+logic: alignment with the agent-based-model (ABM) substrate (which exposes discrete
+actions), with the phenomenological definition of herding as
+synchronised action-taking (\S\ref{sec:related-finance}), and with
+the Ricci-geometry interpretation. The two consequential choices
+are \emph{nodes-as-individual-agents} (collapsing into persona
+super-nodes destroys within-cluster dynamics; using assets as nodes
+recreates the price-correlation graph
+of Sandhu et al.~\cite{SandhuRicciFlow2016} and
+Srinivasan et al.~\cite{Srinivasan2026}) and
 \emph{binary-windowed-agreement edges} (a cosine-similarity variant
-on a one-hot lifting is ablated in App.~\ref{app:cosine-ablation}
-and removes the herding-side signal entirely). For two agents with
-discrete actions $a_i(t), a_j(t) \in \mathcal{A}$ the edge weight
-is the windowed agreement frequency
+removes the herding-side signal entirely;
+App.~\ref{app:cosine-ablation}). For two agents with discrete
+actions $a_i(t), a_j(t) \in \mathcal{A}$ the edge weight is
 \begin{equation}
   w_t(i, j) \;=\; \frac{1}{T_w} \sum_{s = t - T_w + 1}^{t}
     \mathbf{1}\bigl[a_i(s) = a_j(s)\bigr] \;\in\; [0, 1],
   \label{eq:edge-weight}
 \end{equation}
 with window $T_w = \windowTw$. We sparsify by retaining edges with
-$w_t(i,j) > w_0$ at $w_0 = \thresholdW$, which sits well above the
-action-uniform baseline of $\approx 1/|\mathcal{A}|$ so retained
-edges represent meaningfully elevated agreement. The graph is
+$w_t(i,j) > w_0$ at $w_0 = \thresholdW$ (well above the
+action-uniform baseline of $\approx 1/|\mathcal{A}|$, so retained
+edges represent meaningfully elevated agreement). The graph is
 reconstructed every $\Delta t = \snapEvery$ steps with 50\%
 temporal overlap.
 
@@ -61,24 +63,24 @@ Nodes              & individual agents                                        & 
 Edge semantics     & windowed action agreement                                & herding semantics (BHW-1992 definition) \\
 Edge weights       & binary frequency in $[0,1]$ (Eq.~\ref{eq:edge-weight})   & substrate (no extra design freedom) \\
 Sparsification     & threshold $w_0 = \thresholdW$                            & geometry (suppress chance co-occurrence) \\
-Snapshot frequency & every $\Delta t = \snapEvery$ steps, window $T_w = \windowTw$ & substrate / herding semantics \\
+Snapshot frequency & every $\Delta t = \snapEvery$ steps, $T_w = \windowTw$   & substrate / herding semantics \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{What LLM agents change.}
-The construction itself is invariant to who generates the actions
---- every step in this section reads only the discrete action
-labels. LLM agents enter only at axis 1 (nodes), as a
-\emph{behavior generator}: each agent receives a persona and
-produces actions conditioned on market state. LLM agents do not
-make Ricci curvature more powerful, but they produce a richer and
-more heterogeneous baseline action stream than traditional ABMs
-with hardcoded agent types, so the agent graph at baseline is more
-dispersed and the contrast against the herded regime is sharper.
+The construction reads only the discrete action labels, so it is
+invariant to who generates the actions. LLM agents enter only at
+axis~1 (nodes) as a behaviour generator: each agent receives a
+persona and produces actions conditioned on market state. LLM
+agents do not make Ricci curvature more powerful, but they
+produce a richer baseline action stream than ABMs with hardcoded
+agent types, so the agent graph at baseline is more dispersed and
+the contrast against the herded regime is sharper.
 
-\subsection{Edge curvature: lazy walk and exact \texorpdfstring{$W_1$}{W1}}
+\subsection{Curvature and sign decomposition}
+\label{sec:curvature-and-signs}
 \label{sec:edge-curvature}
+\label{sec:sign-decomp}
 
 Each node carries the lazy-walk transition kernel
 \begin{equation}
@@ -88,25 +90,38 @@ Each node carries the lazy-walk transition kernel
     (1 - \alpha)\,\frac{w_t(i, j)}{\sum_k w_t(i, k)},
   \label{eq:lazy-walk}
 \end{equation}
-with laziness $\alpha = \alphaLazy$ matching the convention of
-\citet{SandhuRicciFlow2016} for direct comparability. For each
-edge $(i, j) \in E_t$, the Ollivier--Ricci curvature is
+with laziness $\alpha = \alphaLazy$ matching
+Sandhu et al.~\cite{SandhuRicciFlow2016} for direct comparability.
+The Ollivier--Ricci curvature on each edge $(i, j) \in E_t$ is
 \begin{equation}
   \kappa_{OR}(i, j; t) \;=\; 1 \;-\; \frac{W_1(\mu_i^t,\, \mu_j^t)}{d_t(i, j)},
   \label{eq:orc}
 \end{equation}
-where $W_1$ is the 1-Wasserstein distance solved \emph{exactly} by
-linear programming on the bipartite transport polytope (POT,
-\citealp{flamary2021pot}), and $d_t = w_t$ is the shortest-path
-distance --- using $w_t$ directly as a metric (high similarity =
-short distance) rather than $1-w_t$ or $-\log w_t$, since those
-alternative conventions invert the sign of the herding signal.
-The mean over edges
-$\bar\kappa_{OR}(t) = |E_t|^{-1} \sum_{(i,j) \in E_t} \kappa_{OR}(i, j; t)$
-is the scalar herding signal. Snapshots with
-$|E_t| < 2$ are recorded as \texttt{NaN} and excluded from
-rolling-baseline statistics; in our headline run this affects
-fewer than 1\% of snapshots.
+where $W_1$ is the 1-Wasserstein distance solved \emph{exactly}
+by linear programming (POT~\cite{flamary2021pot}) and $d_t = w_t$
+(using $w_t$ directly as a metric-high similarity = short
+distance-rather than $1-w_t$ or $-\log w_t$, which invert the
+sign of the herding signal). On weighted graphs, discrete Ricci
+curvature has a natural community/bridge
+interpretation~\citep{Sia2019,Ni2019}: positively curved edges
+form within-community structure, while negatively curved edges
+form bridges \emph{between} communities. This licenses a clean
+sign decomposition
+\[
+  E_t = E_t^{+}\,\cup\,E_t^{0}\,\cup\,E_t^{-},\quad
+  E_t^{+} = \{e:\kappa_{OR}(e;t)>\kappa_{+}\},\quad
+  E_t^{-} = \{e:\kappa_{OR}(e;t)<\kappa_{-}\},
+\]
+with $\kappa_{+} = +0.1$ and $\kappa_{-} = -0.1$. The two scalars
+we monitor are the herding-side mean
+$\bar\kappa_{OR}^{+}(t)$ over $E_t^{+}$, which rises under cascade
+onset (information-cascade
+mechanism~\citep{BikhchandaniHirshleiferWelch1992}), and the
+contagion-side fraction $\beta_{-}(t) = |E_t^{-}|/|E_t|$, which
+rises as bridges multiply (network-interlinkage
+mechanism~\citep{ElliottGolubJackson2014,Jiang2023}). The same
+curvature operator generates both quantities, and the signs map
+onto the two distinct mechanisms.
 
 \begin{figure}[t]
   \centering
@@ -128,60 +143,32 @@ fewer than 1\% of snapshots.
   supercritical CWS trajectory. Edges coloured by
   $\kappa_{OR}(i,j;t)$ on a diverging scale (red = negative,
   between-clique \emph{bridge}; blue = positive, within-clique
-  \emph{cascade}). Across snapshots --- baseline, pre-alarm,
-  $\tau_{\mathrm{sing}}$ alarm, and herding event $\tau^\star$ ---
-  the graph contracts into a dense crystallised clique while
-  highly-negative bridge edges connect it to peripheral nodes,
-  the topological signature $\beta_{-}$ targets
-  (\S\ref{sec:sign-decomp}).}
+  \emph{cascade}). Across snapshots the graph contracts into a
+  dense crystallised clique while highly-negative bridge edges
+  connect it to peripheral nodes, the topological signature
+  $\beta_{-}$ targets.}
   \label{fig:ricci-flow-snapshots}
 \end{figure}
 
-\subsection{Sign decomposition: cascades and bridges}
-\label{sec:sign-decomp}
-
-On weighted graphs, discrete Ricci curvature has a natural
-community/bridge interpretation: positively curved edges form
-within-community structure, while negatively curved edges form
-bridges \emph{between} communities, and removing the latter
-isolates network flow~\citep{Sia2019,Ni2019}. This licenses a clean
-split of the edge set,
-\[
-  E_t = E_t^{+}\,\cup\,E_t^{0}\,\cup\,E_t^{-},\quad
-  E_t^{+} = \{e:\kappa_{OR}(e;t)>\kappa_{+}\},\quad
-  E_t^{-} = \{e:\kappa_{OR}(e;t)<\kappa_{-}\},
-\]
-with $\kappa_{+} = +0.1$ and $\kappa_{-} = -0.1$. The two scalar
-signals we monitor are the herding-side mean
-$\bar\kappa_{OR}^{+}(t)$ over $E_t^{+}$, which rises under cascade
-onset (information-cascade
-mechanism~\citep{BikhchandaniHirshleiferWelch1992}), and the
-contagion-side fraction $\beta_{-}(t) = |E_t^{-}|/|E_t|$, which
-rises as bridges multiply (network-interlinkage
-mechanism~\citep{ElliottGolubJackson2014,Jiang2023}). The same
-curvature operator generates both quantities, and the signs map
-onto the two distinct mechanisms.
-
-\subsection{Detection rules: CUSUM, not z-score}
+\subsection{Detection rules}
 \label{sec:detection}
 
 A z-score on a rolling baseline is a Shewhart-style detector and
-is blind to slow drifts: a $1\sigma$ mean shift on a Shewhart
-chart takes on average 44 windows to signal, while
-CUSUM~\citep{Page1954} signals in roughly 10. The contagion-bridge
-regime is precisely a slow trend toward the unstable manifold
-(the Scheffer-style critical-slowing-down
-regime~\citep{Scheffer2009}), so we use one-sided CUSUM detectors
-plus a Kendall-$\tau$ slope test as a complementary trend signal.
-With reference $k$ and threshold $h$,
+is blind to slow drifts: a $1\sigma$ mean shift takes on average
+44 windows to signal, while the cumulative sum (CUSUM)~\citep{Page1954} signals in
+roughly 10. The contagion-bridge regime is precisely a slow trend
+toward the unstable manifold (the Scheffer-style
+critical-slowing-down regime~\citep{Scheffer2009}), so we use
+one-sided CUSUM detectors plus a Kendall-$\tau$ slope test as a
+complementary trend signal:
 \begin{align}
-  S_t^{+} &= \max\bigl(0,\;S_{t-1}^{+}+(\bar\kappa_{OR}^{+}(t)
+  S_t^{+} &= \max\bigl(0,\,S_{t-1}^{+}+(\bar\kappa_{OR}^{+}(t)
               - \mu_{\text{base}}^{+} - k_{+})\bigr),
-              \quad A_t^{+}=\mathbf{1}[S_t^{+}>h_{+}],
+              \;A_t^{+}=\mathbf{1}[S_t^{+}>h_{+}],
               \label{eq:cusum-up} \\
-  S_t^{-} &= \max\bigl(0,\;S_{t-1}^{-}+(\beta_{-}(t)
+  S_t^{-} &= \max\bigl(0,\,S_{t-1}^{-}+(\beta_{-}(t)
               - \mu_{\text{base}}^{-} - k_{-})\bigr),
-              \quad A_t^{-,\text{cusum}}=\mathbf{1}[S_t^{-}>h_{-}],\\
+              \;A_t^{-,\text{cusum}}=\mathbf{1}[S_t^{-}>h_{-}],\\
   A_t^{-} &= A_t^{-,\text{cusum}}\;\vee\;
               \mathbf{1}\!\left[\text{Kendall}_{[t-W_\tau,t]}(\beta_{-})
                                   >\tau_{\text{thresh}}\right].
@@ -189,53 +176,49 @@ With reference $k$ and threshold $h$,
 The CUSUM tracks the level of bridge emergence and the
 Kendall-$\tau$ test tracks its trend; the OR combination is robust
 to either signal alone being noisy. We declare a herding event at
-the first $t$ at which $V_a(t) > \theta_{\text{event}}$ with
-$\theta_{\text{event}} = \thetaEvent$; the lead time $\Delta$ is
-the gap between the alarm and this crossing on the same trajectory.
-Operating-point calibration is in App.~\ref{app:calibration}.
+the first $t$ at which $V_a(t) > \theta_{\text{event}}$
+($\theta_{\text{event}} = \thetaEvent$); the lead time $\Delta$
+is the gap between the alarm and this crossing on the same
+trajectory. Operating-point calibration is in
+App.~\ref{app:calibration}.
 
 \subsection{Forward-looking flow descriptor and effective vocabulary}
 \label{sec:other-signals}
 
 \paragraph{Singularity time $\tau_{\text{sing}}$.}
 The same geometry that produces $\bar\kappa_{OR}(t)$ also drives a
-discrete Ricci flow on $G_t$. Unlike~\citet{Srinivasan2026}, who
-use neckpinch surgery as a static clustering operator on a price
-graph, we use Ricci flow as a \emph{descriptor generator}: at every
-dynamic snapshot $G_t$ we run a fresh flow and record its
-\emph{singularity time}
-$\tau_{\text{sing}}(t)
-  = \inf\{\,s>0 : \exists\,e \in E_t,\ \kappa_{OR}^{(s)}(e) \to -\infty\}$,
-the first-hitting time of a Ricci-flow neckpinch. Whereas
-$\bar\kappa_{OR}(t)$ summarises the current graph,
-$\tau_{\text{sing}}(t)$ predicts the time-to-coordination from it,
-which is what makes it a forward-looking time series rather than
-a clustering output.
+discrete Ricci flow on $G_t$. Unlike
+Srinivasan et al.~\cite{Srinivasan2026}, who use neckpinch surgery
+as a static clustering operator on a price graph, we use Ricci
+flow as a \emph{descriptor generator}: at every dynamic snapshot
+$G_t$ we run a fresh flow and record its singularity time
+$\tau_{\text{sing}}(t) = \inf\{\,s>0 : \exists\,e \in E_t,\
+\kappa_{OR}^{(s)}(e) \to -\infty\}$, the first-hitting time of a
+Ricci-flow neckpinch. Whereas $\bar\kappa_{OR}(t)$ summarises the
+current graph, $\tau_{\text{sing}}(t)$ predicts the
+time-to-coordination from it-a forward-looking time series
+rather than a clustering output.
 
 \paragraph{Effective vocabulary $V_{\text{eff}}$.}
 $V_{\text{eff}}(t) = \exp(H(p_t))$, where $H(p_t)$ is the entropy
 of the codebook utilization distribution from a fixed
-three-dimensional FSQ codebook with $L_d = \fsqLevels$ levels per
+three-dimensional finite-scalar-quantization (FSQ) codebook with $L_d = \fsqLevels$ levels per
 dimension (total $K = L_d^3 = \fsqK$)~\citep{Mentzer2024FSQ}.
-Agents homogenize their behavioral repertoire as herding develops
+Agents homogenize their behavioural repertoire as herding develops
 and $V_{\text{eff}}$ contracts. The codebook is intentionally
-non-learned --- a learned codebook would adapt to the very
+non-learned-a learned codebook would adapt to the very
 distribution shift $V_{\text{eff}}$ is designed to detect.
-$V_{\text{eff}}$ is computed directly from the agent action stream
-and does not depend on the geometric pipeline; this is the source
-of its value as a complementary sanity check
-(\S\ref{sec:rq2-sign-decomp}).
+$V_{\text{eff}}$ does not depend on the geometric pipeline; this
+is the source of its value as a complementary sanity check
+(\S\ref{sec:rq4-result}).
 
-\subsection{Theoretical anchor (return track): mean-field bridge to CSAD}
+\subsection{Theoretical anchor: mean-field bridge to CSAD}
 \label{sec:csad-bridge}
 
 The standard finance instrument for measuring herding from the
 return cross-section is the CSAD regression
-of~\citet{ChangChengKhorana2000}. We anchor our geometric signal to
-this instrument via a mean-field scaling argument
-(Proposition~\ref{prop:bridge}); the supporting derivation in
-App.~\ref{app:proof} is an outline of the dominant-order scaling
-rather than a fully rigorous proof, and we present it as such.
+of CCK~\cite{ChangChengKhorana2000}. We anchor our geometric
+signal to this instrument via a mean-field scaling argument.
 Phenomenologically: as agents follow the crowd, CSAD compresses
 while $\bar\kappa_{OR}$ rises (Table~\ref{tab:herding-mapping}).
 
@@ -249,46 +232,18 @@ standard CSAD estimand, and the agent-graph curvature signal.}
 \toprule
 \textbf{Herding state} & \textbf{CSAD} (return dispersion) & $\bar\kappa_{OR}$ (agent-graph curvature) \\
 \midrule
-Strong (agents follow the crowd) & Low (returns concentrate) & High (agent neighborhoods overlap) \\
+Strong (agents follow the crowd) & Low (returns concentrate) & High (neighborhoods overlap) \\
 Weak (agents decide independently) & High (returns disperse) & Low or negative (neighborhoods separate) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Setting and assumptions.}
-\label{par:assumptions}
-$N$ is the agent count and $t$ a fixed simulator step.
-\begin{itemize}[itemsep=2pt,topsep=2pt,leftmargin=1.6em]
-\item[\textbf{A1}] (Agent graph.) Agents $i\in V$, $|V|=N$, take
-  discrete actions $a_i(t)\in\mathcal{A}$. The graph
-  $G_t=(V,E_t,w_t)$ has edge weights given by the windowed
-  agreement frequency (Eq.~\ref{eq:edge-weight}) and edges
-  retained above a sparsification threshold.
-\item[\textbf{A2}] (Lazy walk and curvature.) Each node carries
-  the lazy-walk kernel
-  $\mu_i^t(j)=\alpha\,\delta_{ij}+(1-\alpha)\,w_t(i,j)/\sum_k w_t(i,k)$
-  with $\alpha=\alphaLazy$, distance $d_t(i,j)=w_t(i,j)$, and
-  curvature $\kappa_{OR}(i,j;t)=1-W_1(\mu_i^t,\mu_j^t)/d_t(i,j)$;
-  $\bar\kappa_{OR}(t)$ denotes the mean over $E_t$.
-\item[\textbf{A3}] (Mean-field concentration.) There exists a
-  one-dimensional order parameter $M(t)=\mathbb{E}_i[a_i(t)]$ such
-  that pairwise action correlations
-  $\mathbb{E}[\mathbf{1}\{a_i(s)=a_j(s)\}]$ concentrate around a
-  function $f(M(t))$ at rate $\mathcal{O}(N^{-1/2})$, uniformly
-  over the window of width $T_w$.
-\item[\textbf{A4}] (Linear price impact.) Per-asset returns satisfy
-  $r_{i,t}=\beta_i\,M(t)+\xi_{i,t}$ with i.i.d.\ noise
-  $\xi_{i,t}\sim(0,\sigma_\xi^2)$ and $\mathbb{E}_i[\beta_i]=1$ wlog.
-\item[\textbf{A5}] (CSAD estimand.) The
-  ~\citet{ChangChengKhorana2000} convention
-  $\mathrm{CSAD}_t=\mathbb{E}_i\bigl[|r_{i,t}-\bar r_t|\bigr]$ with
-  $\bar r_t = \mathbb{E}_i[r_{i,t}]$.
-\end{itemize}
-
 \begin{proposition}[Mean-field bridge to CSAD; dominant-order scaling]
 \label{prop:bridge}
-Under A1--A5 and the dominant-order scaling argument of
-App.~\ref{app:proof}, the relation
+Under standard assumptions (agent graph A1, lazy-walk curvature
+A2, mean-field concentration of action correlations A3, linear
+price impact A4, CCK CSAD estimand A5; full statement in
+App.~\ref{app:proof}),
 \begin{equation}
   \mathrm{CSAD}_t
   \;=\; \sigma_\xi \sqrt{2/\pi}\,\bigl(1 - \bar\kappa_{OR}(t)\bigr)^{1/2}
@@ -300,81 +255,29 @@ monotonically decreasing in $\bar\kappa_{OR}(t)$ at dominant
 order. We state this as a scaling identity because Step~2 of the
 derivation invokes a closed-form $W_1$ between two near-degenerate
 kernels whose remainder bound we do not establish here; a fully
-rigorous proof requires propagating mean-field concentration
-through the bipartite optimal-transport plan and is left to
-follow-on work. Three regimes in which the scaling breaks are in
-Remark~\ref{rem:failure-modes}; identification caveats for the
-augmented-CCK $\gamma_3$ test (\S\ref{sec:cck-augmented}) are in
-Remark~\ref{rem:identification}.
+rigorous proof is left to follow-on work.
 \end{proposition}
 
-\begin{proof}[Sketch]
-Under A3, agent action correlations collapse onto $M(t)$ and
-$w_t(i,j)$ concentrates around a function of $M(t)$. The lazy-walk
-transport between two nodes whose neighborhoods both concentrate
-around the same mean-field measure satisfies
-$1 - \kappa_{OR}(i, j; t) \propto 1 - M(t)^2$ at dominant order.
-Under A4, the half-normal expectation reduces $\mathrm{CSAD}_t$ to
-$\sigma_\xi\sqrt{2/\pi}\,(1-M(t)^2)^{1/2}$ plus
-$\mathcal{O}(N^{-1/2})$ corrections. Substituting the curvature
-scaling gives~\eqref{eq:bridge}. The full derivation, including
-the closed-form $W_1$ argument in Step~2, is in
-App.~\ref{app:proof}.
-\end{proof}
+App.~\ref{app:proof} contains assumptions A1--A5, the four-step
+derivation (mean-field collapse of weights $\to$ closed-form
+Wasserstein $\to$ half-normal CSAD reduction $\to$ substitution),
+three failure modes of Eq.~\eqref{eq:bridge}
+(Remark~\ref{rem:failure-modes}), and identification caveats for
+the empirical $\hat\gamma_3$ test
+(Remark~\ref{rem:identification}).
 
-\begin{remark}[Failure modes]
-\label{rem:failure-modes}
-Eq.~\ref{eq:bridge} breaks in three regimes.
-(i) \emph{Mean-field breakdown}: persistent multi-modal clustering
-violates A3, so $1-\bar\kappa_{OR}(t)$ no longer collapses onto
-$1-M(t)^2$.
-(ii) \emph{Nonlinear price impact} (A4 fails): the half-normal
-reduction breaks and the $\sqrt{2/\pi}$ prefactor acquires a
-moment-dependent correction.
-(iii) \emph{Boundary regime} $|M(t)| \to 1$: the
-$\mathcal{O}(N^{-1/2})$ remainder bound becomes loose. Empirically,
-these are exactly the regimes in which the headline
-$\bar\kappa_{OR}^{+}$ detector either saturates (i, iii) or fires
-on a distorted signal (ii); the failure modes characterise
-precisely the regimes in which a geometric-vs-CSAD comparison is
-informative.
-\end{remark}
-
-\begin{remark}[Identification of $\gamma_3$]
-\label{rem:identification}
-The augmented-CCK regression in \S\ref{sec:cck-augmented} estimates
-$\gamma_3$ on simulated trajectories. Three caveats apply. First,
-$\bar\kappa_{OR}(t)$ and $\mathrm{CSAD}_t$ are both deterministic
-functions of $M(t)$ in the mean-field limit, so the regression
-measures partial correlation rather than identifying an
-independent channel; $\hat\gamma_3<0$ is consistent with
-Eq.~\ref{eq:bridge} but does not by itself distinguish the bridge
-from any other $M(t)$-mediated relationship. Second,
-$\bar\kappa_{OR}(t)$ inherits the $\mathcal{O}(N^{-1/2})$
-measurement error of A3, attenuating $\hat\gamma_3$ toward zero.
-Third, the bridge predicts a $(1-\bar\kappa_{OR}(t))^{1/2}$
-functional form rather than the linear specification used; the
-linear form is a local approximation. We frame
-$\hat\gamma_3$ as a sign-consistency check of
-Proposition~\ref{prop:bridge}, not a hypothesis test of the bridge
-against alternatives.
-\end{remark}
-
-\subsection{Operational anchor (trading track): relation to LSV}
+\paragraph{Operational anchor (LSV trading track).}
 \label{sec:lsv-anchor}
-
-The agent interaction graph is, by construction, unobservable to
-outside investors --- only the trades it generates and the prices
-they move are visible. The trading-flow pillar of the herding
-literature~(\citealp{LSV1992,Sias2004}) addresses this
-disclosure-constrained regime via 13F-style buy/sell imbalance,
-and our 13F-style fund-as-agent retrospective
-(App.~\ref{app:realdata}) is the natural deployment template under
-that constraint. Within our simulator substrates, the action stream
-is observable by construction at every step, which lifts the
-identification restriction faced by disclosed-flow and return-based
-families and makes the substrate-pivot result testable: by having
-simultaneous access to both the agent action stream (input to
-GeomHerd) and the cleared trade flow (input to LSV), we can
-empirically measure the temporal gap between the two detectors on
-the same trajectories (\S\ref{sec:cck-augmented}).
+The agent interaction graph is unobservable to outside
+investors-only the trades it generates and the prices they move
+are visible-so the trading-flow pillar of the herding
+literature~\cite{LSV1992,Sias2004} addresses the
+disclosure-constrained regime via 13F-style buy/sell imbalance.
+Within our simulator substrates the action stream is observable
+by construction at every step, which lifts that identification
+restriction and makes the substrate-pivot result testable: with
+simultaneous access to the action stream (input to GeomHerd) and
+the cleared trade flow (input to LSV), we can empirically measure
+the temporal gap between the two detectors on the same
+trajectories (\S\ref{sec:rq3-result}). A 13F-style fund-as-agent
+deployment template is in App.~\ref{app:realdata}.
