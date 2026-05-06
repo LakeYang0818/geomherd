@@ -103,20 +103,35 @@ def bridge_fig2_veff(repo: Path) -> bool:
           "lags": [...], "xcorr": [...], "peak_lag": 15
         }
     """
-    src = repo / "MAGeomHerd" / "results" / "E1_v34c_cws_scale2" / "veff_kappa_xcorr.json"
+    src_candidates = [
+        repo / "MAGeomHerd" / "results" / "E1_v34d_cws_binary" / "veff_kappa_xcorr.json",
+        repo / "MAGeomHerd" / "results" / "E1_v34c_cws_scale2" / "veff_kappa_xcorr.json",
+    ]
     dst = repo / "MAGeomHerd" / "paper_assets" / "data" / "fig2_veff_kappa_or_xcorr.json"
 
-    data = _safe_json(src)
+    data = None
+    src = None
+    for cand in src_candidates:
+        data = _safe_json(cand)
+        if data is not None:
+            src = cand
+            break
     if data is None:
         # Try a few alternative names — some pipelines emit different files
-        for alt in ("veff_xcorr.json", "veff_kappa_or_xcorr.json",
-                    "kappa_veff_xcorr.json"):
-            data = _safe_json(src.parent / alt)
+        for base in src_candidates:
+            parent = base.parent
+            if not parent.is_dir():
+                continue
+            for alt in ("veff_xcorr.json", "veff_kappa_or_xcorr.json",
+                        "kappa_veff_xcorr.json"):
+                data = _safe_json(parent / alt)
+                if data is not None:
+                    src = parent / alt
+                    break
             if data is not None:
-                src = src.parent / alt
                 break
     if data is None:
-        print(f"  [fig2] source not found at {src}; "
+        print(f"  [fig2] source not found under E1_v34d / E1_v34c; "
               f"figure stays in DATA_SHEET mode")
         return False
 
@@ -125,6 +140,17 @@ def bridge_fig2_veff(repo: Path) -> bool:
                        ("data", "xcorr"), ("ccf",))
     peak = _try_first(data, ("peak_lag",), ("agent_leads_price_steps_median",),
                       ("median_lag",))
+
+    if not (isinstance(lags, list) and isinstance(xcorr, list)
+            and len(lags) == len(xcorr) and len(lags) > 0):
+        blk = data.get("cws") if isinstance(data.get("cws"), dict) else None
+        if blk:
+            lg = blk.get("lag_grid") or blk.get("lags")
+            mx = blk.get("mean_xcorr") or blk.get("xcorr")
+            if isinstance(lg, list) and isinstance(mx, list) and len(lg) == len(mx) and lg:
+                lags, xcorr = lg, mx
+                if peak is None and blk.get("peak_lag_median") is not None:
+                    peak = blk.get("peak_lag_median")
 
     if not (isinstance(lags, list) and isinstance(xcorr, list)
             and len(lags) == len(xcorr) and len(lags) > 0):

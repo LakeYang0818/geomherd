@@ -1,14 +1,36 @@
-"""Master driver — regenerate every paper figure and table.
+"""Master driver — regenerate main-manuscript figures only.
 
-Reads from results/sprint_{2,3,4}/<task>/summary.json when available.
-Falls back to TBD placeholders otherwise.
+Individual figure scripts may still read ``MAGeomHerd/results/`` or
+``MAGeomHerd/paper_assets/data/``; they do not write ``paper/auto/``.
+
+Manuscript bundle (``paper/main.tex`` + ``paper/tex/*.tex``) references:
+
+Figures (``\\graphicspath{{figures/}}`` → ``paper/figures/``)
+    fig5_pedagogical, fig8_ricci_flow_snapshots  — ``tex/method.tex``
+    fig9_money_trace, fig1_delta_violins, fig2_veff_xcorr,
+    fig6_vicsek, fig3_forecasting_mae            — ``tex/empirical-study.tex``
+
+LaTeX fragments under ``paper/auto/`` (each has its own builder; not run here)
+    v34d_macros, beta_minus_macros, beta_minus_extras, cck_augmented_macros,
+    scheffer_macros, vicsek_rescore_macros, stylized_facts_macros,
+    agent_vs_price_lag_macros                    — ``main.tex`` (\\IfFileExists)
+    precision_recall_lead_table, ablation_table  — ``tex/empirical-study.tex``
+    calibration_sweep_table, cusum_vs_zscore_stylized — ``tex/appendix.tex``
+
+Files present under ``paper/auto/`` but **not** ``\\input`` from this bundle
+(e.g. ``n_scaling*_macros.tex``, ``main_tex_macros_patch.tex``) are out of scope
+for this driver.
+
+``paper/tables/tab_*.tex`` is produced by ``paper_assets/tables/generate_tables.py``
+and is **not** ``\\input`` anywhere in the current manuscript; run that script
+only if you still want those standalone table fragments.
 
 Usage (from repo root):
     python MAGeomHerd/paper_assets/generate_all_assets.py
+    python MAGeomHerd/paper_assets/generate_all_assets.py --draft
 
 Outputs:
-    paper/figures/*.png
-    paper/tables/*.tex
+    paper/figures/*.png for the seven figure names listed in ``main()`` below.
 """
 from __future__ import annotations
 
@@ -18,7 +40,6 @@ from pathlib import Path
 
 _PKG = Path(__file__).resolve().parent
 ASSETS_FIG = _PKG / "figures"
-ASSETS_TAB = _PKG / "tables"
 
 
 def run_module(path: Path) -> int:
@@ -33,7 +54,8 @@ def run_module(path: Path) -> int:
     if hasattr(mod, "main"):
         try:
             old_argv = sys.argv[:]
-            sys.argv = [path.name]
+            passthrough = [a for a in old_argv[1:] if a in ("--draft", "--final")]
+            sys.argv = [path.name] + passthrough
             try:
                 return mod.main() or 0
             finally:
@@ -46,17 +68,16 @@ def run_module(path: Path) -> int:
 
 def main() -> int:
     print("Generating figures…")
+    # Keep in sync with \includegraphics{...} in paper/tex/method.tex and
+    # paper/tex/empirical-study.tex only (main.tex bundle).
     fig_modules = [
         "fig1_delta_violins.py",
         "fig2_veff_xcorr.py",
         "fig3_forecasting_mae.py",
         "fig5_pedagogical.py",
         "fig6_vicsek.py",
-        "fig7_realdata_panel.py",
-        "fig_appF_appE.py",
         "fig8_ricci_flow_snapshots.py",
         "fig9_money_trace.py",
-        "figN_n_scaling.py",
     ]
     rc = 0
     for name in fig_modules:
@@ -66,13 +87,6 @@ def main() -> int:
         else:
             print(f"  MISSING: {name}")
             rc = max(rc, 1)
-
-    tables_path = ASSETS_TAB / "generate_tables.py"
-    if tables_path.exists():
-        rc = max(rc, run_module(tables_path))
-    else:
-        print(f"  MISSING: {tables_path}")
-        rc = max(rc, 1)
 
     print()
     if rc == 0:

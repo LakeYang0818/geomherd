@@ -29,6 +29,7 @@ from typing import List, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import (  # noqa: E402
     PAPER_ASSETS_DATA, render_status_badge, save_figure, setup_mpl,
+    status_badges_enabled,
 )
 
 
@@ -180,19 +181,23 @@ def main(argv: Optional[List[str]] = None) -> int:
         fontsize=10, y=0.99,
     )
 
-    if status == "binding":
-        fig.text(0.01, 0.005,
-                 "schematic — running scripts/run_n_scaling.py "
-                 "(missing n_scaling_summary.json)",
-                 fontsize=6, color="#666666", style="italic")
+    if status == "binding" and status_badges_enabled():
+        fig.text(
+            0.01,
+            0.005,
+            "schematic — running scripts/run_n_scaling.py "
+            "(missing n_scaling_summary.json)",
+            fontsize=6,
+            color="#666666",
+            style="italic",
+        )
 
     render_status_badge(ax_d, status, loc="upper right")
 
     fig.tight_layout(rect=(0, 0.01, 1, 0.96))
     save_figure(fig, "figN_n_scaling")
     plt.close(fig)
-    tag = "[REALIZED]" if status == "realized" else "[BINDING]"
-    print(f"  {tag} figN_n_scaling.png")
+    print(f"  figN_n_scaling.png ({status})")
     return 0
 
 

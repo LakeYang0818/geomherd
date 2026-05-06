@@ -73,7 +73,7 @@ def main() -> int:
                    label="App C target: 0.78", alpha=0.7)
         ax.set_xlabel("Vicsek noise η")
         ax.set_ylabel("AUROC (V_a > 0.5 first crossing)")
-        ax.set_title("App C — Vicsek OOD herding detection (TBD)")
+        ax.set_title("Vicsek OOD herding detection (TBD)")
         ax.set_ylim(0.4, 1.0)
         ax.legend(loc="lower left", fontsize=7)
         ax.text(0.5, 0.5, "AWAITING SPRINT 2 PRIORITY C",
@@ -84,7 +84,7 @@ def main() -> int:
         fig.tight_layout()
         save_figure(fig, "fig6_vicsek")
         plt.close(fig)
-        print("  [TBD] fig6_vicsek.png")
+        print("  fig6_vicsek.png (tbd)")
         return 0
 
     fig, ax = plt.subplots(figsize=(5.5, 3.2))
@@ -98,7 +98,7 @@ def main() -> int:
         etas, meds, rule = rescore
         ax.plot(etas, meds, "o-", color="#1976d2", lw=1.4, markersize=6)
         ax.set_ylabel(f"Median geometric score ({rule})")
-        ax.set_title(f"App C — Vicsek regime separation ({rule})")
+        ax.set_title(f"Vicsek regime separation ({rule})")
         # Do not overlay headline AUROC here: y is a geometry score, not AUROC.
     elif packed is not None:
         eta_levels, auroc, ci_lo, ci_hi = packed
@@ -114,7 +114,7 @@ def main() -> int:
         ax.errorbar(eta_levels, auroc_a, yerr=yerr,
                     fmt="o-", color="#1976d2", capsize=5, capthick=1.2, lw=1.4)
         ax.set_ylabel("AUROC")
-        ax.set_title("App C — Vicsek OOD herding detection")
+        ax.set_title("Vicsek OOD herding detection")
     else:
         glo = safe_get(summary, "auroc", default=None)
         ci = safe_get(summary, "auroc_ci", default=[None, None])
@@ -128,7 +128,7 @@ def main() -> int:
             fig2.tight_layout()
             save_figure(fig2, "fig6_vicsek")
             plt.close(fig2)
-            print(f"  [{status.upper()}] fig6_vicsek.png (minimal)")
+            print("  fig6_vicsek.png (minimal)")
             return 0
         # Pooled AUROC: draw constant band vs η grid so the x-axis matches Vicsek sweep.
         eta_markers = [0.5, 1.0, 1.6, 2.0, 2.5]
@@ -142,7 +142,7 @@ def main() -> int:
             ax.fill_between(eta_markers, lo_c, hi_c, color="#1976d2", alpha=0.12)
         ax.set_xlim(0.35, 2.65)
         ax.set_ylabel("AUROC")
-        ax.set_title("App C — Vicsek (pooled AUROC; prefer rescore for headline)")
+        ax.set_title("Vicsek (pooled AUROC; prefer rescore for headline)")
         ax.text(
             0.02,
             0.06,
@@ -178,7 +178,7 @@ def main() -> int:
     fig.tight_layout()
     save_figure(fig, "fig6_vicsek")
     plt.close(fig)
-    print(f"  [{status.upper()}] fig6_vicsek.png")
+    print(f"  fig6_vicsek.png ({status})")
     return 0
 
 

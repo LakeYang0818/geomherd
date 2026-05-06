@@ -81,6 +81,7 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 import argparse
 import importlib
 import json
+import math
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -205,13 +206,42 @@ def build_abm_for_seed(
         cache_block = p_dict.pop("cache", {})
         llm_block = p_dict.pop("llm", {})
 
+        # Disk-cache / Bedrock knobs live under params.cache in Sprint YAML.
+        if cache_block.get("cache_dir"):
+            llm_block.setdefault("cache_dir", cache_block["cache_dir"])
+        if cache_block.get("ledger_path") and not llm_block.get("cost_ledger_path"):
+            llm_block["cost_ledger_path"] = cache_block["ledger_path"]
+        if "readonly" in cache_block:
+            llm_block.setdefault("cache_readonly", bool(cache_block["readonly"]))
+        if cache_block.get("on_miss"):
+            llm_block.setdefault("on_miss", str(cache_block["on_miss"]))
+
+        cache_semantic = {
+            k: v
+            for k, v in cache_block.items()
+            if k not in ("cache_dir", "ledger_path", "readonly", "on_miss")
+        }
+
         # >>> sprint2_fix::market_block_filter >>>
-        # Filter YAML blocks to fields that the dataclass actually accepts.
-        # Without this, an unknown YAML key (e.g. `execution_cost: 0.0005`)
-        # raises TypeError. Unknown keys are dropped with a stderr warning so
-        # they're visible without breaking the run.
         import dataclasses as _dc
         import sys as _sys
+
+        def _normalize_llm_market_yaml(block: Dict[str, Any]) -> Dict[str, Any]:
+            b = dict(block)
+            if "clearing_mode" in b:
+                cm = str(b.pop("clearing_mode")).lower().replace("-", "_")
+                mode_map = {
+                    "uniform_price": "linear_impact",
+                    "linear_impact": "linear_impact",
+                    "square_root_impact": "square_root_impact",
+                    "proportional_share": "proportional_share",
+                }
+                b.setdefault("mechanism", mode_map.get(cm, "linear_impact"))
+            if "impact_coefficient" in b:
+                ic = float(b.pop("impact_coefficient"))
+                if ic > 0 and math.isfinite(ic):
+                    b.setdefault("market_depth", 1.0 / ic)
+            return b
 
         def _filter_known(block, cls, name):
             try:
@@ -227,8 +257,12 @@ def build_abm_for_seed(
                 )
             return {k: v for k, v in block.items() if k in known}
 
-        market_block = _filter_known(market_block, MarketClearingConfig, "market")
-        cache_block = _filter_known(cache_block, SemanticCacheConfig, "cache")
+        market_block = _filter_known(
+            _normalize_llm_market_yaml(market_block),
+            MarketClearingConfig,
+            "market",
+        )
+        cache_block = _filter_known(cache_semantic, SemanticCacheConfig, "cache")
         llm_block = _filter_known(llm_block, LLMClientConfig, "llm")
         # <<< sprint2_fix::market_block_filter <<<
 

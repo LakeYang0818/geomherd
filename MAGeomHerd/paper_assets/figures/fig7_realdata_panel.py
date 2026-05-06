@@ -93,14 +93,14 @@ def main() -> int:
                 style="italic", color="#888888",
                 bbox=dict(boxstyle="round,pad=0.4", fc="white", ec="#888888"))
         ax.set_ylabel("Agent-graph V_eff")
-        ax.set_title("App G — 13F co-holding agent-graph V_eff (qualitative, TBD)")
+        ax.set_title("13F co-holding agent-graph $V_{\\mathrm{eff}}$ (qualitative, TBD)")
         from _common import render_status_badge as _rsb, save_figure as _sf
         _rsb(ax, "tbd")
         fig.autofmt_xdate(rotation=30)
         fig.tight_layout()
         _sf(fig, "fig7_realdata_panel")
         plt.close(fig)
-        print("  [TBD] fig7_realdata_panel.png")
+        print("  fig7_realdata_panel.png (tbd)")
         return 0
 
     dates_iso = safe_get(summary, "dates", default=[])
@@ -148,14 +148,14 @@ def main() -> int:
                 fontsize=7, color="#d32f2f", weight="bold")
 
     ax.set_ylabel(ylabel)
-    ax.set_title("App G — 13F co-holding fund agent graph (qualitative)")
+    ax.set_title("13F co-holding fund agent graph (qualitative)")
     render_status_badge(ax, status)
 
     fig.autofmt_xdate(rotation=30)
     fig.tight_layout()
     save_figure(fig, "fig7_realdata_panel")
     plt.close(fig)
-    print(f"  [{status.upper()}] fig7_realdata_panel.png")
+    print("  fig7_realdata_panel.png")
     return 0
 
 

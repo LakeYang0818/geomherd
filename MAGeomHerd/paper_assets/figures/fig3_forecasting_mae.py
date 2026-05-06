@@ -78,13 +78,13 @@ def main() -> int:
     ax.set_xticks(xs)
     ax.set_xticklabels(labels, rotation=28, ha="right")
     ax.set_ylabel("IQM MAE (log-return; lower is better)")
-    ax.set_title("§4.4 — Cascade-window forecasting (CWS)", fontsize=10)
+    ax.set_title("Cascade-window forecasting MAE (CWS)", fontsize=10)
     render_status_badge(ax, status)
 
     fig.tight_layout()
     save_figure(fig, "fig3_forecasting_mae")
     plt.close(fig)
-    print(f"  [{status.upper()}] fig3_forecasting_mae.png")
+    print("  fig3_forecasting_mae.png")
     return 0
 
 

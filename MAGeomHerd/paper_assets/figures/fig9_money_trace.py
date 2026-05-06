@@ -42,7 +42,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import (  # noqa: E402
-    PAPER_ASSETS_DATA, render_status_badge, save_figure, setup_mpl,
+    PAPER_ASSETS_DATA,
+    REPO_ROOT,
+    render_status_badge,
+    save_figure,
+    setup_mpl,
+    status_badges_enabled,
 )
 
 
@@ -65,6 +70,102 @@ def _load_optional_trace():
     if not all(k in data for k in needed):
         return None
     return data
+
+
+def _dense_kappa_from_snaps(snap_times, kappa_snap, T: int):
+    import numpy as np
+
+    kd = np.full(int(T), np.nan, dtype=np.float64)
+    st = snap_times.astype(int)
+    for i in range(len(st)):
+        if 0 <= st[i] < T:
+            kd[st[i]] = float(kappa_snap[i])
+    last = np.nan
+    for i in range(T):
+        if np.isfinite(kd[i]):
+            last = kd[i]
+        elif np.isfinite(last):
+            kd[i] = last
+    finite_idx = np.where(np.isfinite(kd))[0]
+    if len(finite_idx) and finite_idx[0] > 0:
+        kd[: int(finite_idx[0])] = kd[int(finite_idx[0])]
+    if len(finite_idx) == 0:
+        kd[:] = 0.0
+    return kd
+
+
+def _try_load_v34d_trace_npz():
+    """Prefer ``v34d_traces_cache`` NPZ + ``E1_v34d_cws_binary/raw_results.json``."""
+    import numpy as np
+
+    v34d = REPO_ROOT / "MAGeomHerd/results/E1_v34d_cws_binary"
+    cache = REPO_ROOT / "MAGeomHerd/results/v34d_traces_cache"
+    raw_path = v34d / "raw_results.json"
+    if not (raw_path.exists() and cache.is_dir()):
+        return None
+    try:
+        raw = json.loads(raw_path.read_text())
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(raw, list):
+        return None
+
+    for row in raw:
+        if not isinstance(row, dict) or not row.get("ok", True):
+            continue
+        if str(row.get("substrate", "")).lower() != "cws":
+            continue
+        sv = float(row.get("sweep_value", 0.0))
+        if sv < 1.0:
+            continue
+        seed = int(row.get("seed", -1))
+        et = int(row.get("event_t", -1) or -1)
+        if seed < 0 or et < 0:
+            continue
+        npz_path = cache / f"seed_{seed:03d}_sweep_{sv:.2f}.npz"
+        if not npz_path.exists():
+            continue
+        try:
+            z = np.load(npz_path)
+            actions = np.asarray(z["actions"], dtype=np.int8)
+            prices = np.asarray(z["prices"], dtype=np.float64)
+            kappa_snap = np.asarray(z["kappa_pos_mean"], dtype=np.float64)
+            snap_times = np.asarray(z["snap_times"], dtype=np.int32)
+        except Exception:
+            continue
+        if actions.ndim != 2:
+            continue
+        T, N = actions.shape
+        if prices.shape[0] != T + 1:
+            continue
+        diags = row.get("diags") or row.get("diagnostics") or {}
+        gkb = diags.get("geomherd_kappa_bar") or {}
+        alarm_t = gkb.get("alarm_t")
+        if alarm_t is None:
+            continue
+        tau_sing = int(alarm_t)
+        tau_star = int(et)
+        if not (0 <= tau_sing < T and 0 <= tau_star < T):
+            continue
+        kappa_dense = _dense_kappa_from_snaps(snap_times, kappa_snap, T)
+        pos_frac = (actions == 1).sum(axis=1) / float(N)
+        neg_frac = (actions == -1).sum(axis=1) / float(N)
+        v_a = np.maximum(pos_frac, neg_frac)
+        actions_nt = actions.T.copy()
+        return {
+            "source": "computed",
+            "seed": seed,
+            "kappa_over_kc": sv,
+            "actions": actions_nt,
+            "price": prices[:, 0].astype(float),
+            "kappa_pos_mean": kappa_dense.astype(float),
+            "v_a": v_a.astype(float),
+            "tau_sing": tau_sing,
+            "tau_star": tau_star,
+            "theta_geom": 0.30,
+            "theta_event": 0.50,
+        }
+    return None
 
 
 def _schematic_trace(rng, N=66, T=1200,
@@ -141,6 +242,8 @@ def main() -> int:
 
     # ---- Data ------------------------------------------------------------
     loaded = _load_optional_trace()
+    if loaded is None:
+        loaded = _try_load_v34d_trace_npz()
     if loaded is not None:
         actions = np.asarray(loaded["actions"], dtype=np.int8)
         price = np.asarray(loaded["price"], dtype=float)
@@ -267,16 +370,22 @@ def main() -> int:
         r"Money trace: agent-graph alarm fires before the order parameter crosses",
         fontsize=10, y=0.995,
     )
-    fig.text(0.01, 0.005, f"seed: {seed}", fontsize=6,
-             color="#666666", style="italic")
+    if status_badges_enabled():
+        fig.text(
+            0.01,
+            0.005,
+            f"seed: {seed}",
+            fontsize=6,
+            color="#666666",
+            style="italic",
+        )
 
     render_status_badge(ax_h, status, loc="upper right")
 
     fig.tight_layout(rect=(0, 0.01, 1, 0.97))
     save_figure(fig, "fig9_money_trace")
     plt.close(fig)
-    tag = "[REALIZED]" if status == "realized" else "[BINDING]"
-    print(f"  {tag} fig9_money_trace.png")
+    print(f"  fig9_money_trace.png ({status})")
     return 0
 
 

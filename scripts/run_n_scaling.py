@@ -10,6 +10,13 @@ sweep runs in roughly 2--3 hours.
 
 Pipeline
 --------
+  On a laptop after EC2 runs, **sync S3 results before aggregating** so
+  ``per_trajectory.csv`` matches cloud outputs::
+
+      bash cloud/laptop/5_pull_results.sh
+      # or only E2 bundles + aggregate in one shot:
+      bash scripts/sync_then_aggregate_n_scaling.sh
+
   1. Generate per-N configs by deep-copying the v34d-binary headline
      YAML, overriding ``substrates.cws.params.N_noise`` (and ``N_fund`` to
      preserve the 10:1 noise:fund ratio), pinning the sweep to a single
@@ -423,6 +430,12 @@ def _aggregate_per_traj(rows: List[Dict[str, str]], kappa: float,
 
 
 def cmd_aggregate(args: argparse.Namespace) -> int:
+    print(
+        "[aggregate] Using local MAGeomHerd/results/E2_* only — "
+        "pull from S3 first if EC2 is source of truth "
+        "(bash cloud/laptop/sync_e2_n_scaling_results.sh).",
+        file=sys.stderr,
+    )
     summary: Dict[str, Any] = {
         "kappa": float(args.kappa),
         "variant": args.variant,

@@ -88,7 +88,8 @@ diagnostics:
 
   geomherd_kappa_bar:
     enabled: true
-    k_sigma: 2.0
+    # Loosened vs 2.0 — prior EC2 grid had n_fires_super=0 on κ̄_OR (Fig.1 needs paired Δ).
+    k_sigma: 1.75
     # NOTE on tuning (v3.3): if you find fire_rate < fire_rate_floor_sparse on
     # this YAML, tune in this order from least- to most-aggressive:
     #   1) widen knn neighbourhood:        knn_k: 10  ->  12

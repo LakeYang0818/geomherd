@@ -37,7 +37,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import (  # noqa: E402
-    PAPER_ASSETS_DATA, render_status_badge, save_figure, setup_mpl,
+    PAPER_ASSETS_DATA,
+    REPO_ROOT,
+    render_status_badge,
+    save_figure,
+    setup_mpl,
+    status_badges_enabled,
 )
 
 
@@ -62,6 +67,161 @@ def _load_optional_snapshots():
     if not isinstance(xy, list) or len(xy) == 0:
         return None
     return data
+
+
+def _try_snapshots_from_sprint3_bundle():
+    """Build the four-panel figure from v34c-style per-seed graph stacks (graphs.npz).
+
+    Expects ``seed_<job>_kappa_<sweep>/graphs.npz`` + ``kappa_or.npz`` under a
+    closed E1 directory (same layout as ``scripts/regenerate_v34c_cws_sprint3_bundle.py``).
+    """
+    import re
+
+    import numpy as np
+    import networkx as nx
+
+    try:
+        from common.geometry.ollivier_ricci import compute_geometric_metrics
+    except Exception:
+        return None
+
+    e1_dirs = [
+        REPO_ROOT / "MAGeomHerd/results/E1_v34c_cws_scale2",
+        REPO_ROOT / "MAGeomHerd/results/E1_v34d_cws_binary",
+    ]
+
+    def _lookup(raw_rows: list, seed: int, sweep: float) -> dict | None:
+        for r in raw_rows:
+            if not isinstance(r, dict) or not r.get("ok", True):
+                continue
+            if str(r.get("substrate", "")).lower() != "cws":
+                continue
+            if int(r.get("seed", -1)) != int(seed):
+                continue
+            if not abs(float(r.get("sweep_value", -999)) - float(sweep)) < 1e-4:
+                continue
+            return r
+        return None
+
+    def _nearest_snap_idx(snap_times: np.ndarray, t_goal: int) -> int:
+        st = snap_times.astype(int)
+        return int(np.argmin(np.abs(st - int(t_goal))))
+
+    def _snapshot_from_adj(
+        label: str,
+        si: int,
+        adj: np.ndarray,
+        wts: np.ndarray,
+        rng: np.random.Generator,
+        flag_pinch: bool,
+    ) -> dict | None:
+        n = int(adj.shape[1])
+        G = nx.Graph()
+        G.add_nodes_from(range(n))
+        for i in range(n):
+            for j in range(i + 1, n):
+                if adj[si, i, j] <= 0 and adj[si, j, i] <= 0:
+                    continue
+                ww = float(max(wts[si, i, j], wts[si, j, i], 0.0))
+                if ww <= 0.0:
+                    continue
+                G.add_edge(i, j, weight=ww)
+        if G.number_of_edges() < 2:
+            return None
+        met = compute_geometric_metrics(G)
+        curvs = met.get("full_curvatures") or {}
+        edge_list = []
+        between_neg = []
+        for (u, v), kappa in curvs.items():
+            a, b = int(min(u, v)), int(max(u, v))
+            kk = float(kappa)
+            edge_list.append([a, b, kk])
+            if kk < 0.0:
+                between_neg.append((a, b, kk))
+        pinch = []
+        if flag_pinch and between_neg:
+            ranked = sorted(between_neg, key=lambda e: e[2])
+            pinch = [[a, b] for (a, b, _k) in ranked[:3]]
+        pos = nx.spring_layout(G, weight="weight", seed=int(rng.integers(0, 2**31 - 1)))
+        node_xy = [[float(pos[i][0]), float(pos[i][1])] for i in range(n)]
+        return {"label": label, "edges": edge_list, "pinch_edges": pinch, "node_xy": node_xy}
+
+    for e1_dir in e1_dirs:
+        if not e1_dir.is_dir():
+            continue
+        raw_rows: list = []
+        raw_path = e1_dir / "raw_results.json"
+        if raw_path.exists():
+            try:
+                blob = json.loads(raw_path.read_text())
+                if isinstance(blob, list):
+                    raw_rows = blob
+            except json.JSONDecodeError:
+                raw_rows = []
+        for sub in sorted(e1_dir.glob("seed_*_kappa_*")):
+            m = re.match(r"seed_(\d+)_kappa_([0-9.]+)$", sub.name)
+            if not m:
+                continue
+            job_seed = int(m.group(1))
+            sweep = float(m.group(2))
+            gpath, kpath = sub / "graphs.npz", sub / "kappa_or.npz"
+            if not (gpath.exists() and kpath.exists()):
+                continue
+            row = _lookup(raw_rows, job_seed, sweep)
+            if row is None:
+                continue
+            event_t = int(row.get("event_t", -1) or -1)
+            if event_t < 0:
+                continue
+            alarm_t = None
+            diags = row.get("diags") or row.get("diagnostics") or {}
+            gkb = diags.get("geomherd_kappa_bar") or {}
+            if isinstance(gkb, dict) and gkb.get("alarm_t") is not None:
+                alarm_t = int(gkb["alarm_t"])
+            if alarm_t is None or alarm_t < 0:
+                continue
+            try:
+                gnp = np.load(gpath)
+                knp = np.load(kpath)
+                adj = np.asarray(gnp["adj"])
+                wts = np.asarray(gnp["weights"])
+                snap_times = np.asarray(knp["snap_times"], dtype=np.int32)
+            except Exception:
+                continue
+            n_snap = int(adj.shape[0])
+            if n_snap < 2:
+                continue
+
+            rng = np.random.default_rng(900_000 + job_seed * 17 + int(sweep * 100))
+
+            def _clamp_si(t: int) -> int:
+                j = _nearest_snap_idx(snap_times, t)
+                return max(0, min(n_snap - 1, j))
+
+            t_pre = max(0, int(alarm_t) - max(10, int(snap_times[1] - snap_times[0])))
+            plan = [
+                (r"$t = 0$ (baseline)", _clamp_si(0), False),
+                (r"$t \approx \tau_{\mathrm{sing}}$ (pre-alarm)", _clamp_si(t_pre), False),
+                (r"$t = \tau_{\mathrm{sing}}$ (alarm fires)", _clamp_si(alarm_t), True),
+                (r"$t = \tau^\star$ (herding event)", _clamp_si(event_t), False),
+            ]
+            snaps_out = []
+            for lab, si, fp in plan:
+                snap = _snapshot_from_adj(lab, si, adj, wts, rng, fp)
+                if snap is None:
+                    snaps_out = []
+                    break
+                snaps_out.append(snap)
+            if len(snaps_out) != 4:
+                continue
+            n_nodes = len(snaps_out[0]["node_xy"])
+            return {
+                "source": "computed",
+                "seed": job_seed,
+                "node_xy": [[0.0, 0.0]] * n_nodes,
+                "snapshots": snaps_out,
+            }
+    return None
 
 
 def _schematic_snapshots(rng, N=66):
@@ -227,8 +387,16 @@ def _render_panel(ax, snap, vmin, vmax, cmap):
     ax.set_yticks([])
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.set_xlim(-2.1, 2.1)
-    ax.set_ylim(-1.2, 1.2)
+    if xy.size:
+        xmin, xmax = float(np.min(xy[:, 0])), float(np.max(xy[:, 0]))
+        ymin, ymax = float(np.min(xy[:, 1])), float(np.max(xy[:, 1]))
+        dx = max(xmax - xmin, 0.2)
+        dy = max(ymax - ymin, 0.2)
+        ax.set_xlim(xmin - 0.12 * dx, xmax + 0.12 * dx)
+        ax.set_ylim(ymin - 0.12 * dy, ymax + 0.12 * dy)
+    else:
+        ax.set_xlim(-2.1, 2.1)
+        ax.set_ylim(-1.2, 1.2)
     ax.set_aspect("equal")
 
 
@@ -243,6 +411,8 @@ def main() -> int:
 
     # ---- Data ------------------------------------------------------------
     loaded = _load_optional_snapshots()
+    if loaded is None:
+        loaded = _try_snapshots_from_sprint3_bundle()
     if loaded is not None:
         xy_global = np.asarray(loaded["node_xy"])
         snaps = loaded["snapshots"]
@@ -285,15 +455,21 @@ def main() -> int:
         r"Ricci-flow snapshots on $G_t$: agent graph contracts as herding develops",
         fontsize=10, y=0.98,
     )
-    fig.text(0.02, 0.02, seed_label, fontsize=6,
-             color="#666666", style="italic")
+    if status_badges_enabled() and seed_label:
+        fig.text(
+            0.02,
+            0.02,
+            seed_label,
+            fontsize=6,
+            color="#666666",
+            style="italic",
+        )
 
     render_status_badge(axes[0, 1], status, loc="upper right")
 
     save_figure(fig, "fig8_ricci_flow_snapshots")
     plt.close(fig)
-    tag = "[REALIZED]" if status == "realized" else "[BINDING]"
-    print(f"  {tag} fig8_ricci_flow_snapshots.png")
+    print(f"  fig8_ricci_flow_snapshots.png ({status})")
     return 0
 
 
