@@ -82,15 +82,69 @@ from common.utils import (  # noqa: E402
 # =============================================================================
 
 
-def _build_ctz(sweep_value: float, seed: int, params_template: dict) -> Tuple[ChenAsymmetricABM, dict]:
+def _build_ctz(
+    sweep_value: float,
+    seed: int,
+    params_template: dict,
+    ramp_cfg: dict,
+) -> Tuple[ChenAsymmetricABM, dict]:
+    """Build CTZ with baseline → supercritical ramp on ``max_group_size``.
+
+    Without ramp, ``max_group_size = base_cap * sweep_value`` is pinned at
+    construction, leaving no pre-herding baseline window. With ramp (default),
+    construction uses a baseline cap and the trajectory loop mutates
+    ``model.params.max_group_size`` each step via ``cap_fn(t)``, analogous to
+    ``kappa_fn`` for CWS.
+    """
     p = dict(params_template)
     base_cap = int(p.get("max_group_size", 50))
-    p["max_group_size"] = max(5, int(round(base_cap * sweep_value)))
+    target_cap = max(5, int(round(base_cap * float(sweep_value))))
+
+    ctz_ramp = (ramp_cfg or {}).get("ctz", {}) or {}
+    ramp_enabled = bool(ctz_ramp.get("enabled", True))
+    pre_mult = float(ctz_ramp.get("pre_baseline_multiplier", 0.6))
+    transition_steps = int(ctz_ramp.get("transition_steps", 0))
+    baseline_cap = max(5, int(round(base_cap * pre_mult)))
+    baseline_T = int(ramp_cfg["baseline_T"]) if ramp_cfg else 0
+
+    if ramp_enabled:
+        p["max_group_size"] = baseline_cap
+    else:
+        p["max_group_size"] = target_cap
+
     p["seed"] = seed
     cp = ChenABMParams(**p)
     model = ChenAsymmetricABM(cp)
     wrap_chen_to_record_multi_asset(model)
-    return model, {"T": cp.T, "n_assets": cp.n_assets, "abm_kind": "ctz"}
+
+    if ramp_enabled and transition_steps <= 0:
+
+        def cap_fn(t: int) -> int:
+            return baseline_cap if t < baseline_T else target_cap
+
+    elif ramp_enabled and transition_steps > 0:
+
+        def cap_fn(t: int) -> int:
+            if t < baseline_T:
+                return baseline_cap
+            if t >= baseline_T + transition_steps:
+                return target_cap
+            frac = (t - baseline_T) / transition_steps
+            return max(5, int(round(baseline_cap + frac * (target_cap - baseline_cap))))
+
+    else:
+
+        def cap_fn(t: int) -> int:
+            return target_cap
+
+    return model, {
+        "T": cp.T,
+        "n_assets": cp.n_assets,
+        "abm_kind": "ctz",
+        "cap_fn": cap_fn,
+        "ctz_baseline_cap": baseline_cap,
+        "ctz_target_cap": target_cap,
+    }
 
 
 def _build_cws(sweep_value: float, seed: int, params_template: dict, ramp_cfg: dict) -> Tuple[OnVectorABM, dict]:
@@ -143,7 +197,9 @@ def _run_one_trajectory(args: dict) -> dict:
     sub_name = args["substrate_name"]
     sub_cfg = cfg["substrates"][sub_name]
     if sub_name == "ctz":
-        model, info = _build_ctz(sweep_value, seed, sub_cfg["params"])
+        model, info = _build_ctz(
+            sweep_value, seed, sub_cfg["params"], cfg.get("ramp", {})
+        )
     elif sub_name == "cws":
         model, info = _build_cws(sweep_value, seed, sub_cfg["params"], cfg["ramp"])
     else:
@@ -153,6 +209,8 @@ def _run_one_trajectory(args: dict) -> dict:
     for t in range(T):
         if info["abm_kind"] == "cws" and info.get("kappa_fn") is not None:
             model.kappa_t = float(info["kappa_fn"](t))
+        if info["abm_kind"] == "ctz" and info.get("cap_fn") is not None:
+            model.params.max_group_size = int(info["cap_fn"](t))
         model._step_timestep(t)
 
     prices = np.asarray(model.price_history)[:T]                  # (T, n_assets)

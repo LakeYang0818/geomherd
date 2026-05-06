@@ -154,11 +154,9 @@ EOF
     exit 0
 fi
 
-# ---- Step 3 : full E1 cache-replay ---------------------------------------
+# ---- Step 3 : full E1 cache-replay (hardened) -----------------------------
 log "Step 3: full E1 cache-replay (5 sweep × 30 seeds = 150 jobs)..."
 
-# usercustomize.py under PYTHONUSERBASE site-packages installs the patch before
-# E1 imports common.abm.llm_tau_star. Path layout is platform-specific; ask Python.
 SHIM_DIR="${REPO_ROOT}/.cache/sprint2_shim"
 export PYTHONUSERBASE="${SHIM_DIR}"
 SITE_PKG="$("${PYTHON:-python3}" -c "import site; print(site.getusersitepackages())")"
@@ -173,11 +171,33 @@ except Exception as _e:
 PY
 ensure_python_path
 
+E1_EXIT=0
 stream_run "${LOG_DIR}/e1_v35_llm_agent.log" \
     pyrun -m MAGeomHerd.experiments.E1_lead_time_headtohead --config "${CONFIG}" \
-    || log "WARNING: E1 replay exited non-zero — see ${LOG_DIR}/e1_v35_llm_agent.log"
+    || E1_EXIT=$?
 
-# ---- Step 4 : surface summary.json (always, even on partial failure) -----
+if [[ "${E1_EXIT}" -ne 0 ]]; then
+    log "ERROR: E1 exited with code ${E1_EXIT} — see ${LOG_DIR}/e1_v35_llm_agent.log"
+    log "       continuing to write a diagnostic summary.json so Priority E does not silently break."
+fi
+
+log "Step 3.5: running diagnose_empty_summary..."
+DIAG_EXIT=0
+"${PYTHON:-python3}" -u -m sprint2.02_llm_agent_fix.diagnose_empty_summary \
+    > "${LOG_DIR}/diagnose_empty_summary.log" 2>&1 \
+    || DIAG_EXIT=$?
+
+case "${DIAG_EXIT}" in
+    0)  DIAG_VERDICT="PASS" ;;
+    65) DIAG_VERDICT="A_e1_crashed" ;;
+    66) DIAG_VERDICT="B_no_fires" ;;
+    67) DIAG_VERDICT="C_key_mismatch" ;;
+    88) DIAG_VERDICT="X_indeterminate" ;;
+    *)  DIAG_VERDICT="UNKNOWN_exit_${DIAG_EXIT}" ;;
+esac
+log "  diagnostic verdict: ${DIAG_VERDICT}"
+
+# ---- Step 4 : surface summary.json (hardened) -----------------------------
 SUMMARY="${OUT_DIR}/summary.json"
 ensure_python_path
 "${PYTHON:-python3}" -u - <<PYEOF
@@ -190,7 +210,10 @@ out = pathlib.Path("${OUT_DIR}")
 cfg = yaml.safe_load(pathlib.Path("${CONFIG}").read_text())
 gate_cfg = cfg.get("gate", {})
 mode = str(gate_cfg.get("mode", "v34c_legacy"))
-sub = "llm_agent"
+
+PREFERRED_SUB_KEYS = ["llm_agent", "llm", "llm_agents"]
+e1_exit_code = int(${E1_EXIT})
+diag_verdict = "${DIAG_VERDICT}"
 
 
 def load(name):
@@ -202,13 +225,30 @@ def finite(x):
     return x is not None and isinstance(x, (int, float)) and not (x != x)
 
 
+def resolve_sub_key(d):
+    if not isinstance(d, dict):
+        return None
+    for k in PREFERRED_SUB_KEYS:
+        if k in d:
+            return k
+    keys = list(d.keys())
+    return keys[0] if keys else None
+
+
 delta = load("delta_agent_vs_corr.json") or {}
 health = load("diagnostics_health.json") or {}
 lead = load("lead_times_summary.json") or {}
 paired = load("paired_bootstrap.json") or {}
 ver = load("event_t_verification.json") or {}
 
-pb_sri = (paired.get(sub) or {}).get("srinivasan2026") or {}
+sub_resolved = (
+    resolve_sub_key(health)
+    or resolve_sub_key(lead)
+    or resolve_sub_key(paired)
+    or "llm_agent"
+)
+
+pb_sri = (paired.get(sub_resolved) or {}).get("srinivasan2026") or {}
 med = pb_sri.get("diff")
 lo, hi = pb_sri.get("ci_lower"), pb_sri.get("ci_upper")
 ci_excl = finite(lo) and finite(hi) and ((lo > 0) or (hi < 0))
@@ -221,12 +261,13 @@ headline_delta = {
     "ci_excludes_zero": ci_excl,
 }
 
-kb_lead = (lead.get(sub) or {}).get("geomherd_kappa_bar") or {}
+kb_lead = (lead.get(sub_resolved) or {}).get("geomherd_kappa_bar") or {}
 marginal_lead = kb_lead.get("median_lead")
 mlo, mhi = kb_lead.get("ci_lower"), kb_lead.get("ci_upper")
 
-kb_h = (health.get(sub) or {}).get("geomherd_kappa_bar") or {}
-fire_rate = float(kb_h.get("fire_rate_supercritical", float("nan")))
+kb_h = (health.get(sub_resolved) or {}).get("geomherd_kappa_bar") or {}
+fire_rate = kb_h.get("fire_rate_supercritical", kb_h.get("TPR"))
+fire_rate = float(fire_rate) if finite(fire_rate) else float("nan")
 
 ml_gate = float(marginal_lead) if finite(marginal_lead) else None
 gate_block = {
@@ -273,23 +314,42 @@ else:
         ),
     })
 
+pipeline_health = {
+    "e1_exit_code": e1_exit_code,
+    "diagnostic_verdict": diag_verdict,
+    "substrate_key_resolved": sub_resolved,
+    "diagnostics_health_present": bool(health),
+    "lead_times_summary_present": bool(lead),
+    "paired_bootstrap_present": bool(paired),
+}
+
+if e1_exit_code != 0 or diag_verdict.startswith(("A_", "B_", "C_", "X_")):
+    gate_block["verdict"] = "FAIL"
+    gate_block["pipeline_error"] = diag_verdict
+
 summary = {
     "headline_delta": headline_delta,
     "diagnostic_health": health,
     "lead_time_per_diag": lead,
     "event_t_verification": ver,
     "gate": gate_block,
+    "pipeline_health": pipeline_health,
 }
 (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
 print(
-    f"[2b] summary.json written, mode={mode}, verdict={gate_block.get('verdict')}, "
-    f"fire_super={fire_rate}, marginal_lead={marginal_lead}"
+    f"[2b] summary.json written  mode={mode}  verdict={gate_block.get('verdict')}  "
+    f"pipeline={diag_verdict}  fire_super={fire_rate}  marginal_lead={marginal_lead}"
 )
 PYEOF
 
 echo "================================================================"
 echo "  Sprint 2 Priority B complete."
+echo "  E1 exit code        : ${E1_EXIT}"
+echo "  Diagnostic verdict  : ${DIAG_VERDICT}"
 echo "  Patch installed     : OK"
 echo "  Event-t regression  : ${LOG_DIR}/event_t_verification.log"
+echo "  Diagnostic log      : ${LOG_DIR}/diagnose_empty_summary.log"
 echo "  Summary             : ${SUMMARY}"
 echo "================================================================"
+
+exit "${E1_EXIT}"

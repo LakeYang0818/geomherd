@@ -562,7 +562,9 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
                              ewma_alpha: float = 0.1,
                              kendall_window: int = 50,
                              kendall_threshold: float = 0.5,
-                             curvature_scalar: str = "kappa_bar") -> Dict:
+                             curvature_scalar: str = "kappa_bar",
+                             cusum_slack_sigma: float = 0.5,
+                             cusum_h_sigma: float = 4.0) -> Dict:
     """v34d ablation: dispatch κ̄_OR alarm by ``detector_kind``.
 
     ``detector_kind`` ∈ {"zscore", "cusum", "ewma", "kendall_tau"}.
@@ -571,6 +573,12 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
     ``curvature_scalar`` selects which per-snapshot series feeds the rule:
     ``kappa_bar`` (global mean over edges) or ``kappa_pos_mean`` (mean over
     edges with κ_OR>0 only; §4.2 κ̄⁺_OR headline path).
+
+    For ``detector_kind=="cusum"``, Page's rule uses slack ``k`` and decision
+    interval ``h`` in baseline-σ units (see ``OneSidedCUSUM``). These are
+    **not** the same as z-score ``k_sigma``; pass ``cusum_slack_sigma`` and
+    ``cusum_h_sigma`` explicitly (defaults 0.5 / 4.0). Older YAML mistakenly
+    reused ``k_sigma`` as CUSUM slack, yielding ``k≈2σ`` and near-never fires.
     """
     eff_bt = (
         max(int(baseline_T), int(warmup_steps))
@@ -639,10 +647,17 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
             return {"alarm_t": -1, "method": "geomherd_kappa_bar",
                     "detector_kind": "cusum"}
         cusum_dir = "up" if direction != "down" else "down"
+        k_slack = float(cusum_slack_sigma)
+        h_dec = float(cusum_h_sigma)
+        if k_slack < 0 or not np.isfinite(k_slack):
+            k_slack = 0.5
+        if h_dec <= 0 or not np.isfinite(h_dec):
+            h_dec = 4.0
         det = OneSidedCUSUM(
             direction=cusum_dir,
             baseline_window=n_base,
-            k_sigma=float(k_sigma),
+            k_sigma=k_slack,
+            h_sigma=h_dec,
         )
         alarm_idx = det.compute_alarm_t(trace)
         if alarm_idx is None:
@@ -856,6 +871,11 @@ DIAG_DISPATCH = {
         kendall_window=int(c.get("kendall_window", 50)),
         kendall_threshold=float(c.get("kendall_threshold", 0.5)),
         curvature_scalar=str(c.get("curvature_scalar", "kappa_bar")),
+        cusum_slack_sigma=float(
+            c.get("cusum_slack_sigma", c.get("cusum_k_sigma", 0.5))),
+        cusum_h_sigma=float(
+            c.get("cusum_h_sigma",
+                  c.get("cusum_threshold_sigma", 4.0))),
     ),
     "srinivasan2026": lambda traj, b, c, s: diag_srinivasan2026(traj, b, c, s),
     "sandhu2016":     lambda traj, b, c, s: diag_sandhu2016(traj, b, c, s),

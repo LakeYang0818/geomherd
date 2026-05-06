@@ -41,8 +41,11 @@ diagnostics:
       window: 100
       sparsification: threshold
       threshold_w0: 0.5
-    k_sigma: 2.0
     detector_kind: cusum
+    direction: up
+    cusum_slack_sigma: 0.5
+    cusum_h_sigma: 3.5
+    k_sigma: 1.5
   geomherd_tau_sing:
     enabled: true
     agent_graph_cfg:
@@ -93,7 +96,7 @@ diagnostics:
     direction: down
   tessera2026:
     enabled: true
-    k_sigma: 1.5
+    k_sigma: 1.0
     direction: up
     agent_graph_cfg:
       edge_semantic: action_corr
