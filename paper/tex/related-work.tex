@@ -1,161 +1,94 @@
 \section{Related Work}
 \label{sec:related}
 
-\subsection{Herding and contagion in finance: mechanisms and measures}
+\paragraph{Classical herding measurement.}
 \label{sec:related-finance}
-
-\paragraph{Mechanisms of herding.}
-The dominant theoretical channel is the \emph{informational cascade}:
-\citet{BikhchandaniHirshleiferWelch1992} formalize a sequential
-decision setting in which rational Bayesian agents observe their
-predecessors' actions and at some point optimally ignore their own
-private signal, freezing public-information aggregation;
-\citet{AveryZemsky1998} extend the framework to financial markets
-with a flexible market maker and show that with multidimensional
-uncertainty, informational herding can produce persistent mispricing
-despite rational pricing. The orthogonal \emph{reputational} channel
-of~\citet{ScharfsteinStein1990} explains why fund managers may align
-with peers even when their private information contradicts: under
-principal-agent opacity, a manager who is wrong with the crowd is
-attributed to bad macro luck, while a manager wrong alone is
-attributed to bad skill; both yield the same observable downstream
-clustering. These three foundational mechanisms motivate why the
-agent-graph clique is the right object: regardless of which
-microfoundation drives the alignment, the empirical signature is a
-high-density subgraph of agents whose recent actions agree above
-chance, and our positive-curvature detector $\bar\kappa_{OR}^{+}$ is
-its topological signature.
+The herding-measurement literature has two pillars. The
+trading-flow track originates with the~\citet{LSV1992}
+cross-sectional buy/sell imbalance statistic, with extensions
+to mutual-fund flows~\citep{Wermers1999}, momentum-decomposed
+sequential-trade correlations~\citep{Sias2004}, and
+finite-sample bias corrections~\citep{FreyHerbstWalter2007}; all
+are computed from disclosed positions and are post-hoc by
+construction. The return-cross-section track replaces flows with
+dispersion: the cross-sectional standard deviation
+of~\citet{ChristieHuang1995}, the cross-sectional absolute
+deviation regression of~\citet{ChangChengKhorana2000} (CCK), and
+the state-space variant of~\citet{HwangSalmon2004}. We adopt LSV
+and CSAD as the two classical anchors against which GeomHerd is
+consistency-checked
+(Prop.~\ref{prop:bridge}, \S\ref{sec:cck-augmented},
+\S\ref{sec:lsv-anchor}); to our knowledge, prior
+curvature-on-finance work benchmarks against at most one of the two.
 
 \paragraph{Mechanisms of contagion.}
-A parallel, structurally distinct line concerns how localized
-shocks propagate across a connected financial system once herding
-has formed.~\citet{AllenGale2000} establish that interbank network
-topology determines contagion: complete networks dissipate small
-shocks, but the same connections amplify large shocks past a
-threshold.~\citet{AcemogluOzdaglar2015} formalize this as the
-``robust-yet-fragile'' phase transition, showing that dense
-interconnections enhance stability under small shocks while
-amplifying fragility under large
-ones.~\citet{ElliottGolubJackson2014} characterize cascades in
-cross-holding networks as non-monotone in both integration and
-diversification.~\citet{BrunnermeierPedersen2009} provide the
-liquidity-spiral mechanism by which margin-call-induced fire sales
-propagate price shocks across funds. The common prediction across
-these four foundational papers is structural: shocks travel along a
-sparse set of high-throughput inter-cluster edges. Our
-negative-curvature detector $\beta_{-}$ targets exactly that set,
-with the \citet{Sia2019}/\citet{Ni2019} community-bridge
-interpretation providing the mathematical reading: removing
-negatively curved edges isolates network flow.
+A structurally distinct line concerns how localized shocks
+propagate once herding has formed. Foundational results establish
+that interbank network topology determines whether shocks
+dissipate or amplify~\citep{AllenGale2000,AcemogluOzdaglar2015},
+that cross-holding cascades are non-monotone in
+diversification~\citep{ElliottGolubJackson2014}, and that
+liquidity spirals propagate margin shocks across
+funds~\citep{BrunnermeierPedersen2009}. The shared structural
+prediction --- shocks travel along a sparse set of inter-cluster
+edges --- is what our negative-curvature detector $\beta_{-}$
+targets, with the~\citet{Sia2019,Ni2019} community-bridge
+interpretation supplying the mathematical reading.
 
-\paragraph{Measurement: the trading-flow track.}
-\citet{LSV1992} introduce the trading-overlap herding statistic for
-institutional investors, defined as the cross-sectional buy/sell
-imbalance of fund managers in a given stock and time period, net
-of the period-wide expected imbalance. \citet{Wermers1999} extends
-the construction to mutual-fund flows; \citet{Sias2004} decomposes
-LSV into demand-shock vs.\ momentum components and introduces a
-sequential-trade-correlation diagnostic that captures the dynamic
-``following'' aspect of herding (today's followers track yesterday's
-leaders); \citet{FreyHerbstWalter2007} corrects finite-sample bias.
-Crucially, all of these statistics are computed on \emph{disclosed}
-positions: they require either 13F filings (quarterly) or
-proprietary trade records, and they are post-hoc by construction.
-We compute the LSV statistic on simulated trade flows in our
-experiments and show empirically that GeomHerd's curvature signal
-aligns with LSV in direction but precedes it in time
-(\S\ref{sec:lsv-anchor}, Table~\ref{tab:precision_recall}).
-
-\paragraph{Measurement: the cross-sectional-return track.}
-\citet{ChristieHuang1995} introduce the cross-sectional standard
-deviation (CSSD) of returns; \citet{ChangChengKhorana2000} (CCK)
-replace CSSD with the cross-sectional absolute deviation (CSAD)
-and a quadratic regressor, where a significantly negative quadratic
-coefficient indicates herding because under herding the
-cross-section compresses rather than spreads with the
-market.~\citet{HwangSalmon2004} cast herding as a state-space
-model with time-varying market-beta dispersion. CSAD is the more
-widely cited modern instrument and the one we adopt as the
-return-based anchor: Proposition~\ref{prop:bridge} formalizes the
-mean-field bridge to $\bar\kappa_{OR}$, and
-\S\ref{sec:cck-augmented} reports the augmented-CCK regression
-coefficient. Treating LSV (trading-track) and CSAD (return-track)
-as a symmetric pair of classical anchors is, to our knowledge, a
-new framing in the curvature-on-finance literature; prior work
-benchmarks against at most one of the two.
-
-\subsection{Discrete curvature on financial graphs}
+\paragraph{Discrete curvature on financial graphs.}
 \label{sec:related-curvature}
+Discrete Ricci curvature~\citep{Ollivier2009} has been applied to
+financial graphs to detect systemic
+stress~\citep{SandhuRicciFlow2016, SamalRicci2021, WangZhao2023,
+SanchezGarcia2024, Akguller2025, Srinivasan2026};
+\citet{Jiang2023} is closest to our contagion-side claim, showing
+on multivariate-Hawkes point-process networks that more negative
+curvature predicts systemic risk earlier than CATFIN and the
+absorption ratio. We share the geometric machinery but differ on
+\emph{substrate} (agent graph vs.\ price-correlation or
+point-process graph) and \emph{framing} (sign-decomposed
+herding/contagion duality vs.\ a single global fragility scalar);
+Table~\ref{tab:positioning} summarises the comparison.
 
-\citet{SandhuRicciFlow2016} apply Ollivier--Ricci flow to
-NASDAQ-100 price-correlation graphs and document curvature drops
-near systemic stress events. \citet{SamalRicci2021} compare four
-discrete curvature operators (Ollivier, Forman, scalar Forman,
-augmented Forman) and find Forman--Ricci edge curvature has the
-highest correlation with VIX. \citet{SanchezGarcia2024} distinguish
-curvature as a ``crash hallmark'' (post-hoc descriptor) from a
-``fragility indicator'' (predictive), arguing that prior work has
-not separated the two. \citet{WangZhao2023} apply a related
-Forman--Ricci approach on Chinese A-shares;
-\citet{Akguller2025} build sliding-window mutual-information
-networks on Turkish sectors. \citet{Srinivasan2026} use
-Ollivier--Ricci flow with neckpinch surgery as a clustering
-operator on price graphs---a static use of the same flow we use
-dynamically in this paper. Most directly related to our
-contagion-side claim, \citet{Jiang2023} construct dynamic networks
-from multivariate Hawkes-style point processes and show
-empirically that more negative network curvature indicates higher
-systemic risk, outperforming CATFIN and the absorption ratio in
-lead time and stability for predicting systemic events. We share
-the geometric machinery but differ on \emph{substrate} (agent
-graph vs.\ price-correlation graph) and on \emph{framing}
-(sign-decomposed herding/contagion duality vs.\ a single global
-fragility scalar); Table~\ref{tab:positioning} summarizes the
-comparison.
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Positioning vs.\ prior discrete-curvature financial work
+plus the closest same-substrate information-theoretic
+baseline~\citep{Tessera2026}, along five axes. PCG = price-correlation
+graph; AG = agent graph; PP = point-process network.}
+\label{tab:positioning}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}p{0.18\linewidth}p{0.07\linewidth}p{0.16\linewidth}p{0.16\linewidth}p{0.22\linewidth}p{0.10\linewidth}@{}}
+\toprule
+\textbf{Method} & \textbf{Subs.} & \textbf{Scalar} & \textbf{Detector} & \textbf{Evaluation} & \textbf{OOD} \\
+\midrule
+\citet{SandhuRicciFlow2016} & PCG & ORC mean (global) & descriptive & VIX-corr (1 metric) & -- \\
+\citet{SamalRicci2021} & PCG & ORC vs.\ F-Ricci & VIX-corr only & VIX-corr (1 metric) & -- \\
+\citet{WangZhao2023} & PCG & F-Ricci & descriptive & descriptive only & -- \\
+\citet{SanchezGarcia2024} & PCG & ORC & post-hoc & post-hoc only & -- \\
+\citet{Akguller2025} & PCG (MI) & F-Ricci, sliding & descriptive & sectoral & -- \\
+\citet{Srinivasan2026} & PCG & ORC + neckpinch & clustering & cluster quality & -- \\
+\citet{Jiang2023} & PP-net & ORC mean (neg.\ only) & ranking & precision, lead vs.\ CATFIN & -- \\
+\citet{Tessera2026} & AG & AA-MI (info-th.) & $k_\sigma$ on AA-MI & MARL benchmarks & -- \\
+\midrule
+\textbf{GeomHerd (ours)} & \textbf{AG} & \textbf{ORC sign-decomp.} & \textbf{CUSUM + Kendall-$\tau$} & \textbf{multi-axis (8+ metrics)} & \textbf{\checkmark{} Vicsek} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\subsection{Curvature, communities, and bridges}
-\label{sec:related-curvature-theory}
-
-\citet{Ollivier2009} introduces coarse Ricci curvature on metric
-spaces with Markov kernels:
-$\kappa(x, y) = 1 - W_1(m_x, m_y)/d(x, y)$.
-\citet{Sia2019} establish that positively curved edges naturally
-form a community while negatively curved edges form bridges between
-communities, and removing them isolates network flow.
-\citet{Ni2019} formalize discrete Ricci-flow surgery on graphs as a
-community-detection algorithm. This community/bridge dichotomy is
-the formal foundation of our sign decomposition
-(\S\ref{sec:sign-decomp}).
-
-\subsection{Early-warning signals and detector design}
+\paragraph{Early-warning signals and LLM-agent simulators.}
 \label{sec:related-ews}
-
-\citet{Scheffer2009} establish generic statistical signatures of
-critical slowing down near tipping points: rising lag-1
-autocorrelation, variance, and skewness.
-\citet{Bury2021,Bury2023} train CNN-LSTM classifiers on simulated
-normal-form bifurcations that outperform variance and lag-1 AC on
-empirical data; we adopt the same protocol as a sanity check on
-our curvature signal. On the detector side, \citet{Page1954}'s
-CUSUM minimizes expected detection delay subject to a fixed
-in-control ARL$_0$ and dramatically outperforms Shewhart-style
-z-score detectors for sustained shifts; this motivates the
-CUSUM-based redesign of our alarm rule (\S\ref{sec:detection}).
-Persistence-homology approaches~\citep{TopologicalEWS2025} have
-recently moved toward explicit precision--recall framing on real
-markets; we adopt the same evaluation philosophy.
-
-\subsection{LLM-driven multi-agent financial simulators}
 \label{sec:related-llm}
-
-\citet{TwinMarket2025} introduces a behavioral-bias-rich LLM-agent
-framework with up to 1{,}000 agents that reproduces volatility
-clustering, bubbles, and recessions; \citet{FCLAgent2025} integrates
-context-dependent loss aversion into a fundamentalist--chartist--LLM
-hybrid; \citet{MassPortfolio2025} demonstrates a scaling effect in
-aggregated portfolio decisions; \citet{FinCon2024} introduces a
-hierarchical manager--analyst structure with conceptual verbal
-reinforcement. None of these has reported a jointly-factored
-$N \times |\mathcal{P}| \times |\mathcal{A}|$ sweep on an
-emergent-event detector; this is the gap our scaling study
-(\S\ref{sec:scaling}) targets.
+Classical critical-slowing-down work establishes generic precursors
+of tipping points~\citep{Scheffer2009}, recently extended to
+learned classifiers~\citep{Bury2021,Bury2023} and
+persistence-homology detectors~\citep{TopologicalEWS2025}; we adopt
+the same multi-axis evaluation philosophy and use~\citet{Scheffer2009}
+as a sanity check (\S\ref{sec:headline}). On the detector side,
+\citet{Page1954}'s CUSUM motivates our alarm rule
+(\S\ref{sec:detection}). LLM-driven multi-agent financial
+simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024}
+provide the heterogeneous, fully-observable action stream on which
+the agent-graph substrate becomes testable.

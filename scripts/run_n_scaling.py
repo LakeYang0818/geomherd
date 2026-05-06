@@ -26,20 +26,21 @@ and *aggregation* phases idempotently.
 
 Usage
 -----
-    # Phase 1 — generate the three per-N configs (no compute)
+    # Phase 1 — binary (headline threshold) per-N configs
     python scripts/run_n_scaling.py generate \\
-        --base-config MAGeomHerd/configs/E1_headtohead_v34d_cws_binary.yaml \\
         --N-values 66 200 500 \\
         --kappa 1.8 \\
         --n-seeds 20
 
-    # Phase 2 — run them (parallel_seed_runner — not MAGeomHerd.driver)
+    # Phase 2 — run + aggregate (binary)
     bash scripts/run_n_scaling.sh
 
-    # Phase 3 — aggregate
-    python scripts/run_n_scaling.py aggregate \\
-        --N-values 66 200 500 \\
-        --kappa 1.8
+    # kNN diagnostic (runs in parallel as a second job — distinct output dirs)
+    python scripts/run_n_scaling.py generate --variant knn \\
+        --N-values 66 200 500 --kappa 1.8 --n-seeds 20
+    python scripts/run_n_scaling.py emit-runner --variant knn \\
+        --N-values 66 200 500 --kappa 1.8
+    bash scripts/run_n_scaling_knn.sh
 
 Notes
 -----
@@ -69,15 +70,27 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
+def _default_base_config(variant: str) -> Path:
+    """Headline binary-threshold (default) vs kNN diagnostic for κ̄_OR only."""
+    root = REPO_ROOT / "MAGeomHerd" / "configs"
+    if variant == "knn":
+        return root / "E1_headtohead_v34d_cws_nscaling_knn.yaml"
+    return root / "E1_headtohead_v34d_cws_binary.yaml"
+
+
 # ---------------------------------------------------------------------------
 # Phase 1 — config generation
 # ---------------------------------------------------------------------------
 
-def _per_n_config_path(N: int) -> Path:
+def _per_n_config_path(N: int, variant: str = "binary") -> Path:
+    if variant == "knn":
+        return REPO_ROOT / "MAGeomHerd" / "configs" / f"E2_n_scaling_knn_N{int(N)}.yaml"
     return REPO_ROOT / "MAGeomHerd" / "configs" / f"E2_n_scaling_N{int(N)}.yaml"
 
 
-def _per_n_output_dir(N: int) -> Path:
+def _per_n_output_dir(N: int, variant: str = "binary") -> Path:
+    if variant == "knn":
+        return REPO_ROOT / "MAGeomHerd" / "results" / f"E2_n_scaling_knn_N{int(N)}"
     return REPO_ROOT / "MAGeomHerd" / "results" / f"E2_n_scaling_N{int(N)}"
 
 
@@ -96,12 +109,15 @@ def _split_n_into_noise_and_fund(N: int, base_n_fund: int = 6,
 
 
 def _generate_one_config(base_cfg: Dict[str, Any], N: int, kappa: float,
-                         n_seeds: int, out_path: Path) -> None:
+                         n_seeds: int, out_path: Path, variant: str = "binary") -> None:
     cfg = copy.deepcopy(base_cfg)
 
     # Identity
-    cfg["experiment_id"] = f"E2_n_scaling_N{int(N)}"
-    cfg["output_dir"] = str(_per_n_output_dir(N).relative_to(REPO_ROOT))
+    if variant == "knn":
+        cfg["experiment_id"] = f"E2_n_scaling_knn_N{int(N)}"
+    else:
+        cfg["experiment_id"] = f"E2_n_scaling_N{int(N)}"
+    cfg["output_dir"] = str(_per_n_output_dir(N, variant).relative_to(REPO_ROOT))
 
     # Substrate params: only N varies
     cws = cfg["substrates"]["cws"]
@@ -131,21 +147,26 @@ def _generate_one_config(base_cfg: Dict[str, Any], N: int, kappa: float,
 
 
 def cmd_generate(args: argparse.Namespace) -> int:
-    base_cfg = yaml.safe_load(args.base_config.read_text())
-    print(f"  base config: {args.base_config}")
+    base_path = args.base_config or _default_base_config(args.variant)
+    base_cfg = yaml.safe_load(base_path.read_text())
+    print(f"  variant    : {args.variant}")
+    print(f"  base config: {base_path}")
     print(f"  N values   : {args.N_values}")
     print(f"  kappa      : {args.kappa}")
     print(f"  seeds / N  : {args.n_seeds}")
     print()
     for N in args.N_values:
-        out = _per_n_config_path(int(N))
+        out = _per_n_config_path(int(N), args.variant)
         _generate_one_config(base_cfg, int(N), float(args.kappa),
-                             int(args.n_seeds), out)
+                             int(args.n_seeds), out, variant=args.variant)
         split = _split_n_into_noise_and_fund(int(N))
         print(f"  N={int(N):>4}  →  N_noise={split['N_noise']:>4}, "
               f"N_fund={split['N_fund']:>4}  ({out.relative_to(REPO_ROOT)})")
     print()
-    print("  next: bash scripts/run_n_scaling.sh")
+    if args.variant == "knn":
+        print("  next: bash scripts/run_n_scaling_knn.sh")
+    else:
+        print("  next: bash scripts/run_n_scaling.sh")
     return 0
 
 
@@ -159,14 +180,19 @@ def cmd_emit_runner(args: argparse.Namespace) -> int:
     Note: ``python -m MAGeomHerd.driver`` has no CLI entrypoint in this
     repo; experiment batches are executed via ``parallel_seed_runner``.
     """
-    cfg_paths = [_per_n_config_path(N) for N in args.N_values]
-    runner = REPO_ROOT / "scripts" / "run_n_scaling.sh"
+    cfg_paths = [_per_n_config_path(N, args.variant) for N in args.N_values]
+    name = "run_n_scaling_knn.sh" if args.variant == "knn" else "run_n_scaling.sh"
+    runner = REPO_ROOT / "scripts" / name
+    tag = "knn diagnostic (κ̄_OR knn sparsification)" if args.variant == "knn" else "binary threshold headline"
     lines = [
         "#!/bin/bash",
-        "# AUTOGEN by scripts/run_n_scaling.py emit-runner — N-scaling sweep wrapper.",
+        f"# AUTOGEN by scripts/run_n_scaling.py emit-runner — N-scaling sweep ({tag}).",
         "# Run from the repo root.",
         "set -euo pipefail",
         "cd \"$(dirname \"$0\")/..\"",
+        "",
+        "# EC2 Amazon Linux often provides only python3.",
+        "PYTHON=\"${PYTHON:-python3}\"",
         "",
         "export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1",
         "",
@@ -177,18 +203,21 @@ def cmd_emit_runner(args: argparse.Namespace) -> int:
     ]
     for cfg in cfg_paths:
         rel = cfg.relative_to(REPO_ROOT)
-        N = int(re.search(r"N(\d+)", cfg.name).group(1))
+        m = re.search(r"_N(\d+)\.yaml$", cfg.name)
+        N = int(m.group(1)) if m else int(re.search(r"N(\d+)", cfg.name).group(1))
         lines += [
             f"echo \"[N={N}] starting...\"",
             # macOS: add --serial if ProcessPool workers hang on spawn.
-            f"python -m MAGeomHerd.parallel_seed_runner --config {rel} 2>&1 "
+            f"\"$PYTHON\" -m MAGeomHerd.parallel_seed_runner --config {rel} 2>&1 "
             f"| tee \"$LOG_DIR/N{N}.log\"",
             f"echo \"[N={N}] done\"",
             "",
         ]
+    agg_variant = f"--variant {args.variant} " if args.variant != "binary" else ""
     lines += [
         "echo \"all N done; aggregating...\"",
-        f"python scripts/run_n_scaling.py aggregate "
+        f"\"$PYTHON\" scripts/run_n_scaling.py aggregate "
+        f"{agg_variant}"
         f"--N-values {' '.join(str(N) for N in args.N_values)} "
         f"--kappa {args.kappa}",
         "",
@@ -394,9 +423,13 @@ def _aggregate_per_traj(rows: List[Dict[str, str]], kappa: float,
 
 
 def cmd_aggregate(args: argparse.Namespace) -> int:
-    summary: Dict[str, Any] = {"kappa": float(args.kappa), "by_N": {}}
+    summary: Dict[str, Any] = {
+        "kappa": float(args.kappa),
+        "variant": args.variant,
+        "by_N": {},
+    }
     for N in args.N_values:
-        out_dir = _per_n_output_dir(int(N))
+        out_dir = _per_n_output_dir(int(N), args.variant)
         csv_path = out_dir / "per_trajectory.csv"
         if not csv_path.exists():
             print(f"  [N={N}] missing {csv_path}; skipping")
@@ -411,13 +444,17 @@ def cmd_aggregate(args: argparse.Namespace) -> int:
               f"AUROC = {a.get('median')}  "
               f"frac_event = {agg.get('frac_event_fired')}")
 
-    out = REPO_ROOT / "MAGeomHerd" / "paper_assets" / "data" / "n_scaling_summary.json"
+    if args.variant == "knn":
+        out = REPO_ROOT / "MAGeomHerd" / "paper_assets" / "data" / "n_scaling_knn_summary.json"
+        macros = REPO_ROOT / "paper" / "auto" / "n_scaling_knn_macros.tex"
+    else:
+        out = REPO_ROOT / "MAGeomHerd" / "paper_assets" / "data" / "n_scaling_summary.json"
+        macros = REPO_ROOT / "paper" / "auto" / "n_scaling_macros.tex"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, indent=2))
     print(f"  wrote {out}")
 
     # Macros
-    macros = REPO_ROOT / "paper" / "auto" / "n_scaling_macros.tex"
     macros.parent.mkdir(parents=True, exist_ok=True)
 
     def _f(x, fmt="{:.0f}"):
@@ -456,9 +493,18 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     g = sub.add_parser("generate", help="Generate per-N configs.")
-    g.add_argument("--base-config", type=Path,
-                   default=REPO_ROOT / "MAGeomHerd" / "configs"
-                                       / "E1_headtohead_v34d_cws_binary.yaml")
+    g.add_argument(
+        "--variant",
+        choices=("binary", "knn"),
+        default="binary",
+        help="binary=headline threshold κ̄_OR; knn=diagnostic kNN sparsification for κ̄_OR only.",
+    )
+    g.add_argument(
+        "--base-config",
+        type=Path,
+        default=None,
+        help="Optional YAML; defaults from --variant if omitted.",
+    )
     g.add_argument("--N-values", nargs="+", type=int, required=True,
                    metavar="N", help="e.g. --N-values 66 200 500")
     g.add_argument("--kappa", type=float, default=1.8,
@@ -466,14 +512,16 @@ def main() -> int:
     g.add_argument("--n-seeds", type=int, default=20)
     g.set_defaults(func=cmd_generate)
 
-    e = sub.add_parser("emit-runner", help="Emit run_n_scaling.sh.")
+    e = sub.add_parser("emit-runner", help="Emit run_n_scaling.sh or run_n_scaling_knn.sh.")
     e.add_argument("--N-values", nargs="+", type=int, required=True)
     e.add_argument("--kappa", type=float, default=1.8)
+    e.add_argument("--variant", choices=("binary", "knn"), default="binary")
     e.set_defaults(func=cmd_emit_runner)
 
     a = sub.add_parser("aggregate", help="Aggregate per-N results.")
     a.add_argument("--N-values", nargs="+", type=int, required=True)
     a.add_argument("--kappa", type=float, default=1.8)
+    a.add_argument("--variant", choices=("binary", "knn"), default="binary")
     a.set_defaults(func=cmd_aggregate)
 
     args = ap.parse_args()

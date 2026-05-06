@@ -68,6 +68,10 @@ ramp:
   s_post: 1.6
   k_sigma_event: 2.5
   event_window: 10
+  ctz:
+    enabled: true
+    pre_baseline_multiplier: 0.6
+    transition_steps: 0
 
 snap_every: 50
 
@@ -184,7 +188,7 @@ gate:
   fire_rate_floor: 0.25
 
 parallel:
-  n_workers: 8
+  n_workers: 10
   per_substrate:
-    ctz: 8
+    ctz: 10
   chunk_by: seed

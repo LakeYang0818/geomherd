@@ -47,6 +47,9 @@ data/*.parquet
 .cache/
 *.log
 
+# Local paper snapshot (not the canonical paper/ tree)
+paper backup/
+
 # LaTeX build outputs (compile paper/main.tex locally; regenerated every build)
 paper/*.aux
 paper/*.out
