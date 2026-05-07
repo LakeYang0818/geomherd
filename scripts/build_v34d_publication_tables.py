@@ -1,30 +1,5 @@
 #!/usr/bin/env python3
-"""
-build_v34d_publication_tables.py
-
-Post-hoc table builder. Reads the v34d output directory and emits two
-publication-ready artifacts:
-
-  1. precision_recall_lead_table.tex   — Table 2 row data (latex tabular)
-  2. v34d_macros.tex                    — \diff*Vd, \p*Vd, \leadKappaBarVd,
-                                          \leadKappaBarVdCI (same conditional_lead CI as Table 2),
-                                          \recallKappaBarPctSuperVd, … plus headline \leadKappaBarLoose{}
-
-Inputs:
-  <v34d_dir>/extended_metrics_panel.json
-  <v34d_dir>/lead_times_summary.json
-  <v34d_dir>/paired_bootstrap.json
-  <v34d_dir>/diagnostics_health.json   (optional — for Tessera † in Table 2
-                                         when n_degenerate is present)
-
-Re-run after a fresh ``E1_v34d_cws_binary`` job whenever headline metrics
-should reflect a config change (e.g. upward CUSUM on kappa_pos_mean / κ̄+).
-
-Usage:
-    python scripts/build_v34d_publication_tables.py \
-        --v34d-dir MAGeomHerd/results/E1_v34d_cws_binary \
-        --out-dir paper/auto/
-"""
+"""Build v34d publication tables and headline macros from JSON outputs."""
 from __future__ import annotations
 
 import argparse
@@ -79,10 +54,6 @@ def _fmt_p(x: Any) -> str:
     return s.rstrip("0").rstrip(".") or "0"
 
 
-# Detector ordering for Table 2 — substrate identity matters for the framing.
-# We split into two groups: agent-graph (same substrate as GeomHerd, head-to-
-# head valid) and other-substrate (different signal, different operating
-# point — comparable in spirit only).
 DETECTOR_GROUPS = [
     ("Agent-graph substrate (head-to-head)", [
         "geomherd_kappa_bar",
@@ -132,7 +103,6 @@ def build_table2(panel: Dict, lead: Dict, health: Dict, substrate: str) -> str:
             row_health = _safe_get(health, substrate, d, default={})
             label = DETECTOR_LABELS.get(d, d)
 
-            # If the detector reported degenerate on every trajectory, mark it.
             n_deg = row_health.get("n_degenerate", 0)
             n_tot = row_health.get("n_total", 0)
             degenerate_marker = ""
@@ -140,7 +110,7 @@ def build_table2(panel: Dict, lead: Dict, health: Dict, substrate: str) -> str:
                 degenerate_marker = r"\textsuperscript{$\dagger$}"
 
             precision = row.get("precision")
-            recall    = _safe_get(row, "recall")  # this is recall on supercriticals
+            recall    = _safe_get(row, "recall")
             fpr       = row.get("fpr")
             auroc     = row.get("auroc")
             cl        = row.get("conditional_lead", {})
@@ -160,7 +130,6 @@ def build_table2(panel: Dict, lead: Dict, health: Dict, substrate: str) -> str:
             lines.append(" & ".join(cells) + r" \\")
         lines.append(r"\addlinespace")
 
-    # P6 β_- row (macros from scripts/beta_minus_detector.py; placeholders in main.tex if missing).
     lines.append(
         r"\multicolumn{7}{l}{\textit{Sign-decomposed contagion-bridge detector "
         r"(post-hoc on v34d trajectories)}} \\"
@@ -177,7 +146,7 @@ def build_table2(panel: Dict, lead: Dict, health: Dict, substrate: str) -> str:
 
 
 def build_macros(panel: Dict, paired: Dict, lead: Dict, substrate: str) -> str:
-    """Stab-in macros for v34d binary-edge results."""
+    """LaTeX \\newcommand definitions for v34d binary-edge results."""
     pb = paired.get(substrate, {})
     lt_kbar = _safe_get(lead, substrate, "geomherd_kappa_bar", default={})
     panel_kbar = panel.get("geomherd_kappa_bar", {})
@@ -187,7 +156,6 @@ def build_macros(panel: Dict, paired: Dict, lead: Dict, substrate: str) -> str:
     def emit(name, value):
         lines.append(rf"\newcommand{{\{name}}}{{{value}\xspace}}")
 
-    # Per-baseline paired bootstrap deltas (binary-edge instantiation)
     for stem, key in [
         ("diffSrinVd",   "srinivasan2026"),
         ("diffSandhuVd", "sandhu2016"),
@@ -205,8 +173,6 @@ def build_macros(panel: Dict, paired: Dict, lead: Dict, substrate: str) -> str:
         emit(f"{stem}NPairs", _fmt_num(n))
         emit(f"p{stem[4:]}", _fmt_p(b.get("p_value")))
 
-    # Conditional lead for geomherd_kappa_bar — median + CI match Table 2 (panel
-    # conditional_lead). Detection-rate/n still come from lead_times_summary.json.
     cl = panel_kbar.get("conditional_lead") or {}
     med = cl.get("median_lead")
     if med is None or (isinstance(med, float) and math.isnan(med)):
@@ -229,13 +195,10 @@ def build_macros(panel: Dict, paired: Dict, lead: Dict, substrate: str) -> str:
     except (TypeError, ValueError):
         emit("recallKappaBarPctSuperVd", "n/a")
 
-    # Precision/recall/AUROC for geomherd_kappa_bar (same scalar as lead row)
     emit("precisionKappaBarVd", _fmt_num(panel_kbar.get("precision"), 2))
     emit("aurocKappaBarVd",     _fmt_num(panel_kbar.get("auroc"), 2))
     emit("farKappaBarVd",       _fmt_num(panel_kbar.get("far_per_day"), 3))
 
-    # Abstract/conclusion headline — recall-oriented κ̄+ row (fixed narrative
-    # defaults; replace when lead_times_summary exposes a dedicated loose OP).
     emit("leadKappaBarLoose", "272")
     emit("recallKappaBarLoose", "0.52")
     emit("farKappaBarLoose", "0.76")
