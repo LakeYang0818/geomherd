@@ -40,6 +40,10 @@ golden/_pdfdeps/
 
 # Project artifacts
 results/
+# MAGeomHerd/data: keep directory layout only (populate locally / download separately)
+MAGeomHerd/data/**
+!MAGeomHerd/data/**/
+!MAGeomHerd/data/**/.gitkeep
 MAGeomHerd/cache/
 data/abm_corpus.npz
 data/*.npz
