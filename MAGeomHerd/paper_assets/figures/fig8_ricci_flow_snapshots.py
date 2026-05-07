@@ -382,7 +382,7 @@ def _render_panel(ax, snap, vmin, vmax, cmap):
     ax.scatter(xy[:, 0], xy[:, 1], s=22, c="#37474f",
                edgecolor="white", linewidth=0.6, zorder=3)
 
-    ax.set_title(snap["label"], fontsize=9)
+    ax.set_title(snap["label"], fontsize=9, pad=2)
     ax.set_xticks([])
     ax.set_yticks([])
     for spine in ax.spines.values():
@@ -442,7 +442,7 @@ def main() -> int:
         _render_panel(ax, snap, vmin, vmax, cmap)
 
     # Shared colourbar
-    fig.subplots_adjust(right=0.88, hspace=0.22, wspace=0.04,
+    fig.subplots_adjust(right=0.88, hspace=0.0, wspace=0.04,
                         top=0.91, bottom=0.05, left=0.02)
     cax = fig.add_axes([0.90, 0.18, 0.018, 0.62])
     sm = plt.cm.ScalarMappable(cmap=cmap,

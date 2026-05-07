@@ -23,6 +23,12 @@ from _common import (  # noqa: E402
     setup_mpl,
 )
 
+# Tuned for manuscript RQ4 row (~one third text width per panel).
+_FS_TITLE = 12.0
+_FS_AXIS = 10.5
+_FS_TICK = 10.0
+_FS_LEG = 9.0
+
 
 def _discover_veff_xcorr_json() -> Optional[Path]:
     """Prefer paper_assets copy, then E1 result dirs (v34d → v34c)."""
@@ -109,8 +115,8 @@ def main() -> int:
         corr -= 0.06 * np.exp(-((lags + 35) ** 2) / (2 * 45.0**2))
         status = "binding"
 
-    fig, ax = plt.subplots(figsize=(6.0, 3.2))
-    ax.plot(lags, corr, color="#1976d2", lw=1.5)
+    fig, ax = plt.subplots(figsize=(6.5, 3.5))
+    ax.plot(lags, corr, color="#1976d2", lw=1.75)
     ax.axvline(0, color="grey", lw=0.5, ls="--")
     ax.axvline(
         peak_lag,
@@ -125,15 +131,16 @@ def main() -> int:
         r"Lag $\ell$ (simulator steps)"
         "\n"
         r"$\leftarrow$ $V_{\mathrm{eff}}$ leads"
-        r" \quad\quad"
-        r"$\bar\kappa_{OR}$ leads $\rightarrow$"
+        r"          $\bar{\kappa}_{\mathrm{OR}}$ leads $\rightarrow$",
+        fontsize=_FS_AXIS,
     )
-    ax.set_ylabel("Cross-correlation")
+    ax.set_ylabel("Cross-correlation", fontsize=_FS_AXIS)
     ax.set_title(
-        r"Agent-graph $V_{\mathrm{eff}}$ vs.\ $\bar\kappa_{OR}$",
-        fontsize=10,
+        r"Agent-graph $V_{\mathrm{eff}}$ vs.\ $\bar{\kappa}_{\mathrm{OR}}$",
+        fontsize=_FS_TITLE,
     )
-    ax.legend(loc="upper left", fontsize=8)
+    ax.tick_params(axis="both", labelsize=_FS_TICK)
+    ax.legend(loc="upper left", fontsize=_FS_LEG)
     render_status_badge(ax, status)
 
     fig.tight_layout()

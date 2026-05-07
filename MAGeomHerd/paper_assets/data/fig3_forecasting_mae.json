@@ -9,8 +9,8 @@
       "ci_hi": 0.014
     },
     {"label": "Bury2021 DL-EWS", "iqm": 0.016, "ci_lo": 0.014, "ci_hi": 0.019},
-    {"label": "Tessera2026 AA-MI", "iqm": 0.017, "ci_lo": 0.014, "ci_hi": 0.02},
-    {"label": "Gong2023 Lap-CSAD", "iqm": 0.017, "ci_lo": 0.015, "ci_hi": 0.02},
+    {"label": "AA-MI (Tessera2026)", "iqm": 0.017, "ci_lo": 0.014, "ci_hi": 0.02},
+    {"label": "Lap-CSAD (Huang2023)", "iqm": 0.017, "ci_lo": 0.015, "ci_hi": 0.02},
     {"label": "Sandhu2016 Forman-Ricci", "iqm": 0.018, "ci_lo": 0.016, "ci_hi": 0.021},
     {"label": "CSAD", "iqm": 0.018, "ci_lo": 0.016, "ci_hi": 0.021},
     {"label": "Srinivasan2026", "iqm": 0.019, "ci_lo": 0.017, "ci_hi": 0.022},
