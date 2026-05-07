@@ -1,6 +1,7 @@
 """Fig 9 — Money-trace exemplar on a single CWS supercritical seed.
 
-§4.2 illustrative figure. Four stacked panels sharing time axis:
+§4.2 illustrative figure. Four panels in a $2\\times 2$ grid sharing the
+time axis (a,b top; c,d bottom):
   (a) per-agent action heatmap, $N$ rows $\\times$ $T$ columns,
       colour $\\in \\{-1, 0, +1\\}$ (sell / hold / buy);
   (b) asset price $P(t)$;
@@ -275,12 +276,17 @@ def main() -> int:
     t_axis = np.arange(T)
     delta = tau_star - tau_sing
 
-    # ---- Figure layout ---------------------------------------------------
+    # ---- Figure layout (2×2: halves stacked height vs. 4×1) --------------
     fig, axes = plt.subplots(
-        4, 1, figsize=(7.6, 6.2), sharex=True,
-        gridspec_kw={"height_ratios": [2.4, 1.0, 1.0, 1.0]},
+        2,
+        2,
+        figsize=(7.6, 4.65),
+        sharex=True,
+        gridspec_kw={"height_ratios": [1.45, 1.0], "width_ratios": [1.12, 1.0]},
     )
-    ax_h, ax_p, ax_k, ax_v = axes
+    ax_h, ax_p = axes[0, 0], axes[0, 1]
+    ax_k, ax_v = axes[1, 0], axes[1, 1]
+    axes_flat = axes.ravel()
 
     # (a) Per-agent action heatmap ---------------------------------------
     cmap_act = ListedColormap(["#c62828", "#eceff1", "#1565c0"])  # sell, hold, buy
@@ -312,6 +318,8 @@ def main() -> int:
     ax_p.plot(np.arange(len(price)), price, color="#37474f", lw=1.0)
     ax_p.set_ylabel(r"$P(t)$")
     ax_p.set_title(r"(b) Asset price", loc="left", fontsize=9)
+    ax_h.tick_params(labelbottom=False)
+    ax_p.tick_params(labelbottom=False)
 
     # (c) κ̄⁺_OR with alarm ----------------------------------------------
     ax_k.plot(t_axis, kappa, color="#1565c0", lw=1.2)
@@ -332,13 +340,13 @@ def main() -> int:
     ax_v.text(T - 5, theta_event, rf"$\theta_{{\rm event}}={theta_event}$",
               ha="right", va="bottom", fontsize=7, color="#b71c1c")
     ax_v.set_ylabel(r"$V_a(t)$")
-    ax_v.set_xlabel(r"simulator step $t$")
     ax_v.set_title(r"(d) Order parameter (herding event at threshold cross)",
                    loc="left", fontsize=9)
     ax_v.set_ylim(0.0, 1.0)
+    ax_k.set_xlabel(r"simulator step $t$")
 
     # ---- Vertical event guides through every panel ---------------------
-    for ax in axes:
+    for ax in axes_flat:
         ax.axvline(tau_sing, color="#1565c0", lw=1.0, ls="-", alpha=0.85)
         ax.axvline(tau_star, color="#b71c1c", lw=1.0, ls="-", alpha=0.85)
 

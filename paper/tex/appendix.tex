@@ -96,6 +96,28 @@ simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024}
 provide the heterogeneous, fully-observable action stream on which
 the agent-graph substrate becomes testable.
 
+\subsection{Graph design axes}\label{app:design-axes}
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{The five graph-design axes of GeomHerd, with the choice
+adopted in this paper and the layer of the three-layer logic that
+drives it.}
+\label{tab:design-axes}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll}
+\toprule
+\textbf{Axis} & \textbf{Adopted choice} & \textbf{Driven by} \\
+\midrule
+Nodes              & individual agents                                        & substrate (finest layer the ABM exposes) \\
+Edge semantics     & windowed action agreement                                & herding semantics (BHW-1992 definition) \\
+Edge weights       & binary frequency in $[0,1]$ (Eq.~\ref{eq:edge-weight})   & substrate (no extra design freedom) \\
+Sparsification     & threshold $w_0 = \thresholdW$                            & geometry (suppress chance co-occurrence) \\
+Snapshot frequency & every $\Delta t = \snapEvery$ steps, $T_w = \windowTw$   & substrate / herding semantics \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Outline of Proposition~\ref{prop:bridge} and notation alignment}
 \label{app:proof}
 
@@ -294,7 +316,7 @@ all-pairs shortest paths, and a fixed FSQ codebook with
 $K = \fsqK$. Detection thresholds are calibrated from a
 pre-stress baseline window (\S\ref{sec:detection}); we hold
 $(k_\pm, h_\pm, \tau_{\text{thresh}}, W_\tau)$ fixed across
-substrates and report sensitivity in App.~\ref{app:calibration}.
+substrates and report sensitivity in Appendix~\ref{app:calibration}.
 
 \subsection{Recall-oriented operating point}
 \label{app:headline-recall}
@@ -458,7 +480,7 @@ configuration, EWMA, Kendall-$\tau$ slope-only), geometry choices
 pooling), and a triplet ablation removing $\tau_{\text{sing}}$. A
 dedicated $V_{\text{eff}}$ drop-out row is left for a follow-on
 sweep. The cosine-edge row (A01) is populated from the matched
-replay run described in App.~\ref{app:cosine-ablation}.
+replay run described in Appendix~\ref{app:cosine-ablation}.
 
 \section{13F retrospective: substrate-pivot template under disclosure constraint}
 \label{app:realdata}

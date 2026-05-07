@@ -1,39 +1,74 @@
 \section{Introduction}
 \label{sec:intro}
 
-Herding-where market participants collectively align their actions rather than relying on independent information-is a central mechanism behind market fragility, contagion, and tail-risk events~\citep{BikhchandaniHirshleiferWelch1992,BikhchandaniSharma2001}. Classical finance literature explains herding through \emph{informational cascades}, where agents rationally imitate predecessors~\citep{BikhchandaniHirshleiferWelch1992,banerjee1992simple,AveryZemsky1998}, and \emph{reputational herding}, where professional investors align with peers to avoid the career risk of being wrong alone~\citep{ScharfsteinStein1990}. From a systems perspective, herding can be viewed as a multi-agent phase transition in which behavioral diversity collapses into highly coordinated collective dynamics. Detecting such coordination early is therefore fundamental for risk monitoring and systemic-stability analysis.
+Herding\textemdash where market participants collectively align their actions rather than relying on independent information\textemdash is a central mechanism behind market fragility, contagion, and tail-risk events~\citep{BikhchandaniHirshleiferWelch1992,BikhchandaniSharma2001}. Classical finance literature explains herding through \emph{informational cascades}, where agents rationally imitate predecessors~\citep{BikhchandaniHirshleiferWelch1992,banerjee1992simple,AveryZemsky1998}, and \emph{reputational herding}, where professional investors align with peers to avoid the career risk of being wrong alone~\citep{ScharfsteinStein1990}. From a systems perspective, herding can be viewed as a multi-agent phase transition in which behavioral diversity collapses into highly coordinated collective dynamics. Detecting such coordination early is therefore fundamental for risk monitoring and systemic-stability analysis.
 
-Despite extensive study, existing herding diagnostics remain largely \emph{downstream}. The classical literature primarily relies on two families of signals. The first consists of \emph{return-based measures}, including the cross-sectional standard deviation (CSSD)~\citep{ChristieHuang1995}, the cross-sectional absolute deviation (CSAD/CCK) regression~\citep{ChangChengKhorana2000}, and state-space formulations~\citep{HwangSalmon2004}. The second consists of \emph{trading-flow measures}, most notably the institutional buy/sell imbalance statistic of Lakonishok, Shleifer, and Vishny (LSV)~\citep{LSV1992} and sequential trading-correlation measures~\citep{Sias2004}. However, both families are fundamentally post-hoc: they detect herding only after coordinated actions have already propagated into realized returns or disclosed positions. More recently, geometric approaches based on discrete Ricci curvature~\citep{SandhuRicciFlow2016,SamalRicci2021,WangZhao2023,SanchezGarcia2024,Srinivasan2026,Akguller2025} have been proposed for market-stress analysis, but these methods still operate on \emph{price-correlation graphs}, which are themselves downstream reflections of already-formed coordination.
+Despite extensive study, existing herding diagnostics remain largely \emph{downstream}. The classical literature primarily relies on two families of signals. The first consists of \emph{return-based measures}, including cross-sectional dispersion statistics such as CSSD~\citep{ChristieHuang1995}, CSAD by CCK~\citep{ChangChengKhorana2000}, and state-space formulations~\citep{HwangSalmon2004}. The second consists of \emph{trading-flow measures}, most notably the LSV institutional buy/sell imbalance statistic~\citep{LSV1992} and sequential trading-correlation measures~\citep{Sias2004}. However, both families are fundamentally post-hoc: they detect herding only after coordinated actions have already propagated into realized returns or disclosed positions. Recently, geometric approaches based on discrete Ricci curvature~\citep{SandhuRicciFlow2016,SamalRicci2021,WangZhao2023,SanchezGarcia2024,Srinivasan2026,Akguller2025} have been proposed for market-stress analysis, but these methods still operate on \emph{price-correlation graphs}, which inherit the same bottleneck.
 
 At the same time, a large body of financial-network literature shows that systemic fragility is fundamentally shaped by the topology of interactions among agents~\citep{AllenGale2000,AcemogluOzdaglar2015,ElliottGolubJackson2014,BrunnermeierPedersen2009}. This suggests a natural question: instead of detecting herding only after it manifests in returns or disclosed flows, can one directly quantify the evolving geometry of the \emph{agent coordination process itself}? Turning this upstream structural information into a practical early-warning signal remains largely unexplored.
 
 \paragraph{Our approach.}
-To address this gap, we propose \emph{GeomHerd}, a forward-looking geometric framework for quantifying herding from the evolving \emph{agent interaction graph}. The central intuition behind GeomHerd is that herding corresponds to a process of \emph{geometric collapse}: as agents increasingly imitate one another, their neighborhoods on the interaction graph become progressively more similar, overlapping, and tightly connected. GeomHerd constructs a dynamic graph in which nodes represent agents and edges encode recent behavioral agreement generated from heterogeneous large-language-model (LLM)-driven multi-agent simulations~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024}. Discrete Ricci geometry is then applied directly on this upstream interaction layer. In particular, positive Ollivier--Ricci curvature captures within-group coordination, while strongly negative curvature identifies bridge-like structures through which contagion may propagate between otherwise separated clusters.
+We propose \emph{GeomHerd}, a forward-looking geometric framework
+built on the \emph{agent interaction graph}\textemdash a dynamic
+graph whose nodes are individual market participants and whose
+edges encode recent behavioural agreement. The graph is extracted
+from an \emph{agent-interactive simulation}: a multi-agent
+financial simulator in which each financial agent is instantiated
+by a separate persona-conditioned LLM call, so one LLM agent
+simulates one trader (= one node in the graph) and the action
+stream of every agent is fully observable at every
+step~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024}.
+The intuition: herding is \emph{geometric collapse}\textemdash as
+agents imitate one another, their neighbourhoods on the
+interaction graph become progressively similar, overlapping, and
+tightly connected.
+Discrete Ricci geometry on this upstream layer yields a complementary
+signal pair: positive Ollivier-Ricci curvature
+($\bar\kappa_{OR}^{+}$) captures within-clique coordination, strongly
+negative curvature ($\beta_{-}$) identifies bridge-like edges along
+which contagion propagates. We further evolve each snapshot under
+discrete Ricci flow and record the first neckpinch time
+$\tau_{\text{sing}}$ as a forward-looking proximity-to-collapse
+descriptor, and add an information-theoretic signal $V_{\text{eff}}$
+measuring the effective diversity of agents' action language.
+Together $(\bar\kappa_{OR}^{+},\,\beta_{-},\,\tau_{\text{sing}},\,V_{\text{eff}})$
+captures topological and behavioral collapse earlier than any
+individual statistic. Importantly, GeomHerd remains tied to classical instruments: a
+mean-field bridge to CSAD (Proposition~\ref{prop:bridge}) and empirical
+alignment with, but temporal lead over, LSV.
 
-Building on this geometric interpretation, GeomHerd uses Ricci flow not merely as a static clustering operator, but as a dynamic early-warning process. Starting from each graph snapshot, we evolve the graph geometry under discrete Ricci flow and monitor the onset of the first neckpinch singularity. The resulting scalar,
-$\tau_{\text{sing}}$,
-quantifies the system's proximity to structural collapse and serves as a predictive descriptor of an approaching herding cascade.  To robustly characterize coordination dynamics, GeomHerd combines multiple complementary signals into a unified early-warning signature. The geometric pair
-$(\bar\kappa_{OR}^{+}, \beta_{-})$
-tracks the simultaneous formation of within-clique coordination and between-clique contagion bridges. The Ricci-flow descriptor
-$\tau_{\text{sing}}$
-captures proximity to geometric collapse. In addition, we introduce an information-theoretic signal,
-$V_{\text{eff}}$,
-which measures the effective diversity of agents' action-language. As herding develops, agents not only cluster geometrically but also homogenize behaviorally, causing the effective vocabulary to contract. Together, the quartet
-$
-(\bar\kappa_{OR}^{+},\ \beta_{-},\ \tau_{\text{sing}},\ V_{\text{eff}})
-$
-forms a multi-perspective signature that captures both topological and behavioral collapse substantially earlier than any individual scalar statistic.
-
-Importantly, GeomHerd remains theoretically connected to the classical finance literature despite operating on an upstream substrate. We establish a mean-field consistency relation between our geometric signal and the CSAD return statistic (Proposition~\ref{prop:bridge}), and further show empirically that the geometric signal directionally aligns with, yet systematically precedes, the LSV trading-imbalance metric. GeomHerd therefore provides an upstream geometric precursor of the same collective coordination that traditional return- and flow-based measures observe only after it has already materialized in market statistics.
+\paragraph{Connection to machine learning.}
+GeomHerd sits at the intersection of three contemporary ML
+threads. \emph{(i) Substrate.} LLM-driven multi-agent financial
+simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024}
+make agent-level action streams fully observable at every step,
+lifting the disclosure-constrained restriction that has
+historically confined herding measurement to downstream return
+aggregates. \emph{(ii) Methodology.} Discrete Ricci curvature has
+recently emerged as an analytical primitive in geometric deep
+learning, notably for over-squashing analysis and graph rewiring
+in graph neural networks; we apply it not as a GNN diagnostic but
+as a herding detector\textemdash a structural collapse measured
+directly on the agent graph, decomposed by sign to separate
+within-clique cascades from between-clique contagion bridges.
+\emph{(iii) Evaluation.} We couple the geometric signal to a
+modern conditioned-generation forecasting head\textemdash an
+AdaLN-Zero predictor on a frozen Kronos-style price
+tokeniser\textemdash so that curvature becomes a feature for
+downstream forecasting tests (\S\ref{sec:rq4-result}) rather than
+only a detection statistic.
 
 \paragraph{Empirical study and findings.}
-We evaluate GeomHerd on three complementary substrates: a financial agent-based model (Cividino--Sornette continuous-spin, CWS), an LLM-driven market simulator (Bedrock Claude Opus~4.6), and the Vicsek collective-motion model~\citep{Vicsek1995} for out-of-domain transfer. Three findings emerge.
-
-First, on the financial substrate, GeomHerd detects coordination hundreds of simulator steps before the market-level event, outperforming detectors built on price-correlation graphs or trading-flow aggregates. The two signs of the curvature signal play complementary roles: positive curvature concentrates within emerging cliques and acts as a high-precision regime classifier, while negative curvature rises along between-clique bridges and acts as a high-recall contagion alarm. Together they establish that the geometry of the agent interaction graph carries early-warning information not yet visible in prices or returns.
-
-Second, GeomHerd outperforms a broad baseline slate (return-based, trading-based, information-theoretic, and prior price-correlation geometric methods) across multiple metrics including precision, recall, area under the ROC curve (AUROC), area under the precision--recall curve (AUPRC), false-alarm rate (FAR), and conditional lead time. Two consistency analyses anchor our signal to the classical literature: an augmented CCK regression confirms the predicted negative relationship between agent-graph curvature and return dispersion, and direct comparison with the LSV trading-imbalance statistic shows direction alignment with substantially earlier emergence in time.
-
-Third, our experiments uncover a complementary behavioral phenomenon: as herding develops, agents progressively concentrate on a narrower repertoire of actions, causing the effective vocabulary of the system to contract. This indicates that herding is not only a topological clustering process on the interaction graph but also a behavioral homogenization process. The same curvature signal also separates ordered from disordered regimes on the Vicsek model, suggesting that GeomHerd captures a broader geometric signature of coordination collapse in multi-agent systems.
+We evaluate on CWS, an LLM-driven market simulator (Bedrock Claude
+Opus~4.6), and Vicsek~\citep{Vicsek1995}. In brief: (i)~GeomHerd leads
+aggregate market events and price-graph or flow baselines on CWS, with
+$(\bar\kappa_{OR}^{+},\beta_{-})$ splitting precision vs.\ contagion
+recall; (ii)~multi-metric benchmarks plus augmented CCK and LSV-track
+consistency checks anchor the signal to the classical literature;
+(iii)~effective vocabulary contracts during cascades and curvature
+transfers to Vicsek, indicating behavioural homogenisation and a
+substrate-robust coordination signature.
+Code and configurations to reproduce all experiments are available at the anonymous link.
 
 % \paragraph{Empirical study and findings.}
 % We evaluate GeomHerd on three distinct substrates: a continuous-spin (CWS) financial agent-based model, an LLM-agent simulator built on Bedrock Claude Opus~4.6, and the Vicsek collective-motion model~\citep{Vicsek1995} for out-of-domain transfer. On the CWS substrate, GeomHerd detects herding substantially earlier than aggregate market statistics. The primary positive-curvature detector achieves a median lead time of 272 simulator steps at a recall-oriented operating point, while a precision-oriented configuration achieves a median lead time of 178 steps under tighter false-alarm control. The negative-curvature bridge detector recalls 65\% of critical trajectories with a median lead time of 318 steps, suggesting that sign-decomposed curvature captures both within-clique coordination and bridge-mediated contagion dynamics.
@@ -77,7 +112,7 @@ Third, our experiments uncover a complementary behavioral phenomenon: as herding
 
 
 
-% Ollivier--Ricci curvature naturally captures this phenomenon because it measures the contraction of probability mass under a lazy random walk~\citep{Ollivier2009}. On the agent graph, rising positive curvature corresponds to the emergence of densely coordinated behavioral clusters, while strongly negative curvature identifies bridge-like edges through which contagion propagates between otherwise distinct groups.
+% Ollivier-Ricci curvature naturally captures this phenomenon because it measures the contraction of probability mass under a lazy random walk~\citep{Ollivier2009}. On the agent graph, rising positive curvature corresponds to the emergence of densely coordinated behavioral clusters, while strongly negative curvature identifies bridge-like edges through which contagion propagates between otherwise distinct groups.
 
 % Building on this interpretation, GeomHerd uses discrete Ricci flow not merely as a static clustering tool, but as a \emph{dynamic early-warning process}. Starting from each graph snapshot, we evolve the graph geometry under Ricci flow and monitor the onset of the first neckpinch singularity. The resulting scalar,
 % $\tau_{\text{sing}}$,
@@ -103,7 +138,7 @@ Third, our experiments uncover a complementary behavioral phenomenon: as herding
 % \paragraph{Three pillars of GeomHerd.}
 % In this paper, we propose GeomHerd, a forward-looking discrete Ricci-flow framework that operates directly on the \emph{agent interaction graph}, built on three interconnected pillars:
 % (P1)~\textbf{A predictive scalar $\tau_{\text{sing}}$}. GeomHerd runs Ricci flow on the evolving agent graph to identify the formation of the first neckpinch singularity. The step count to this event, $\tau_{\text{sing}}$, quantifies the system's proximity to a herding cascade. Unlike prior works that use Ricci flow merely for static clustering on price graphs~\citep{Srinivasan2026}, GeomHerd leverages the \emph{dynamic flow trajectory} itself-not just its endpoint- as an early-warning herding descriptor. 
-% (P2)~\textbf{The agent graph as causally upstream substrate}. Existing geometric diagnostics rely on price-correlation graphs-a downstream observational shadow where coordination has already altered returns. We instead build a graph encoding agent behavioral similarity. Beyond being causally upstream, this substrate ensures semantic coherence. Ollivier--Ricci curvature measures the contraction rate of a lazy random walk~\citep{Ollivier2009}; on our graph, this physically maps onto herding phenomenology, as imitating agents create overlapping neighborhoods and positive curvature. Conversely, on a price graph, curvature merely reflects return clustering, structurally failing to localize the agent-level origins of coordination.
+% (P2)~\textbf{The agent graph as causally upstream substrate}. Existing geometric diagnostics rely on price-correlation graphs-a downstream observational shadow where coordination has already altered returns. We instead build a graph encoding agent behavioral similarity. Beyond being causally upstream, this substrate ensures semantic coherence. Ollivier-Ricci curvature measures the contraction rate of a lazy random walk~\citep{Ollivier2009}; on our graph, this physically maps onto herding phenomenology, as imitating agents create overlapping neighborhoods and positive curvature. Conversely, on a price graph, curvature merely reflects return clustering, structurally failing to localize the agent-level origins of coordination.
 % (P3)~\textbf{Compatibility with classical measures}. While introducing a novel upstream signal, GeomHerd remains theoretically grounded. We mathematically bridge our geometric metric with traditional post-hoc standards, proving mean-field consistency with the CSAD return statistic (Proposition~\ref{prop:bridge}) and demonstrating that our signal directionally aligns with, yet temporally precedes, the LSV trading imbalance metric.
 
 

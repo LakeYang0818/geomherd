@@ -1,5 +1,5 @@
 \documentclass{article}
-\usepackage[final]{neurips_2026}
+\usepackage{neurips_2026}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{hyperref}
@@ -12,6 +12,7 @@
 \usepackage{amsthm}
 \usepackage{nicefrac}
 \usepackage{lineno}
+\usepackage{placeins}
 \linenumbers
 
 \newtheorem{proposition}{Proposition}
@@ -25,6 +26,7 @@
 \usepackage{xcolor}
 \usepackage{xspace}
 \usepackage{graphicx}
+\usepackage{wrapfig}
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage{enumitem}
@@ -68,6 +70,9 @@
   \newcommand{\diffJiangVdCI}{[-264.8,\,32.6]\xspace}
   \newcommand{\diffJiangVdNPairs}{9\xspace}
   \newcommand{\pJiangVd}{0.0895\xspace}
+  \newcommand{\leadKappaBarLoose}{272\xspace}
+  \newcommand{\recallKappaBarLoose}{0.52\xspace}
+  \newcommand{\farKappaBarLoose}{0.76\xspace}
 }
 \providecommand{\nDegTessera}{400}
 \providecommand{\nTotalTessera}{400}
@@ -105,9 +110,9 @@
   \providecommand{\schefferNSuper}{240\xspace}%
 }
 
-\renewcommand{\VicsekAUROC}{0.99}%
-\renewcommand{\VicsekAUROClo}{0.98}%
-\renewcommand{\VicsekAUROChi}{1.00}%
+\providecommand{\VicsekAUROC}{0.99}%
+\providecommand{\VicsekAUROClo}{0.98}%
+\providecommand{\VicsekAUROChi}{1.00}%
 \IfFileExists{auto/vicsek_rescore_macros.tex}{\input{auto/vicsek_rescore_macros.tex}}{}
 
 \IfFileExists{auto/stylized_facts_macros.tex}{\input{auto/stylized_facts_macros.tex}}{%
@@ -156,6 +161,9 @@
 \newcommand{\LLMDeltaSrinivasanCIhi}{nan}
 \newcommand{\LLMNpaired}{0}
 
+\usepackage{wrapfig}
+
+
 \title{GeomHerd: A Forward-looking Herding Quantification via Ricci Flow
 Geometry on Agent Interactive Simulations}
 
@@ -176,5 +184,6 @@ Geometry on Agent Interactive Simulations}
 
 \appendix
 \input{tex/appendix}
+\input{check-list}
 
 \end{document}

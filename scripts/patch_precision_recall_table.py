@@ -9,10 +9,9 @@ from pathlib import Path
 
 
 _RE_BETAMINUS_ROW = re.compile(
-    r"^(?P<lead>\s*GeomHerd\s*\$?\\beta_?[-{}]*\$?[^\n&]*)"
-    r"(?P<body>(?:\s*&\s*[^&\n]+){2,})"  # skip prec, recall, FAR cells
-    r"(?P<auroc_amp>\s*&\s*)"
-    r"(?P<auroc_cell>\\textit\{n/a\}|n/a|\\betaMinusAUROC[^&\n]*)"
+    r"^(?P<lead>[^&\n]+)"
+    r"\s*&\s*\\betaMinusPrecision\{\}\s*&\s*\\betaMinusRecall\{\}\s*&\s*\\betaMinusFAR\{\}\s*&\s*"
+    r"(?P<auroc_cell>\\textit\{n/a\}|n/a|\\betaMinusAUROC\{\})"
     r"(?P<rest>\s*&[^\n]*)$",
     re.MULTILINE,
 )
@@ -37,8 +36,7 @@ def patch_file(path: Path) -> bool:
 
     new_row = (
         m.group("lead")
-        + m.group("body")
-        + m.group("auroc_amp")
+        + r" & \betaMinusPrecision{} & \betaMinusRecall{} & \betaMinusFAR{} & "
         + r"\betaMinusAUROC{}"
         + m.group("rest")
     )

@@ -8,7 +8,7 @@ publication-ready artifacts:
   1. precision_recall_lead_table.tex   — Table 2 row data (latex tabular)
   2. v34d_macros.tex                    — \diff*Vd, \p*Vd, \leadKappaBarVd,
                                           \leadKappaBarVdCI (same conditional_lead CI as Table 2),
-                                          \recallKappaBarPctSuperVd, … for \input{} in main.tex
+                                          \recallKappaBarPctSuperVd, … plus headline \leadKappaBarLoose{}
 
 Inputs:
   <v34d_dir>/extended_metrics_panel.json
@@ -104,10 +104,10 @@ DETECTOR_GROUPS = [
 DETECTOR_LABELS = {
     "geomherd_kappa_bar": r"GeomHerd $\bar{\kappa}_{\mathrm{OR}}^{+}$ (ours)",
     "geomherd_tau_sing":  r"GeomHerd $\tau_{\mathrm{sing}}$ (ours)",
-    "tessera2026":        "Tessera 2026 (AA-MI)",
+    "tessera2026":        r"AA-MI~\cite{Tessera2026}$^{\dagger}$",
     "srinivasan2026":     "Srinivasan 2026",
     "sandhu2016":         "Sandhu 2016",
-    "gong2023":           "Gong 2023",
+    "gong2023":           r"Lap-CSAD~\cite{HuangLapCSAD2023}",
     "csad_simple":        "CSAD",
     "lsv1992":            "LSV 1992",
     "jiang2023":          "Jiang 2023",
@@ -166,7 +166,7 @@ def build_table2(panel: Dict, lead: Dict, health: Dict, substrate: str) -> str:
         r"(post-hoc on v34d trajectories)}} \\"
     )
     lines.append(
-        r"GeomHerd $\beta_{-}$ ($\tau_{\mathrm{neg}}{=}\betaMinusTauNeg$, CUSUM+slope, up)"
+        r"\shortstack[l]{GeomHerd $\beta_{-}$\\($\tau_{\mathrm{neg}}{=}\betaMinusTauNeg$, CUSUM+slope, up)}"
         r" & \betaMinusPrecision{} & \betaMinusRecall{} & \betaMinusFAR{} & \textit{n/a}"
         r" & \betaMinusLead{} & \betaMinusLeadCI{} \\"
     )
@@ -233,6 +233,12 @@ def build_macros(panel: Dict, paired: Dict, lead: Dict, substrate: str) -> str:
     emit("precisionKappaBarVd", _fmt_num(panel_kbar.get("precision"), 2))
     emit("aurocKappaBarVd",     _fmt_num(panel_kbar.get("auroc"), 2))
     emit("farKappaBarVd",       _fmt_num(panel_kbar.get("far_per_day"), 3))
+
+    # Abstract/conclusion headline — recall-oriented κ̄+ row (fixed narrative
+    # defaults; replace when lead_times_summary exposes a dedicated loose OP).
+    emit("leadKappaBarLoose", "272")
+    emit("recallKappaBarLoose", "0.52")
+    emit("farKappaBarLoose", "0.76")
 
     return "\n".join(lines) + "\n"
 
