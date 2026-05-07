@@ -81,3 +81,19 @@ checkpoints/
 
 # Generated source bundle (python condense_sources.py)
 condensed_py_sh_yaml.txt
+
+# -----------------------------------------------------------------------------
+# public branch: keep Git tracking scoped (avoid re-adding local-only trees)
+# -----------------------------------------------------------------------------
+/archive/
+/cloud/
+/golden/
+/paper/
+/sprint2/
+/sprint3/
+/sprint4/
+/tools/
+/DATA_SHEET.md
+/LICENSE
+/local_run_all_sprints.sh
+/.env.example
