@@ -1,0 +1,27 @@
+# GeomHerd / configs / abm_chen2013.yaml
+#
+# Calibrated parameters from Chen, Zheng & Tan (PLOS ONE 2013) Table 2.
+# Three regional variants used in D1 (S&P 500, Nikkei, Shanghai).
+
+defaults:
+  - base
+
+abm:
+  family: chen2013
+  N: 10000
+  p: 0.0154
+  M: 150
+  horizon_exponent: 1.12
+  max_group_size: 300
+  T: 20000
+
+regimes:
+  sp500:
+    a: 1.0
+    DR: 3
+  nikkei:
+    a: 1.0
+    DR: 2
+  shanghai:
+    a: 1.1
+    DR: -2

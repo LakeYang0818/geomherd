@@ -40,11 +40,12 @@ golden/_pdfdeps/
 
 # Project artifacts
 results/
-# MAGeomHerd/data: keep directory layout only (populate locally / download separately)
-MAGeomHerd/data/**
-!MAGeomHerd/data/**/
-!MAGeomHerd/data/**/.gitkeep
-MAGeomHerd/cache/
+GeomHerd/results/
+# GeomHerd/data: keep directory layout only (populate locally / download separately)
+GeomHerd/data/**
+!GeomHerd/data/**/
+!GeomHerd/data/**/.gitkeep
+GeomHerd/cache/
 data/abm_corpus.npz
 data/*.npz
 data/*.parquet
@@ -53,6 +54,9 @@ data/*.parquet
 
 # Local paper snapshot (not the canonical paper/ tree)
 paper backup/
+
+# One-off cleanup / migration scratch space
+.cleanup_tmp/
 
 # LaTeX build outputs (compile paper/main.tex locally; regenerated every build)
 paper/*.aux
@@ -93,11 +97,10 @@ condensed_py_sh_yaml.txt
 /cloud/
 /golden/
 /paper/
-/sprint2/
-/sprint3/
-/sprint4/
-/tools/
+/GeomHerd/experiments/sprint2/
+/GeomHerd/experiments/sprint3/
+/GeomHerd/experiments/sprint4/
+/GeomHerd/experiments/tools/
 /DATA_SHEET.md
 /LICENSE
-/local_run_all_sprints.sh
 /.env.example

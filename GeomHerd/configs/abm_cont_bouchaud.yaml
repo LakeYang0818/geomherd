@@ -1,0 +1,19 @@
+# GeomHerd / configs / abm_cont_bouchaud.yaml
+
+defaults:
+  - base
+
+abm:
+  family: cont_bouchaud
+  N: 5000
+  a: 0.02
+  market_depth: 1.0
+  T: 10000
+
+regimes:
+  subcritical:
+    c: 0.4
+  near_critical:
+    c: 0.9
+  supercritical:
+    c: 1.2
