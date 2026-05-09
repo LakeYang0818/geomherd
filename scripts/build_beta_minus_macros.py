@@ -40,15 +40,15 @@ def main() -> int:
     ]
     if caveat_active:
         lines += [
-            f"\\providecommand{{\\betaMinusFAR}}{{\\textit{{n/a}}\\xspace}}",
-            f"\\providecommand{{\\betaMinusPrecision}}{{\\textit{{n/a}}\\xspace}}",
-            f"\\providecommand{{\\betaMinusCaveatActive}}{{1}}",
+            "\\providecommand{\\betaMinusFAR}{\\textit{n/a}\\xspace}",
+            "\\providecommand{\\betaMinusPrecision}{\\textit{n/a}\\xspace}",
+            "\\providecommand{\\betaMinusCaveatActive}{1}",
         ]
     else:
         lines += [
             f"\\providecommand{{\\betaMinusFAR}}{{{far_sub:.2f}\\xspace}}",
             f"\\providecommand{{\\betaMinusPrecision}}{{{precision:.2f}\\xspace}}",
-            f"\\providecommand{{\\betaMinusCaveatActive}}{{0}}",
+            "\\providecommand{\\betaMinusCaveatActive}{0}",
         ]
 
     out_path.write_text("\n".join(lines) + "\n")

@@ -348,8 +348,8 @@ def main() -> int:
     print("\n  ===== HEADLINE =====")
     print(f"  Recall (super, pre-event):  {recall:.3f}  ({n_alarm_super_pre}/{n_super})")
     if n_sub == 0:
-        print(f"  FAR (sub):                  n/a  (n_sub = 0 — cache is super-only)")
-        print(f"  Precision:                  n/a  (cannot estimate without sub cache)")
+        print("  FAR (sub):                  n/a  (n_sub = 0 — cache is super-only)")
+        print("  Precision:                  n/a  (cannot estimate without sub cache)")
     else:
         print(f"  FAR (sub):                  {far_sub:.3f}  ({n_alarm_sub}/{n_sub})")
         print(f"  Precision:                  {precision_value:.3f}")

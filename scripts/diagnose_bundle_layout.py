@@ -52,7 +52,7 @@ def diagnose_fig8(repo: Path) -> None:
     e1 = repo / "MAGeomHerd" / "results" / "E1_v34c_cws_scale2"
     if not e1.is_dir():
         print(f"  E1 dir not found: {e1}")
-        print(f"  → fig8 will stay BINDING")
+        print("  → fig8 will stay BINDING")
         return
     bundles = sorted(p for p in e1.iterdir()
                      if p.is_dir() and p.name.startswith("seed_"))
@@ -62,7 +62,7 @@ def diagnose_fig8(repo: Path) -> None:
 
     sample = bundles[0]
     print(f"  inspecting sample bundle: {sample.relative_to(repo)}")
-    print(f"  files in bundle:")
+    print("  files in bundle:")
     for f in sorted(sample.iterdir()):
         if f.is_file():
             size = f.stat().st_size
@@ -76,12 +76,12 @@ def diagnose_fig8(repo: Path) -> None:
     needed = ["graphs.npz", "kappa_or.npz", "events.npz"]
     missing = [n for n in needed if not (sample / n).exists()]
     if not missing:
-        print(f"  ✓ canonical schema present — fig8 should render REALIZED")
+        print("  ✓ canonical schema present — fig8 should render REALIZED")
     else:
         print(f"  ✗ missing files for canonical schema: {missing}")
         all_files = sorted(p.name for p in sample.iterdir() if p.is_file())
         print(f"  bundle contains instead: {all_files}")
-        print(f"  → fig8 needs a loader patch matching this schema")
+        print("  → fig8 needs a loader patch matching this schema")
 
 
 def diagnose_fig9(repo: Path) -> None:
@@ -101,14 +101,14 @@ def diagnose_fig9(repo: Path) -> None:
                 print(f"  using alt cache location: {alt.relative_to(repo)}")
                 break
         else:
-            print(f"  no cache dir found at any of:")
+            print("  no cache dir found at any of:")
             for c in [repo / "MAGeomHerd" / "results" / "v34d_traces_cache",
                       *alts]:
                 print(f"    {c.relative_to(repo)}")
             return
 
     files = sorted(p for p in cache.iterdir() if p.is_file())[:10]
-    print(f"  cache contents (first 10):")
+    print("  cache contents (first 10):")
     for f in files:
         size = f.stat().st_size
         tag = ""

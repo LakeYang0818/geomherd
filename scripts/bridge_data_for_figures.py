@@ -91,8 +91,8 @@ def bridge_fig2_veff(repo: Path) -> bool:
             if data is not None:
                 break
     if data is None:
-        print(f"  [fig2] source not found under E1_v34d / E1_v34c; "
-              f"figure stays in DATA_SHEET mode")
+        print("  [fig2] source not found under E1_v34d / E1_v34c; "
+              "figure stays in DATA_SHEET mode")
         return False
 
     lags = _try_first(data, ("lags",), ("lag",), ("data", "lags"))
@@ -278,13 +278,13 @@ def fig3_status(repo: Path) -> None:
         print(f"  [fig3] {json_path.name} already present; figure should "
               f"render REALIZED")
         return
-    print(f"  [fig3] no source — fig3_forecasting_mae.json is produced by")
-    print(f"         a curvature-conditioned forecasting-head training run")
-    print(f"         (Sprint 3); body caption no longer references badge mode,")
-    print(f"         so the figure can stay DATA_SHEET without harming the")
-    print(f"         narrative. To realize: train the forecasting head and")
-    print(f"         dump per-row IQM + bootstrap CIs into the JSON schema")
-    print(f"         documented at the top of fig3_forecasting_mae.py.")
+    print("  [fig3] no source — fig3_forecasting_mae.json is produced by")
+    print("         a curvature-conditioned forecasting-head training run")
+    print("         (Sprint 3); body caption no longer references badge mode,")
+    print("         so the figure can stay DATA_SHEET without harming the")
+    print("         narrative. To realize: train the forecasting head and")
+    print("         dump per-row IQM + bootstrap CIs into the JSON schema")
+    print("         documented at the top of fig3_forecasting_mae.py.")
 
 
 def main() -> int:
@@ -316,7 +316,7 @@ def main() -> int:
     print(f"    fig2 V_eff x-corr        : {'REALIZED' if fig2_ok else 'still DATA_SHEET'}")
     print(f"    fig1 violins (CTZ)       : {'REALIZED' if ctz_ok else 'still pending'}")
     print(f"    fig1 violins (LLM)       : {'REALIZED' if llm_ok else 'still pending'}")
-    print(f"    fig3 forecasting MAE     : DATA_SHEET (no source)")
+    print("    fig3 forecasting MAE     : DATA_SHEET (no source)")
     print()
     print("  Next: re-render the figures and rebuild the PDF:")
     print("    python MAGeomHerd/paper_assets/generate_all_assets.py")

@@ -219,7 +219,7 @@ def _self_test() -> None:
     actions = np.concatenate([a1, a2], axis=0)
 
     res = tessera2026_alarm(actions, baseline_T=half, cfg=_test_cfg)
-    print(f"  case 1 (cooperative cascade — should fire):")
+    print("  case 1 (cooperative cascade — should fire):")
     print(f"    baseline_mean = {res['baseline_mean']:.4f} nats")
     print(f"    baseline_std  = {res['baseline_std']:.4f}")
     print(f"    sigma_floored = {res['sigma_floored']:.4f}")
@@ -233,7 +233,7 @@ def _self_test() -> None:
     T2, N2 = 1200, 60
     sat = np.random.choice([-1, 0, 1], size=(T2, N2)).astype(np.int8)
     res2 = tessera2026_alarm(sat, baseline_T=T2 // 2, cfg=_test_cfg)
-    print(f"  case 2 (stationary IID — should be degenerate or near-degenerate):")
+    print("  case 2 (stationary IID — should be degenerate or near-degenerate):")
     print(f"    baseline_mean    = {res2['baseline_mean']:.6f}")
     print(f"    baseline_std     = {res2['baseline_std']:.6e}")
     print(f"    sigma_floored    = {res2['sigma_floored']:.6e}")
@@ -248,7 +248,7 @@ def _self_test() -> None:
 
     sat3 = np.tile(np.random.choice([-1, 0, 1], size=(1200, 1)), (1, 30)).astype(np.int8)
     res3 = tessera2026_alarm(sat3, baseline_T=600, cfg=_test_cfg)
-    print(f"  case 3 (perfect agent-identity — should be degenerate):")
+    print("  case 3 (perfect agent-identity — should be degenerate):")
     print(f"    baseline_mean    = {res3['baseline_mean']:.6f}")
     print(f"    baseline_std     = {res3['baseline_std']:.6e}")
     print(f"    sigma_floored    = {res3['sigma_floored']:.6e}")

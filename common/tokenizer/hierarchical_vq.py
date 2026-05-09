@@ -14,15 +14,6 @@ from common.tokenizer.fsq import (
     v_eff_of_tokens,
 )
 
-try:
-    import torch
-    import torch.nn as nn
-    import torch.nn.functional as F
-
-    HAS_TORCH = True
-except ImportError:
-    HAS_TORCH = False
-
 
 def effective_vocabulary(
     token_sequence: np.ndarray, n_tokens: Optional[int] = None
@@ -246,33 +237,6 @@ def tokenize_abm_output(
 
     return result
 
-
-if HAS_TORCH:
-
-    class TorchVectorQuantizer(nn.Module):
-        """VQ-VAE quantizer with straight-through estimator (training-time)."""
-
-        def __init__(self, n_embeddings: int, embedding_dim: int, commitment_cost: float = 0.25):
-            super().__init__()
-            self.K = n_embeddings
-            self.D = embedding_dim
-            self.commitment_cost = commitment_cost
-            self.embedding = nn.Embedding(n_embeddings, embedding_dim)
-            nn.init.uniform_(self.embedding.weight, -1 / n_embeddings, 1 / n_embeddings)
-
-        def forward(self, z: torch.Tensor):
-            distances = (
-                z.pow(2).sum(1, keepdim=True)
-                + self.embedding.weight.pow(2).sum(1)
-                - 2 * z @ self.embedding.weight.T
-            )
-            indices = distances.argmin(dim=1)
-            z_q = self.embedding(indices)
-            codebook_loss = F.mse_loss(z_q.detach(), z)
-            commitment_loss = F.mse_loss(z_q, z.detach())
-            loss = codebook_loss + self.commitment_cost * commitment_loss
-            z_q_st = z + (z_q - z).detach()
-            return z_q_st, indices, loss
 
 def vocabulary_collapse_curve(
     token_sequences_by_kappa: Dict[float, np.ndarray], n_tokens: Optional[int] = None

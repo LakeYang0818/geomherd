@@ -288,7 +288,7 @@ if __name__ == "__main__":
     print("[persona] smoke test")
 
     weights = behavioral_uniformity_to_weights(0.4, dominant_archetype="herder")
-    print(f"   weights at uniformity=0.4:")
+    print("   weights at uniformity=0.4:")
     for a, w in weights.items():
         print(f"     {a:>15s}: {w:.3f}")
 
@@ -296,7 +296,7 @@ if __name__ == "__main__":
     archetype_counts: Dict[str, int] = {}
     for p in population:
         archetype_counts[p.archetype] = archetype_counts.get(p.archetype, 0) + 1
-    print(f"\n   realized N=50 archetype counts:")
+    print("\n   realized N=50 archetype counts:")
     for a, c in sorted(archetype_counts.items(), key=lambda x: -x[1]):
         print(f"     {a:>15s}: {c}")
 
@@ -305,7 +305,7 @@ if __name__ == "__main__":
     print(f"     loss_aversion={p0.loss_aversion:.2f}  "
           f"herding={p0.herding_tendency:.2f}  "
           f"contrarian={p0.contrarian_streak:.2f}")
-    print(f"   system prompt fragment:")
+    print("   system prompt fragment:")
     print(f"   '{p0.to_system_prompt()[:200]}...'")
 
     tmp = Path("/tmp/_persona_test.json")

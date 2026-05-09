@@ -360,11 +360,11 @@ class LLMAgentSimulator:
             n_inv = int(llm_stats.get("n_invocations", 0))
             if cost == 0.0 and n_inv == 0:
                 raise RuntimeError(
-                    f"LLMAgentSimulator finished but no Bedrock calls were "
-                    f"recorded (cost=$0.00, n_invocations=0) despite "
-                    f"use_mock_llm=False. This is the silent-fallback class of "
-                    f"bug. Check llm_client.invoke() error handling and confirm "
-                    f"AWS credentials are reachable from this process."
+                    "LLMAgentSimulator finished but no Bedrock calls were "
+                    "recorded (cost=$0.00, n_invocations=0) despite "
+                    "use_mock_llm=False. This is the silent-fallback class of "
+                    "bug. Check llm_client.invoke() error handling and confirm "
+                    "AWS credentials are reachable from this process."
                 )
 
         return {

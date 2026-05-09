@@ -299,7 +299,7 @@ if __name__ == "__main__":
     if a_sup is not None:
         print(f"  super alarm: {a_sup}  lead={event_t - a_sup}  (expect lead > 0)")
     else:
-        print(f"  super alarm: never fired")
+        print("  super alarm: never fired")
 
     assert a_sup is not None and a_sup < event_t, \
         f"CUSUM should fire BEFORE event_t={event_t}, got {a_sup}"
@@ -314,7 +314,7 @@ if __name__ == "__main__":
     if a is not None:
         print(f"  super alarm: {a}  lead={event_t - a}")
     else:
-        print(f"  super alarm: never fired")
+        print("  super alarm: never fired")
 
     print("\n=== Combined CUSUM+slope on a noisier trace ===")
     trace_super_noisy = trace_super + 0.5 * rng.standard_normal(T)
@@ -325,5 +325,5 @@ if __name__ == "__main__":
     if a is not None:
         print(f"  super alarm: {a}  lead={event_t - a}")
     else:
-        print(f"  super alarm: never fired")
+        print("  super alarm: never fired")
     print("  smoke test complete")

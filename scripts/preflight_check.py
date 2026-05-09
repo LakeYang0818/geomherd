@@ -286,13 +286,13 @@ def main() -> int:
 
     print("\n" + "=" * 64)
     if blocking or hard_manuscript:
-        print(f"  ⛔ NOT shippable")
+        print("  ⛔ NOT shippable")
         print(f"     {len(blocking)} blocking producer issues")
         print(f"     {len(hard_manuscript)} hard manuscript markers")
         print("     fix these before submission")
         return 1
     if soft or soft_manuscript:
-        print(f"  ⚠️  shippable with caveats")
+        print("  ⚠️  shippable with caveats")
         print(f"     {len(soft)} soft producer issues (T3/T4 partial)")
         print(f"     {len(soft_manuscript)} soft manuscript markers")
         print("     check that each is intended (e.g., explicit deferral)")

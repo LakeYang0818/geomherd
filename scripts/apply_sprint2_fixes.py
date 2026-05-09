@@ -296,7 +296,7 @@ def main() -> int:
     print()
     print(f"  {n_changed} of 5 patches " +
           ("would be applied" if args.check else "applied/already-OK"))
-    print(f"  backups: *.sprint2_fix.bak alongside each patched file")
+    print("  backups: *.sprint2_fix.bak alongside each patched file")
     return 0
 
 

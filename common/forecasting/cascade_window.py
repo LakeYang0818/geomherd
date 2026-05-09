@@ -305,7 +305,7 @@ if __name__ == "__main__":
         [r["A"]["mae"] for r in per_traj],
         [r["B"]["mae"] for r in per_traj],
     )
-    print(f"\n   paired improvement (A beats B):")
+    print("\n   paired improvement (A beats B):")
     print(f"     median improvement = {pi['median_improvement']:+.5f}  "
           f"CI=[{pi['ci_lower']:+.5f}, {pi['ci_upper']:+.5f}]")
     print(f"     CI excludes 0:         {pi['ci_excludes_zero']}  "

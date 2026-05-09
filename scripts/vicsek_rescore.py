@@ -151,7 +151,7 @@ def main() -> int:
     chosen_au = results[chosen]["auroc"]
     chosen_ci = results[chosen]["ci"]
     chosen_deg = results[chosen].get("degradation_vs_abm")
-    print(f"\n  ===== RECOMMENDED HEADLINE =====")
+    print("\n  ===== RECOMMENDED HEADLINE =====")
     print(f"  rule = {chosen}")
     print(f"  AUROC = {chosen_au:.3f}  CI [{chosen_ci[0]:.3f}, {chosen_ci[1]:.3f}]")
     if chosen_deg is not None:

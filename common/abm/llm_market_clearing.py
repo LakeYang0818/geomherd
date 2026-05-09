@@ -280,7 +280,7 @@ if __name__ == "__main__":
         "post-shift returns should be more positive"
 
     summary = market.market_summary(lookback=50)
-    print(f"\n   market_summary at end:")
+    print("\n   market_summary at end:")
     for k, v in summary.items():
         if isinstance(v, float):
             print(f"     {k:>20s}: {v:+.4f}")
