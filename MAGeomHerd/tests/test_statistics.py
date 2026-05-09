@@ -32,7 +32,7 @@ def test_bca_ci_recovers_mean():
     x = rng.normal(2.0, 1.0, size=200)
     est, lo, hi = bca_ci(x, statistic=np.mean, n_boot=2000, ci=0.95, rng=rng)
     assert lo < est < hi
-    assert lo < 2.0 < hi    # truth in CI
+    assert lo < 2.0 < hi
 
 
 def test_cluster_bootstrap_basic():
@@ -53,10 +53,8 @@ def test_iaaft_preserves_amplitude_distribution():
 def test_auroc_perfect_when_alarms_lead():
     """If alarms always come 10 steps before events, AUROC at horizon=20 = 1."""
     alarm = np.array([10, 20, 30, 40, 50], dtype=float)
-    event = alarm + 5  # all in window
+    event = alarm + 5
     out = auroc_ews(alarm, event, horizon=20, n_boot=200)
-    # we need negative examples — synthesise from same array with shuffle
-    # (here all are positive → AUROC undefined; auroc_ews returns nan)
     assert "auroc" in out
 
 

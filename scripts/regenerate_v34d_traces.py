@@ -1,48 +1,5 @@
 #!/usr/bin/env python3
-"""
-regenerate_v34d_traces.py — deterministically re-derive prices, actions,
-and κ̄_OR(t) trace per (seed, sweep_value) from a closed v34d run.
-
-Why this exists
----------------
-v34d's `raw_results.json` only stores metadata (alarm times, event time).
-It does not save the underlying signals. To run post-hoc analyses (the
-augmented CCK regression, the Scheffer triplet, the β_- contagion-bridge
-detector), we need the price series, action series, and κ̄_OR(t) / κ̄⁺_OR(t)
-traces.
-Because OnVectorABM is deterministic given a seed, we can regenerate
-these byte-identical to the original v34d run by re-running the simulator
-with the saved config — without going through the full diagnostic pipeline.
-
-Implementation note
---------------------
-We delegate the ABM rollout to ``run_one_trajectory`` from E1 so that
-κ(t) ramping, ``_step_timestep`` stepping, ``price_history``, and
-``action_history`` match the headline experiment exactly (the naive
-``step()`` loop in early drafts mis-identified returns as actions and
-omitted the ramp).
-
-Outputs
--------
-For each (seed, sweep_value) pair on supercritical trajectories (sweep ≥
-report.supercritical_cutoff), writes:
-
-    <cache_root>/seed_<seed>_sweep_<sv>.npz
-        prices       (T+1, n_assets) float32 — matches E1 ``price_history``
-        actions      (T, N_noise) int8
-        kappa_bar       (n_snaps,) float32 — global mean κ̄_OR
-        kappa_pos_mean  (n_snaps,) float32 — κ̄⁺_OR (mean over κ>0 edges)
-        snap_times   (n_snaps,) int32
-        event_t      int  (-1 if no event)
-
-Usage
------
-    python scripts/regenerate_v34d_traces.py \\
-        --v34d-dir MAGeomHerd/results/E1_v34d_cws_binary \\
-        --cache-root MAGeomHerd/results/v34d_traces_cache \\
-        --supercritical-only \\
-        --workers 4
-"""
+"""regenerate_v34d_traces.py — deterministically re-derive prices, actions, and κ̄_OR(t) trace per (seed, sweep_value) from a closed v34d run."""
 from __future__ import annotations
 
 import argparse

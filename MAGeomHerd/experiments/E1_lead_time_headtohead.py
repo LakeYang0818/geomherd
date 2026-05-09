@@ -1,70 +1,10 @@
-"""
-E1 — Head-to-head lead-time experiment  (Paper 1 §4.1; Table 1)
-v2: post-debug rewrite.
-
-Changes from v1:
-  - Per-substrate ABM dispatch: ctz uses ChenAsymmetricABM, cws uses
-    OnVectorABM, both via `_step_timestep` + `action_history` interface.
-  - Actions extraction now reads `model.action_history` directly (which
-    Patches 1 + 2 added). No more bogus `np.sign(returns).repeat(N)`
-    fallback that was making baselines fire -1.
-  - Sweep dispatch: cws sweeps κ via `kappa_t`; ctz sweeps `max_group_size`
-    via a multiplier interpretation (since CTZ has no explicit κ knob).
-  - `compute_delta` now emits explicit NaN + diagnostics.json instead of
-    silently dropping pairs when one side has no detection.
-  - Quick-mode override propagates to BOTH ABM families (was OnVectorABM-only).
-
-THE LOAD-BEARING EXPERIMENT.
-
-Compares the same Ricci machinery applied to two substrates side-by-side
-on every trajectory:
-  * GeomHerd (agent graph)         — causal upstream
-  * Srinivasan 2026 (corr graph)   — causal downstream
-
-Plus the full baseline grid:
-  csad_simple, sandhu2016, gong2023, tessera2026
-  (bury2021 + persistent_homology deferred to Sprint 3)
-
-Reports per-trajectory alarm time, per-substrate lead-time over CSAD, and
-the headline metric:
-
-    Δ := lead_time(agent_graph τ_sing) - lead_time(corr_graph Srinivasan)
-
-with cluster-bootstrap 95% CI on Δ. Go/no-go gate: Δ ≥ 5 sim steps, CI
-not crossing zero.
-
-Outputs
--------
-<output_dir>/   (from YAML; canonical paper run: MAGeomHerd/results/E1_v34c_cws_scale2/)
-    per_trajectory.csv          — every (substrate, sweep, seed, diag) row
-    lead_times_summary.json     — median + BCa CI per (substrate, diag)
-    delta_agent_vs_corr.json    — headline number Δ
-    auroc_at_horizons.json
-    paired_bootstrap.json
-    diagnostics_health.json     — NEW: detection rates per diagnostic per
-                                    substrate, surfacing baselines that
-                                    failed to fire so we can debug their
-                                    thresholds without re-running E1.
-    config_used.yaml            — the resolved config
-
-Usage
------
-    python -m MAGeomHerd.experiments.E1_lead_time_headtohead --config E1_headtohead
-    python -m MAGeomHerd.experiments.E1_lead_time_headtohead --quick
-    python -m MAGeomHerd.experiments.E1_lead_time_headtohead --config MAGeomHerd/configs/E1_headtohead_v34c_cws_scale2.yaml \\
-        --quick --n-seeds-per-value 5 --kappa-bar-k-sigma 2.0 --kappa-bar-direction up \\
-        --output-suffix _calib_k2.0_up
-"""
+"""E1 — Head-to-head lead-time experiment (Paper 1 §4.1; Table 1) v2: post-debug rewrite."""
 
 from __future__ import annotations
 
 import os
 import sys
 
-# macOS + conda: pin BLAS/OpenMP *before* NumPy / SciPy / POT load.  Otherwise
-# `libc++abi: mutex lock failed: Invalid argument` can abort when POT's LP
-# backend and MKL/OpenBLAS both initialize OpenMP (E1 is often run directly,
-# unlike parallel_seed_runner which already sets these in its parent).
 _BLAS_ENV_VARS = (
     "OMP_NUM_THREADS",
     "MKL_NUM_THREADS",
@@ -75,14 +15,12 @@ _BLAS_ENV_VARS = (
 )
 for _k in _BLAS_ENV_VARS:
     os.environ.setdefault(_k, "1")
-# Intel OpenMP duplicate-runtime guard (harmless if unused).
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 import argparse
 import importlib
 import json
 import math
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -114,12 +52,6 @@ from common.utils import (
 )
 
 
-# =============================================================================
-# Substrate dispatch — return a model that exposes `_step_timestep`,
-# `return_history`, `price_history`, `action_history` after manual stepping.
-# =============================================================================
-
-
 def build_abm_for_seed(
     sub_cfg: Dict, seed: int, sweep_value: float, ramp_cfg: Dict,
 ) -> Tuple[Any, Dict]:
@@ -137,7 +69,6 @@ def build_abm_for_seed(
     params = dict(sub_cfg["params"])
     sweep_kind = sub_cfg.get("sweep_kind", "kappa_over_kc")
 
-    # ---- OnVectorABM (CWS) ------------------------------------------------
     if sub_cfg["abm_class"] == "OnVectorABM":
         from common.abm import OnVectorABMParams
         p = OnVectorABMParams(**{**params, "seed": seed})
@@ -146,9 +77,6 @@ def build_abm_for_seed(
         if sweep_kind == "kappa_over_kc":
             s_base = float(ramp_cfg["s_base"])
             s_post = float(ramp_cfg["s_post"]) * float(sweep_value) / 1.3
-            # ramp interpolates from s_base to s_post * (sweep / 1.3) so a
-            # sweep value of 1.3 reproduces the v1 default; sweep > 1.3
-            # creates a stronger post-ramp κ.
 
             def kappa_fn(t: int) -> float:
                 if t < ramp_cfg["baseline_T"]:
@@ -162,27 +90,20 @@ def build_abm_for_seed(
         return model, {"T": p.T, "n_assets": n_assets, "kappa_fn": kappa_fn,
                         "abm_kind": "cws"}
 
-    # ---- ChenAsymmetricABM (CTZ) -----------------------------------------
     if sub_cfg["abm_class"] == "ChenAsymmetricABM":
         from common.abm.chen2013 import ChenABMParams
         p_dict = dict(params)
-        # Map sweep_value (which we interpret as κ/κ_c-like in [0.5..2.5])
-        # to a max_group_size multiplier. Sweep=2.5 → strongly herding (cap
-        # large); sweep=0.5 → very fragmented (cap small).
         if sweep_kind == "max_group_size_multiplier":
             base_cap = int(p_dict.get("max_group_size", 50))
             new_cap = max(5, int(round(base_cap * float(sweep_value))))
             p_dict["max_group_size"] = new_cap
         elif sweep_kind == "kappa_over_kc":
-            # Chen has no κ; treat sweep as max_group_size multiplier as
-            # the closest analogue.
             base_cap = int(p_dict.get("max_group_size", 50))
             new_cap = max(5, int(round(base_cap * float(sweep_value))))
             p_dict["max_group_size"] = new_cap
         p_dict["seed"] = seed
         cp = ChenABMParams(**p_dict)
         model = abm_class(cp)
-        # Chen has no κ ramp — sweep is in the constructor; kappa_fn = None.
         return model, {"T": cp.T, "n_assets": cp.n_assets, "kappa_fn": None,
                         "abm_kind": "ctz"}
 
@@ -206,7 +127,6 @@ def build_abm_for_seed(
         cache_block = p_dict.pop("cache", {})
         llm_block = p_dict.pop("llm", {})
 
-        # Disk-cache / Bedrock knobs live under params.cache in Sprint YAML.
         if cache_block.get("cache_dir"):
             llm_block.setdefault("cache_dir", cache_block["cache_dir"])
         if cache_block.get("ledger_path") and not llm_block.get("cost_ledger_path"):
@@ -222,7 +142,6 @@ def build_abm_for_seed(
             if k not in ("cache_dir", "ledger_path", "readonly", "on_miss")
         }
 
-        # >>> sprint2_fix::market_block_filter >>>
         import dataclasses as _dc
         import sys as _sys
 
@@ -264,7 +183,6 @@ def build_abm_for_seed(
         )
         cache_block = _filter_known(cache_semantic, SemanticCacheConfig, "cache")
         llm_block = _filter_known(llm_block, LLMClientConfig, "llm")
-        # <<< sprint2_fix::market_block_filter <<<
 
         market_cfg = MarketClearingConfig(**market_block)
         cache_cfg = SemanticCacheConfig(**cache_block)
@@ -285,11 +203,6 @@ def build_abm_for_seed(
         }
 
     raise ValueError(f"Unknown abm_class: {sub_cfg['abm_class']}")
-
-
-# =============================================================================
-# Single-trajectory runner
-# =============================================================================
 
 
 def detect_event_onset(
@@ -464,9 +377,9 @@ def run_one_trajectory(
     if hasattr(model, "_step_index"):
         model._step_index = T
 
-    returns = np.asarray(model.return_history)        # (T, n_assets)
-    prices = np.asarray(model.price_history)          # (T+1, n_assets)
-    actions = np.asarray(model.action_history)        # (T, N) int8
+    returns = np.asarray(model.return_history)
+    prices = np.asarray(model.price_history)
+    actions = np.asarray(model.action_history)
 
     abm_kind = info["abm_kind"]
     if abm_kind == "llm_agent":
@@ -530,11 +443,6 @@ def run_one_trajectory(
     }
 
 
-# =============================================================================
-# Diagnostic dispatcher
-# =============================================================================
-
-
 def normalize_agent_graph_cfg(d: Optional[Dict]) -> AgentGraphConfig:
     """Map YAML aliases (threshold_w0, continuous edges) to AgentGraphConfig."""
     if not d:
@@ -577,7 +485,7 @@ def diag_geomherd_tau_sing(traj: Dict, baseline_T: int,
         if warmup_steps is not None
         else int(baseline_T)
     )
-    _ = k_sigma  # reserved for future pinch/threshold wiring from YAML
+    _ = k_sigma
     out = tau_sing_agent_graph(
         traj["actions"], baseline_T=eff_bt, snap_every=snap_every,
         cfg=agent_graph_cfg,
@@ -637,7 +545,6 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
     direction = str(direction or "up").lower().strip()
     detector_kind = str(detector_kind or "zscore").lower().strip()
 
-    # ---- z-score (legacy default) ------------------------------------------
     if detector_kind == "zscore":
         thr_hi = mu + k_sigma * sigma
         thr_lo = mu - k_sigma * sigma
@@ -663,7 +570,6 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
                 "method": "geomherd_kappa_bar",
                 "detector_kind": "zscore"}
 
-    # ---- CUSUM (Page 1954, via OneSidedCUSUM) -----------------------------
     if detector_kind == "cusum":
         try:
             from common.diagnostics.cusum_slope_detector import OneSidedCUSUM
@@ -705,7 +611,6 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
         return {"alarm_t": -1, "method": "geomherd_kappa_bar",
                 "detector_kind": "cusum"}
 
-    # ---- EWMA --------------------------------------------------------------
     if detector_kind == "ewma":
         alpha = float(ewma_alpha)
         if not (0 < alpha <= 1):
@@ -733,7 +638,6 @@ def diag_geomherd_kappa_bar(traj: Dict, baseline_T: int,
         return {"alarm_t": -1, "method": "geomherd_kappa_bar",
                 "detector_kind": "ewma"}
 
-    # ---- Kendall-τ slope-only ---------------------------------------------
     if detector_kind == "kendall_tau":
         try:
             from common.diagnostics.cusum_slope_detector import _kendall_tau
@@ -812,10 +716,6 @@ def diag_gong2023(traj: Dict, baseline_T: int, cfg_dict: Dict,
 
 def diag_tessera2026(traj: Dict, baseline_T: int, cfg_dict: Dict,
                       snap_every: int) -> Dict:
-    # v34d patch: propagate `degenerate` and `baseline_cv` so the diagnostics
-    # aggregator can distinguish "detector never fired because threshold
-    # never crossed" from "detector cannot fire because the saturated
-    # baseline made σ collapse below numerical resolution".
     cfg = Tessera2026Config(
         agent_graph_cfg=normalize_agent_graph_cfg(
             cfg_dict.get("agent_graph_cfg")),
@@ -874,11 +774,6 @@ def diag_lsv1992(traj: Dict, baseline_T: int, cfg_dict: Dict,
     alarm_t = det.compute_alarm_t(actions)
     return {"alarm_t": int(alarm_t) if alarm_t is not None else -1,
             "method": "lsv1992"}
-
-
-# =============================================================================
-# Per-trajectory diagnostic dispatch
-# =============================================================================
 
 
 def lead_time(alarm_t: int, event_t: int) -> float:
@@ -943,11 +838,6 @@ def run_diagnostics_on_trajectory(
             if k in d:
                 out[name][k] = d[k]
     return out
-
-
-# =============================================================================
-# Aggregation
-# =============================================================================
 
 
 def aggregate_lead_times(per_traj_results: List[Dict],
@@ -1109,11 +999,6 @@ def diagnostics_health(
     return out
 
 
-# =============================================================================
-# Main
-# =============================================================================
-
-
 def load_config(path: Path) -> Dict:
     with open(path) as f:
         return yaml.safe_load(f)
@@ -1198,7 +1083,6 @@ def apply_quick(cfg: Dict) -> Dict:
             else:
                 params["use_mock_llm"] = False
 
-    # Per-substrate baseline_T override for LLM-agent
     if "baseline_T_llm" in q:
         sub = cfg["substrates"].get("llm_agent", {})
         if sub.get("enabled", False):
@@ -1293,7 +1177,6 @@ def main():
     snap_every = int(cfg.get("snap_every", 50))
     diag_cfg = cfg.get("diagnostics", {})
 
-    # Build (substrate, sweep, seed) job grid
     remap = cfg["sweep"].get("sweep_value_remap", {})
     jobs: List[Tuple[str, float, int]] = []
     for sub_name, sub in cfg["substrates"].items():
@@ -1329,7 +1212,6 @@ def main():
         print(f"   [{j_idx+1}/{len(jobs)}] sub={sub_name} sweep={sweep_val} "
               f"seed={s} event_t={traj['event_t']} alarms={diag_summary}")
 
-    # Persist per-trajectory CSV
     rows = []
     for r in per_traj_results:
         for diag, dval in r["diags"].items():
@@ -1349,7 +1231,6 @@ def main():
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
             w.writeheader(); w.writerows(rows)
 
-    # Summary tables
     sc = float(cfg.get("report", {}).get("supercritical_cutoff", 1.5))
     summary = aggregate_lead_times(per_traj_results, supercrit_cutoff=sc)
     delta = compute_delta(per_traj_results, supercrit_cutoff=sc)
@@ -1362,7 +1243,6 @@ def main():
     (out_dir / "diagnostics_health.json").write_text(
         json.dumps(health, indent=2, default=str))
 
-    # AUROC at horizons
     auroc: Dict[str, Any] = {}
     for sub_name in {r["substrate"] for r in per_traj_results}:
         diag_name = "geomherd_tau_sing"
@@ -1388,7 +1268,6 @@ def main():
     (out_dir / "auroc_at_horizons.json").write_text(
         json.dumps(auroc, indent=2, default=str))
 
-    # Paired bootstrap
     paired_all: Dict[str, Any] = {}
     base_diag = cfg["report"].get("paired_bootstrap_against",
                                     "geomherd_tau_sing")
@@ -1416,12 +1295,10 @@ def main():
     (out_dir / "paired_bootstrap.json").write_text(
         json.dumps(paired_all, indent=2, default=str))
 
-    # Seven-axis panel for `build_ablation_table.py` (lazy import avoids cycles).
     from MAGeomHerd.driver import write_extended_metrics_panel
 
     write_extended_metrics_panel(per_traj_results, out_dir, cfg)
 
-    # Headline print
     print("\n[E1] HEADLINE")
     for sub, s in summary.items():
         print(f"   substrate={sub}")
@@ -1447,7 +1324,6 @@ def main():
                   f"CI=[{d['ci_lower']:+.2f}, {d['ci_upper']:+.2f}]  "
                   f"excludes_zero={excl}  n_paired={d['n_paired']}")
 
-    # Go/no-go gate
     gate = cfg.get("gate", {})
     threshold = float(gate.get("threshold", 5.0))
     pass_any = any(np.isfinite(d["median_delta"])

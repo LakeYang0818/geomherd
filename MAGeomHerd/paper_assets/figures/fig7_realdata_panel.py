@@ -1,10 +1,4 @@
-"""Fig 7 — 13F retrospective: agent-graph V_eff vs realized stress periods.
-
-App G qualitative figure. Three vertical bands marking GFC, Flash Crash,
-COVID; agent-graph V_eff trajectory across 2007–2022.
-
-Output: paper/figures/fig7_realdata_panel.png
-"""
+"""Fig 7 — 13F retrospective: agent-graph V_eff vs realized stress periods."""
 from __future__ import annotations
 
 import sys
@@ -69,11 +63,8 @@ def main() -> int:
         if status != "tbd":
             break
     if status == "tbd":
-        # Render the planned 2007-2022 timeline with the three stress bands
-        # so the reader can see the figure's intent.
         from datetime import datetime
         fig, ax = plt.subplots(figsize=(7.0, 2.8))
-        # Empty axis spanning 2007–2023.
         x_lo = datetime(2007, 1, 1)
         x_hi = datetime(2023, 1, 1)
         ax.set_xlim(x_lo, x_hi)
@@ -134,7 +125,6 @@ def main() -> int:
             color="#546e7a",
         )
 
-    # Stress bands.
     bands = [
         ("GFC",         "2007-08-01", "2009-06-30"),
         ("Flash Crash", "2010-05-01", "2010-05-31"),

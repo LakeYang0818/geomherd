@@ -1,57 +1,12 @@
-"""
-common/forecasting/adaln_head.py — AdaLN-Zero conditioned next-token
-prediction head.
-
-Paper 1 §4.3. Adapted from Peebles & Xie (2023, ICCV — DiT).
-We use AdaLN-Zero rather than cross-attention or concat conditioning
-because:
-
-  1. It's the cleanest way to inject a low-dimensional scalar/vector
-     condition into a transformer without disrupting unconditional
-     learning capacity.
-  2. The "Zero" initialization (γ=0, β=0 at init) means at the start of
-     training the conditional model behaves exactly like the unconditional
-     baseline. Differences emerge only as the model finds genuine
-     predictive signal in the conditioning channel — which is exactly
-     the property §4.3 wants to measure.
-
-Architecture
-------------
-A small transformer decoder operating on price tokens, with each
-decoder block taking an additional condition vector c ∈ R^d_cond:
-
-    x → embed → L blocks of [self_attn → AdaLN(c) → FFN → AdaLN(c)] → linear → logits
-
-AdaLN(c) computes (γ_c, β_c) = MLP(c), then x ← (1 + γ_c) * LN(x) + β_c.
-
-Conditioning channels (set in caller code via cfg.cond_dim):
-  GeomHerd triplet: 3-D (κ̄_OR, τ_sing, V_eff)
-  CSAD:             1-D
-  Tessera AA-MI:    1-D
-  Srinivasan ORC:   1-D
-  No conditioning:  0-D (just unconditional baseline)
-
-Caller fits one head per condition; §4.3 reports cascade-window MAE
-per condition.
-
-Compute
--------
-Default config: 6 layers, d_model=128, 4 heads. ~600k params.
-On a SageMaker ml.g5.xlarge (1× A10G), trains in <30 min on a typical
-ABM dataset (200 trajectories × 1500 steps = 300k tokens). On CPU it's
-slow but workable for smoke tests.
-"""
+"""common/forecasting/adaln_head.py — AdaLN-Zero conditioned next-token prediction head."""
 
 from __future__ import annotations
 
-import math
-from dataclasses import dataclass, field
-from typing import Dict, Optional, Tuple
+from dataclasses import dataclass
+from typing import Optional
 
 import numpy as np
 
-# Lazy import torch — keeps module importable on CPU-only / no-torch
-# environments for unit tests / dry runs.
 _torch = None
 _nn = None
 _F = None
@@ -73,11 +28,6 @@ def _ensure_torch():
                 "Install via `pip install torch`."
             ) from e
     return _torch, _nn, _F
-
-
-# =============================================================================
-# Config
-# =============================================================================
 
 
 @dataclass
@@ -127,11 +77,6 @@ class AdaLNHeadConfig:
     device: str = "auto"
 
 
-# =============================================================================
-# Layers
-# =============================================================================
-
-
 def _build_adaln_zero_block(d_model, n_heads, cond_dim, dropout):
     """Build one transformer-decoder-style block with AdaLN-Zero conditioning."""
     torch, nn, F = _ensure_torch()
@@ -148,15 +93,12 @@ def _build_adaln_zero_block(d_model, n_heads, cond_dim, dropout):
             )
             self.norm1 = nn.LayerNorm(d_model, elementwise_affine=False)
             self.norm2 = nn.LayerNorm(d_model, elementwise_affine=False)
-            # AdaLN modulation: produces (γ_attn, β_attn, γ_ffn, β_ffn)
-            # plus gate scalars α_attn, α_ffn (Peebles-Xie use 6 outputs total)
             self.cond_dim = cond_dim
             if cond_dim > 0:
                 self.adaln_modulation = nn.Sequential(
                     nn.SiLU(),
                     nn.Linear(cond_dim, 6 * d_model),
                 )
-                # Zero-init the final layer — this is the "Zero" in AdaLN-Zero
                 nn.init.zeros_(self.adaln_modulation[1].weight)
                 nn.init.zeros_(self.adaln_modulation[1].bias)
             else:
@@ -168,14 +110,13 @@ def _build_adaln_zero_block(d_model, n_heads, cond_dim, dropout):
 
         def forward(self, x, cond, attn_mask=None):
             if self.adaln_modulation is not None:
-                m = self.adaln_modulation(cond)  # (B, 6*d_model)
+                m = self.adaln_modulation(cond)
                 shift_attn, scale_attn, gate_attn, \
                     shift_ffn, scale_ffn, gate_ffn = m.chunk(6, dim=-1)
             else:
                 shift_attn = scale_attn = gate_attn = None
                 shift_ffn = scale_ffn = gate_ffn = None
 
-            # Attention block
             h = self.norm1(x)
             if scale_attn is not None:
                 h = self._modulate(h, shift_attn, scale_attn)
@@ -187,7 +128,6 @@ def _build_adaln_zero_block(d_model, n_heads, cond_dim, dropout):
             else:
                 x = x + attn_out
 
-            # FFN block
             h = self.norm2(x)
             if scale_ffn is not None:
                 h = self._modulate(h, shift_ffn, scale_ffn)
@@ -222,7 +162,6 @@ def _build_model(cfg: AdaLNHeadConfig):
             self.norm_final = nn.LayerNorm(cfg.d_model)
             self.head = nn.Linear(cfg.d_model, cfg.vocab_size, bias=False)
 
-            # Causal mask (unchanged across forward calls)
             mask = torch.triu(torch.ones(cfg.seq_len, cfg.seq_len), diagonal=1)
             mask = mask.masked_fill(mask == 1, float('-inf'))
             self.register_buffer('causal_mask', mask)
@@ -250,11 +189,6 @@ def _build_model(cfg: AdaLNHeadConfig):
             return self.head(x)
 
     return AdaLNHeadModel(cfg)
-
-
-# =============================================================================
-# Public trainer / predictor wrapper
-# =============================================================================
 
 
 class AdaLNForecaster:
@@ -292,9 +226,6 @@ class AdaLNForecaster:
     def _make_batches(self, token_seqs, cond_vecs, shuffle=True):
         torch, _, _ = _ensure_torch()
         rng = np.random.default_rng(self.cfg.seed)
-        # token_seqs: list of (T_i,) int sequences (variable length)
-        # cond_vecs:  list of (T_i, cond_dim) per-step or (cond_dim,) constant
-        # Cut into fixed-length windows of seq_len
         windows_x = []
         windows_y = []
         windows_c = []
@@ -307,15 +238,11 @@ class AdaLNForecaster:
             if cv is not None:
                 cv = np.asarray(cv, dtype=np.float32)
                 if cv.ndim == 1:
-                    # Constant per trajectory — broadcast to per-step
                     cv = np.broadcast_to(cv, (len(ts), self.cfg.cond_dim))
             for start in range(0, len(ts) - L - 1, max(1, L // 4)):
                 x = ts[start: start + L]
                 y = ts[start + 1: start + L + 1]
                 if cv is not None:
-                    # Use the cond from the LAST input position — i.e.,
-                    # condition next-step prediction on the most recent
-                    # known geomherd state.
                     c = cv[start + L - 1]
                 else:
                     c = None
@@ -359,7 +286,6 @@ class AdaLNForecaster:
         verbose : bool
         """
         torch, nn, F = _ensure_torch()
-        # Hold out a few trajectories for val
         n_traj = len(token_seqs)
         val_n = max(1, int(n_traj * val_split))
         rng = np.random.default_rng(self.cfg.seed)
@@ -387,7 +313,7 @@ class AdaLNForecaster:
             n_batches = 0
             for xb, yb, cb in self._make_batches(train_seqs, train_cv,
                                                    shuffle=True):
-                logits = self.model(xb, cb)  # (B, T, V)
+                logits = self.model(xb, cb)
                 loss = F.cross_entropy(
                     logits.reshape(-1, self.cfg.vocab_size),
                     yb.reshape(-1),
@@ -438,7 +364,6 @@ class AdaLNForecaster:
         self.model.eval()
         L = self.cfg.seq_len
         ctx = tokens[-L:] if len(tokens) >= L else tokens
-        # Pad on the left if needed
         if len(ctx) < L:
             pad = np.zeros(L - len(ctx), dtype=np.int64)
             ctx = np.concatenate([pad, ctx])
@@ -454,61 +379,11 @@ class AdaLNForecaster:
         next_id = int(logits[0, -1].argmax().item())
         return next_id
 
-    def eval_mae_returns(self, token_seqs, cond_vecs,
-                          tokenizer,
-                          horizon: int = 1) -> Dict:
-        """Evaluate next-token forecasting MAE on held-out trajectories.
-
-        Returns dict with keys 'mae', 'token_acc', 'n_predictions'.
-        """
-        torch, _, F = _ensure_torch()
-        if not self._is_fit:
-            raise RuntimeError("call fit() first")
-        self.model.eval()
-        all_preds_returns = []
-        all_target_returns = []
-        token_correct = 0
-        token_total = 0
-        for i, ts in enumerate(token_seqs):
-            ts = np.asarray(ts, dtype=np.int64)
-            if len(ts) < self.cfg.seq_len + 1:
-                continue
-            cv = cond_vecs[i] if cond_vecs is not None else None
-            if cv is not None:
-                cv = np.asarray(cv, dtype=np.float32)
-                if cv.ndim == 1:
-                    cv = np.broadcast_to(cv, (len(ts), self.cfg.cond_dim))
-            for t in range(self.cfg.seq_len, len(ts) - horizon):
-                ctx = ts[t - self.cfg.seq_len: t]
-                target = int(ts[t + horizon - 1])
-                cond = cv[t - 1] if cv is not None else None
-                pred = self.predict_next_token(ctx, cond)
-                pred_ret = float(tokenizer.decode_to_returns(np.array([pred]))[0])
-                target_ret = float(tokenizer.decode_to_returns(np.array([target]))[0])
-                all_preds_returns.append(pred_ret)
-                all_target_returns.append(target_ret)
-                token_correct += int(pred == target)
-                token_total += 1
-        all_preds = np.asarray(all_preds_returns)
-        all_targets = np.asarray(all_target_returns)
-        return {
-            "mae": float(np.mean(np.abs(all_preds - all_targets))),
-            "rmse": float(np.sqrt(np.mean((all_preds - all_targets) ** 2))),
-            "token_acc": token_correct / max(1, token_total),
-            "n_predictions": len(all_preds),
-        }
-
-
-# =============================================================================
-# Smoke test (CPU-friendly tiny model)
-# =============================================================================
 
 
 if __name__ == "__main__":
-    import os
-    # Skip torch tests if torch not available
     try:
-        import torch
+        import torch  # noqa: F401
     except ImportError:
         print("[adaln_head] torch not installed — smoke test SKIPPED")
         import sys; sys.exit(0)
@@ -516,7 +391,6 @@ if __name__ == "__main__":
     print("[adaln_head] smoke test")
     rng = np.random.default_rng(0)
 
-    # Synthetic token sequences and constant per-trajectory cond
     K = 32
     T = 200
     N_traj = 20
@@ -546,7 +420,6 @@ if __name__ == "__main__":
 
     fc.fit(token_seqs, cond_vecs, verbose=True)
 
-    # Predict next token
     pred = fc.predict_next_token(token_seqs[0][:50], cond_vecs[0])
     print(f"   single prediction: {pred}")
     assert 0 <= pred < K

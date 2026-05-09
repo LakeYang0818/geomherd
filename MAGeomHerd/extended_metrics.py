@@ -1,31 +1,4 @@
-"""
-extended_metrics.py — multi-axis evaluation framework for GeomHerd's
-sparse high-precision early-warning regime.
-
-Adopts the seven-axis evaluation philosophy recommended in the deep
-research (objective 6) drawing on:
-  - McDermott et al. 2024 (ICML) on AUPRC under class imbalance
-  - Page 1954 / Pollak 1985 (ETTD as the canonical EWS metric)
-  - Bury et al. 2021 (Brier score for probabilistic EWS forecasts)
-  - Nikolopoulos 2025 (RES-stable thresholding for rare-event regimes)
-  - Scheffer et al. 2009 (lag-1 AC, variance, skewness sanity checks)
-
-Inputs
--------
-For each (substrate, detector) pair we expect:
-  - per-trajectory ground-truth label (1 = supercritical / event,
-                                       0 = subcritical / null)
-  - per-trajectory binary alarm decision (TP/FP/FN/TN)
-  - per-trajectory continuous detector score (CUSUM statistic value
-    at decision time, for AUROC/AUPRC/Brier)
-  - per-trajectory lead time (event_t - alarm_t, for TPs)
-  - per-trajectory simulator-step count (for FAR-per-day normalization)
-
-Outputs
---------
-A nested JSON object covering all seven axes, suitable for direct
-rendering of paper tables 5.2/5.3.
-"""
+"""extended_metrics.py — multi-axis evaluation framework for GeomHerd's sparse high-precision early-warning regime."""
 from __future__ import annotations
 
 import math
@@ -34,10 +7,6 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-
-# ----------------------------------------------------------------------------
-# Axis 1-2: precision/recall/F1/FAR (re-exported from the existing aggregator)
-# ----------------------------------------------------------------------------
 
 def basic_classification_metrics(
     tp: int, fp: int, fn: int, tn: int,
@@ -51,15 +20,6 @@ def basic_classification_metrics(
     return {"precision": p, "recall": r, "f1": f1, "fpr": fpr}
 
 
-# ----------------------------------------------------------------------------
-# Axis 3: AUROC and AUPRC (with bootstrap CIs)
-# ----------------------------------------------------------------------------
-
-def _trapezoidal_auc(x: np.ndarray, y: np.ndarray) -> float:
-    """Trapezoidal area under (x, y), assuming x is sorted ascending."""
-    return float(np.trapz(y, x))
-
-
 def auroc(scores: np.ndarray, labels: np.ndarray) -> float:
     """
     Standard AUROC computed by sorting scores; ties are broken via the
@@ -70,19 +30,16 @@ def auroc(scores: np.ndarray, labels: np.ndarray) -> float:
     if y.size == 0 or y.min() == y.max():
         return float("nan")
 
-    # Mann-Whitney U
     pos = s[y == 1]
     neg = s[y == 0]
     if pos.size == 0 or neg.size == 0:
         return float("nan")
 
-    # Rank-sum approach (handles ties)
     all_s = np.concatenate([pos, neg])
     order = np.argsort(all_s, kind="mergesort")
     ranks = np.empty_like(order, dtype=np.float64)
     ranks[order] = np.arange(1, all_s.size + 1)
 
-    # Average ranks for ties
     sorted_s = all_s[order]
     i = 0
     while i < sorted_s.size:
@@ -140,10 +97,6 @@ def auroc_with_ci(
     return base, float(np.percentile(boots[~np.isnan(boots)], 2.5)), float(np.percentile(boots[~np.isnan(boots)], 97.5))
 
 
-# ----------------------------------------------------------------------------
-# Axis 4: Conditional median lead-time + ETTD (Expected Time to Detection)
-# ----------------------------------------------------------------------------
-
 def conditional_lead_metrics(
     tp_leads: np.ndarray,
     n_boot: int = 2000,
@@ -193,10 +146,6 @@ def conditional_lead_metrics(
     }
 
 
-# ----------------------------------------------------------------------------
-# Axis 5: Brier score for probabilistic forecasts
-# ----------------------------------------------------------------------------
-
 def brier_score(probs: np.ndarray, labels: np.ndarray) -> float:
     """Brier score = mean((p - y)²). Lower is better; 0 is perfect."""
     p = np.asarray(probs, dtype=np.float64)
@@ -218,17 +167,13 @@ def calibrate_score_to_prob(
     n = s.size
     if n == 0:
         return np.array([])
-    # Robust min-max + closed-form logistic fit via gradient steps
     s_normed = (s - np.mean(s)) / (np.std(s) + 1e-12)
-    # Newton-Raphson, 50 iterations
     a, b = 0.0, 0.0
     for _ in range(50):
         z = a * s_normed + b
         p = 1.0 / (1.0 + np.exp(-np.clip(z, -30, 30)))
-        # Gradient
         gA = float(np.mean(s_normed * (p - y)))
         gB = float(np.mean(p - y))
-        # Hessian diagonal approx
         w = p * (1 - p)
         hAA = float(np.mean(s_normed * s_normed * w)) + 1e-6
         hBB = float(np.mean(w)) + 1e-6
@@ -237,10 +182,6 @@ def calibrate_score_to_prob(
     z = a * s_normed + b
     return 1.0 / (1.0 + np.exp(-np.clip(z, -30, 30)))
 
-
-# ----------------------------------------------------------------------------
-# Axis 6: FAR per simulator-day
-# ----------------------------------------------------------------------------
 
 def far_per_day(
     n_false_alarms: int,
@@ -257,73 +198,6 @@ def far_per_day(
     return float(n_false_alarms) / (total_subcritical_steps / steps_per_day)
 
 
-# ----------------------------------------------------------------------------
-# Axis 7: Critical-slowing-down sanity check (Scheffer et al. 2009)
-# ----------------------------------------------------------------------------
-
-def critical_slowing_down(
-    trace: np.ndarray,
-    pre_window: Tuple[int, int],
-    drift_window: Tuple[int, int],
-) -> Dict[str, float]:
-    """
-    Compute the three classical EWS indicators (lag-1 autocorrelation,
-    variance, skewness) on a pre-event window and a near-event window,
-    and report whether each indicator INCREASES near the event.
-
-    Args:
-      trace: 1-D time series (e.g., κ̄_OR(t) or kappa_pos_mean(t))
-      pre_window: (lo, hi) timesteps for the calm baseline window
-      drift_window: (lo, hi) timesteps for the near-event drift window
-
-    Returns:
-      Dict with for each of {ar1, var, skew}:
-        - pre_value: indicator value on the pre-window
-        - drift_value: indicator value on the drift-window
-        - delta: drift - pre
-        - increases: bool, whether the EWS indicator rises as predicted
-    """
-    x = np.asarray(trace, dtype=np.float64)
-    out: Dict[str, float] = {}
-
-    def _seg(a, b):
-        s = x[a:b]
-        return s[np.isfinite(s)]
-
-    pre = _seg(*pre_window)
-    drift = _seg(*drift_window)
-
-    def _ar1(s):
-        if s.size < 5:
-            return float("nan")
-        return float(np.corrcoef(s[:-1], s[1:])[0, 1])
-
-    def _skew(s):
-        if s.size < 5:
-            return float("nan")
-        m, sd = float(np.mean(s)), float(np.std(s))
-        if sd < 1e-12:
-            return float("nan")
-        return float(np.mean(((s - m) / sd) ** 3))
-
-    for name, fn in [("ar1", _ar1), ("var", lambda s: float(np.var(s))), ("skew", _skew)]:
-        pre_v = fn(pre)
-        drift_v = fn(drift)
-        out[f"{name}_pre"] = pre_v
-        out[f"{name}_drift"] = drift_v
-        if math.isnan(pre_v) or math.isnan(drift_v):
-            out[f"{name}_increases"] = False
-            out[f"{name}_delta"] = float("nan")
-        else:
-            out[f"{name}_delta"] = drift_v - pre_v
-            out[f"{name}_increases"] = drift_v > pre_v
-    return out
-
-
-# ----------------------------------------------------------------------------
-# Top-level aggregator
-# ----------------------------------------------------------------------------
-
 @dataclass
 class DetectorRecord:
     """One trajectory × detector record fed into the aggregator."""
@@ -331,9 +205,9 @@ class DetectorRecord:
     detector_name: str
     is_supercritical: bool
     fired: bool
-    score: float                  # CUSUM statistic value at decision time
-    lead: Optional[float]         # event_t - alarm_t, only if fired and event known
-    n_steps: int                  # length of the trace (for FAR-per-day)
+    score: float
+    lead: Optional[float]
+    n_steps: int
 
 
 def aggregate_extended_metrics(
@@ -349,7 +223,6 @@ def aggregate_extended_metrics(
 
     out: Dict[str, Any] = {}
     for det_name, recs in by_det.items():
-        # Confusion matrix
         tp = sum(1 for r in recs if r.is_supercritical and r.fired)
         fp = sum(1 for r in recs if (not r.is_supercritical) and r.fired)
         fn = sum(1 for r in recs if r.is_supercritical and (not r.fired))
@@ -368,7 +241,6 @@ def aggregate_extended_metrics(
         )
         lead = conditional_lead_metrics(tp_leads, n_boot=1000)
 
-        # Brier on calibrated probabilities
         probs = calibrate_score_to_prob(scores, labels) if scores.size > 1 else scores
         brier = brier_score(probs, labels)
 
@@ -388,15 +260,10 @@ def aggregate_extended_metrics(
     return out
 
 
-# ----------------------------------------------------------------------------
-# Smoke test
-# ----------------------------------------------------------------------------
-
 if __name__ == "__main__":
     rng = np.random.default_rng(0)
     records = []
 
-    # 30 supercriticals: detector fires on 25 of them, with leads ~ N(250, 50)
     for i in range(30):
         fires = i < 25
         lead = float(rng.normal(250, 50)) if fires else None
@@ -410,7 +277,6 @@ if __name__ == "__main__":
             n_steps=1500,
         ))
 
-    # 20 subcriticals: detector fires on 1 of them (FP)
     for i in range(20):
         fires = i == 0
         records.append(DetectorRecord(

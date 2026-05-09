@@ -1,32 +1,5 @@
 #!/usr/bin/env python3
-"""
-Appendix footnote: Page CUSUM vs Shewhart z-score on synthetic Gaussian paths,
-under *matched empirical false-alarm rate* on nulls.
-
-This does **not** articulate the paper's main claim. The contribution is the
-agent-graph curvature trajectory (kappa_pos mean / kappa_OR^+), binary-edge
-construction, and LP-W1 pipeline as leading indicators; scalar alarm rules are a
-secondary mapping. This script only emits reproducible numbers for the appendix.
-
-Mechanically:
-
-  1. Calibrate z-score multiplier k_z and CUSUM (k, h) on pure Gaussian nulls
-     so both rules hit ~target_far before horizon T on stationary noise.
-  2. On alternatives with post-change linear drift, compare median detection
-     delay (conditional on detection before horizon).
-
-Outputs:
-
-  MAGeomHerd/paper_assets/data/cusum_vs_zscore_stylized.json
-  paper/auto/cusum_vs_zscore_stylized.tex
-
-Usage::
-
-    python scripts/cusum_vs_zscore_stylized_evidence.py
-    python scripts/cusum_vs_zscore_stylized_evidence.py --target-far 0.10 --n-cal 800
-
-No ABM re-simulation; wall-clock seconds.
-"""
+"""Appendix footnote: Page CUSUM vs Shewhart z-score on synthetic Gaussian paths, under *matched empirical false-alarm rate* on nulls."""
 from __future__ import annotations
 
 import argparse
@@ -242,7 +215,6 @@ def main() -> int:
         k_slack=float(args.cusum_k_slack),
     )
 
-    # verify FAR on fresh draws
     rng_ver = np.random.default_rng(int(args.seed) + 99991)
     far_z = _emp_far_null(
         lambda tr: _zscore_alarm_idx(tr, bw, k_z), rng_ver, int(args.n_cal), T, bw

@@ -1,86 +1,10 @@
-"""
-common/abm/llm_agent.py — LLM-agent financial simulator.
-
-Paper 1 §2.1 LLM-agent substrate. Produces an ABM-compatible trajectory
-(action_history, return_history, price_history, ...) using LLM-driven
-agents instead of mechanistic spin dynamics.
-
-Architecture
-------------
-    ┌─────────────────┐
-    │ Persona[N]      │  (common/abm/persona.py)
-    └────────┬────────┘
-             │ system prompt + agent identity
-             v
-    ┌─────────────────┐    ┌──────────────────────┐
-    │ MarketStateView │──> │ LLMSemanticCache     │
-    │  (digest of      │    │  (binned key → BUY/  │
-    │   prices, etc.)  │    │   SELL/HOLD)         │
-    └────────┬────────┘    └──────────┬───────────┘
-             │ user prompt              │ miss?
-             v                          v
-    ┌──────────────────────────────────────────────┐
-    │  BedrockLLMClient.invoke_batch (parallel)    │
-    └────────┬─────────────────────────────────────┘
-             v parsed into {-1, 0, +1}^N
-    ┌─────────────────┐
-    │ LLMMarket       │  (common/abm/llm_market_clearing.py)
-    └────────┬────────┘
-             v
-    action_history (T,N) int8;  return_history (T,);  price_history (T+1,)
-
-Decision-batching protocol
---------------------------
-Calling the LLM every step for every agent is cost-prohibitive
-(N=100, T=1500, 1 call/agent/step → 150,000 Bedrock calls per
-trajectory, ~$300+). We use:
-
-  * `decision_interval` K — agents only re-decide every K simulator
-    steps; between decisions they hold their previous action.
-    Default K=5 (~30× cheaper than K=1). K=1 reserved for §F sensitivity.
-
-  * Semantic cache — `LLMSemanticCache` discretizes the agent's prompt
-    along (persona_archetype, market_trend_bin, position_sign) so two
-    different (agent_i, t) pairs with the same digest share a single
-    LLM response. This typically gives 70-85% in-trajectory cache hit
-    rate on top of K-batching.
-
-The combination lets a 30-seed CTZ-comparable sweep run for $20-50,
-not $300-500.
-
-Output structure (ABM-compatible)
----------------------------------
-After `simulate()` the simulator exposes:
-
-  action_history : (T, N) int8 ∈ {-1, 0, +1}      ← agent_graph.py reads this
-  return_history : (T,)        ← single-asset version; multi-asset later
-  price_history  : (T+1,)
-  position_history : (T+1, N) float (if track_positions=True)
-  kappa_history   : (T,) — placeholder zeros for OnVectorABM API parity
-
-So the §4.1 head-to-head experiment can dispatch on
-`abm_class == "LLMAgentSimulator"` and the rest of the pipeline (agent
-graph build, ORC, τ_sing) works unchanged.
-
-KEY CONTRACT — make_user_prompt and LLMMarket.market_summary
---------------------------------------------------------------
-`make_user_prompt(market_summary, position)` reads exactly these keys:
-    step, current_price, recent_return, recent_volatility,
-    n_recent_buyers, n_recent_sellers, trend
-
-`LLMMarket.market_summary(lookback=...)` MUST return all of those keys.
-If you change one side, change the other in the same commit. Otherwise
-the LLM will see flat-market prompts forever (regression-2026-04-30).
-"""
+"""common/abm/llm_agent.py — LLM-agent financial simulator."""
 
 from __future__ import annotations
 
-import hashlib
-import json
 import re
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
@@ -94,11 +18,6 @@ from common.abm.llm_market_clearing import (
 from common.abm.persona import (
     Persona, build_population, behavioral_uniformity_to_weights,
 )
-
-
-# =============================================================================
-# Action parsing
-# =============================================================================
 
 
 _ACTION_RE = re.compile(
@@ -122,11 +41,6 @@ def parse_action(reply: str, default: int = 0) -> int:
     return {"BUY": 1, "SELL": -1, "HOLD": 0}.get(tok, default)
 
 
-# =============================================================================
-# Semantic cache
-# =============================================================================
-
-
 @dataclass
 class SemanticCacheConfig:
     """Discretization scheme for the semantic cache.
@@ -139,11 +53,8 @@ class SemanticCacheConfig:
     """
 
     enabled: bool = True
-    trend_bins: tuple = (-0.05, -0.01, 0.01, 0.05)  # 5 bins via 4 cutoffs
-    vol_bins: tuple = (0.005, 0.02)  # 3 bins via 2 cutoffs
-    # Optional: include the agent's persona-id in the key for full
-    # individuation (then this becomes a per-agent cache; turn off for
-    # cross-agent sharing).
+    trend_bins: tuple = (-0.05, -0.01, 0.01, 0.05)
+    vol_bins: tuple = (0.005, 0.02)
     individual_per_agent: bool = False
 
 
@@ -169,7 +80,6 @@ class LLMSemanticCache:
     def make_key(self, persona: Persona, market_summary: Dict,
                  position: float) -> str:
         if not self.cfg.enabled:
-            # Disabled cache — return a unique key per call to defeat hits
             return f"_disabled_{time.time_ns()}"
         archetype = persona.archetype
         trend_bin = self._bin(
@@ -204,11 +114,6 @@ class LLMSemanticCache:
         return self.n_hits / total if total > 0 else 0.0
 
 
-# =============================================================================
-# Prompt construction
-# =============================================================================
-
-
 def make_user_prompt(market_summary: Dict, position: float,
                       lookback_text: str = "") -> str:
     """Build the per-step user prompt given current market state.
@@ -230,11 +135,6 @@ def make_user_prompt(market_summary: Dict, position: float,
     lines.append("")
     lines.append("Your decision: BUY, SELL, or HOLD?")
     return "\n".join(lines)
-
-
-# =============================================================================
-# Config
-# =============================================================================
 
 
 @dataclass
@@ -285,11 +185,6 @@ class LLMAgentSimulatorConfig:
     log_every: int = 100
 
 
-# =============================================================================
-# Simulator
-# =============================================================================
-
-
 class LLMAgentSimulator:
     """LLM-driven multi-agent financial simulator (Paper 1 §2.1, §4.1).
 
@@ -314,7 +209,6 @@ class LLMAgentSimulator:
         self.cfg = cfg or LLMAgentSimulatorConfig()
         self.rng = np.random.default_rng(self.cfg.abm_seed)
 
-        # Build population
         weights = behavioral_uniformity_to_weights(
             self.cfg.behavioral_uniformity, self.cfg.dominant_archetype)
         self.personas: List[Persona] = build_population(
@@ -323,22 +217,18 @@ class LLMAgentSimulator:
             seed=self.cfg.population_seed,
         )
 
-        # LLM client
         if self.cfg.use_mock_llm:
             self.llm: Any = MockLLMClient(self.cfg.llm_cfg)
         else:
             self.llm = BedrockLLMClient(self.cfg.llm_cfg)
 
-        # Semantic cache
         self.cache = LLMSemanticCache(self.cfg.cache_cfg)
 
-        # Market
         self.market = LLMMarket(
             N=self.cfg.N, cfg=self.cfg.market_cfg, T_max=self.cfg.T,
             rng=self.rng,
         )
 
-        # Histories
         self.action_history = np.zeros((self.cfg.T, self.cfg.N), dtype=np.int8)
         self.last_actions = np.zeros(self.cfg.N, dtype=np.int8)
         self.kappa_history = np.zeros(self.cfg.T, dtype=float)
@@ -374,11 +264,9 @@ class LLMAgentSimulator:
                 f"or set llm_cfg.skip_smoke_test=True for cache-first replay."
             ) from e
 
-    # ---- ABM-API compatibility shims ------------------------------------
 
     @property
     def return_history(self) -> np.ndarray:
-        # market.return_history is shape (T_max,); slice to current
         return self.market.return_history[: self.cfg.T]
 
     @property
@@ -391,7 +279,6 @@ class LLMAgentSimulator:
             return None
         return self.market.position_history[: self.cfg.T + 1]
 
-    # ---- Decision logic --------------------------------------------------
 
     def _decide_actions_for_step(self, t: int) -> np.ndarray:
         """Compute action vector for step t.
@@ -411,7 +298,6 @@ class LLMAgentSimulator:
             else np.zeros(self.cfg.N)
         )
 
-        # Build per-agent prompt requests, deduplicating via semantic cache
         requests: List[Dict] = []
         agent_idx_for_request: List[int] = []
         cache_keys: List[str] = []
@@ -424,8 +310,6 @@ class LLMAgentSimulator:
                 actions[i] = cached
             else:
                 user_prompt = make_user_prompt(market_summary, float(positions[i]))
-                # BedrockLLMClient.invoke / invoke_batch contract (Converse):
-                # system + [{"role":"user","content": str}, ...]
                 requests.append({
                     "system": persona.to_system_prompt(),
                     "messages": [{"role": "user", "content": user_prompt}],
@@ -433,7 +317,6 @@ class LLMAgentSimulator:
                 agent_idx_for_request.append(i)
                 cache_keys.append(key)
 
-        # Batch-invoke LLM for cache misses
         if requests:
             replies = self.llm.invoke_batch(requests)
             for j, reply in enumerate(replies):
@@ -444,7 +327,6 @@ class LLMAgentSimulator:
 
         return actions
 
-    # ---- Manual-step API for E1 dispatch --------------------------------
 
     def _step_timestep(self, t: int) -> float:
         if t < 0 or t >= self.cfg.T:
@@ -457,7 +339,6 @@ class LLMAgentSimulator:
         result = self.market.step(actions)
         return float(result["return"])
 
-    # ---- High-level run --------------------------------------------------
 
     def simulate(self) -> Dict:
         for t in range(self.cfg.T):
@@ -487,11 +368,9 @@ class LLMAgentSimulator:
                 )
 
         return {
-            # Short keys (match Chen / OnVector ``simulate()`` bundles)
             "prices": prices,
             "returns": returns,
             "actions": actions,
-            # ABM-doc names (same arrays — ``action_history`` etc. in module header)
             "price_history": prices,
             "return_history": returns,
             "action_history": actions,
@@ -505,7 +384,6 @@ class LLMAgentSimulator:
             "llm_stats": llm_stats,
         }
 
-    # ---- Agent interaction graph adapter --------------------------------
 
     def get_agent_interaction_graph(self, t: int = -1):
         """Mirror of OnVectorABM interface — used by D2/D3 backwards-compat.
@@ -517,7 +395,7 @@ class LLMAgentSimulator:
             t = self._step_index - 1
         Tw = min(100, t + 1)
         start = max(0, t - Tw + 1)
-        aw = self.action_history[start: t + 1]   # (Tw, N)
+        aw = self.action_history[start: t + 1]
         agree = (aw[:, :, None] == aw[:, None, :]).astype(np.float32)
         adj = agree.mean(axis=0)
         np.fill_diagonal(adj, 0)
@@ -527,11 +405,6 @@ class LLMAgentSimulator:
             aw[-1].astype(float).reshape(-1, 1), local,
         ])
         return adj, node_features
-
-
-# =============================================================================
-# Smoke test (uses MockLLMClient)
-# =============================================================================
 
 
 if __name__ == "__main__":
@@ -564,12 +437,10 @@ if __name__ == "__main__":
     print(f"   cache hit rate = {out['cache_stats']['hit_rate']:.2f}")
     print(f"   llm invocations = {out['llm_stats']['n_invocations']}")
 
-    # Sanity: agent graph extraction works
     adj, _ = sim.get_agent_interaction_graph(t=-1)
     n_edges = int((adj > 0).sum() // 2)
     print(f"   agent graph |V|={cfg.N}  |E|={n_edges}")
 
-    # Sanity: K=5 batching means LLM was queried at most ⌈T/K⌉ * N_misses times
     expected_max_calls = ((cfg.T + cfg.decision_interval - 1)
                           // cfg.decision_interval) * cfg.N
     actual = out['llm_stats']['n_invocations']

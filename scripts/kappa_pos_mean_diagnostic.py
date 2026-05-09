@@ -1,32 +1,5 @@
 #!/usr/bin/env python3
-"""
-kappa_pos_mean_diagnostic.py — does the sign-decomposed κ̄⁺_OR detector
-actually beat the global κ̄_OR detector?
-
-This is the single highest-leverage experiment to run before re-running v34d.
-The paper §4.2 defines the headline upward-direction detector on κ̄⁺_OR (mean
-over positively-curved edges only), but every result on disk uses κ̄_OR (the
-global mean over all edges). Localized cliques of herding agents contribute
-strongly to κ̄⁺_OR but get diluted in the global mean. If the recall gap is
-large, this single change replaces the entire v34d herding-side row of Table 3
-without any re-tuning.
-
-Outputs:
-    <out-dir>/diagnostic_summary.json
-        - per-sweep recall, lead, CI for {kappa_bar, kappa_pos_mean, top_decile_mean}
-        - paired Δ(lead) between the three signals on co-firing trajectories
-    <out-dir>/diagnostic_per_traj.csv
-    <out-dir>/diagnostic_traces/seed_NNN_sweep_X.YY.png  (optional, --plot)
-
-Usage:
-    python scripts/kappa_pos_mean_diagnostic.py \
-        --cache-root MAGeomHerd/results/v34d_traces_cache \
-        --out-dir   MAGeomHerd/results/v34d_kappa_pos_mean_diag
-
-Note: this script needs the FULL agent graph + curvature trace per snapshot,
-not just the cached `kappa_bar`. So it re-builds the graph from cached actions
-(same path as beta_minus_detector_v2.py). Wall-clock ≈ similar to β_- run.
-"""
+"""kappa_pos_mean_diagnostic.py — does the sign-decomposed κ̄⁺_OR detector actually beat the global κ̄_OR detector?"""
 from __future__ import annotations
 
 import argparse
@@ -95,7 +68,6 @@ def _compute_three_signals(
         s_bar.append(float(np.mean(ks)))
         pos = ks[ks > 0]
         s_pos.append(float(np.mean(pos)) if pos.size > 0 else float("nan"))
-        # Top-decile mean — sensitivity to localized cliques
         q = float(np.quantile(ks, top_decile_q))
         top = ks[ks >= q]
         s_top.append(float(np.mean(top)) if top.size > 0 else float("nan"))
@@ -370,7 +342,6 @@ def main() -> int:
             fh.write(",".join(str(r.get(c, "")) for c in cols) + "\n")
     print(f"  wrote {csv_path}")
 
-    # ---- HEADLINE printout ----
     print("\n  ===== HEADLINE FIRE RATES & LEADS (supercritical pool) =====")
     for sig in ("kappa_bar", "kappa_pos_mean", "kappa_top_dec"):
         s = summary[sig]

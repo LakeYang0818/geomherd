@@ -1,60 +1,4 @@
-"""
-common/baselines/lsv1992.py — Lakonishok-Shleifer-Vishny herding statistic.
-
-Reference
-----------
-Lakonishok, Shleifer, Vishny (1992). "The impact of institutional trading
-on stock prices." JFE 32(1):23-43.
-
-The classical LSV statistic is computed on stock-quarter panels:
-
-    H_{i,t} = | p_{i,t} - p̄_t | - AF_{i,t}
-
-where:
-    p_{i,t}  = number of buyers in stock i, period t
-              divided by number of active traders in stock i, period t
-    p̄_t     = average buy fraction across all stocks in period t
-    AF_{i,t} = E[ |p_{i,t} - p̄_t|  |  no-herd null]
-
-The adjustment factor AF removes the random-overlap component that exists
-even under independent decisions. We use the standard binomial-null
-approximation AF_{i,t} ≈ √( p̄_t (1 - p̄_t) / n_{i,t} ).
-
-High-frequency adaptation
---------------------------
-LSV is naturally a quarterly statistic on 13F-style fund flows, but the
-GeomHerd substrates produce per-step agent action streams. We therefore
-compute LSV on a sliding window of T_w simulator steps:
-
-  - In each window ending at t, each agent emits a net-buy / net-sell
-    classification per asset (sign of cumulative net trades in the window).
-  - p_{i,t} = fraction of agents net-buying asset i in window ending at t.
-  - p̄_t = average of p_{i,t} across assets.
-  - H_{i,t} = | p_{i,t} - p̄_t | - AF_{i,t}.
-  - LSV(t) = mean of H_{i,t} across assets, then a rolling-window z-score
-    against a pre-stress baseline gives the alarm signal.
-
-Detector interface
--------------------
-Conforms to the same lightweight interface used by other baselines in
-common/baselines/ — exposes `compute_alarm_t(actions, prices, ...)` that
-returns the first simulator step at which the LSV z-score crosses the
-calibrated threshold, or None if no alarm fires.
-
-We do NOT couple this module to a specific simulator data structure; the
-adapter is responsible for handing us either:
-    actions: (T, N, n_a) ternary array of {-1, 0, +1}  (sell / hold / buy)
-        OR
-    trades:  (T, N, n_a) signed trade volume
-
-Usage
-------
-
-    from common.baselines.lsv1992 import LSVDetector
-
-    det = LSVDetector(window=100, baseline_window=200, k_sigma=2.0)
-    alarm_t = det.compute_alarm_t(actions=actions)   # actions ∈ {-1, 0, +1}
-"""
+"""common/baselines/lsv1992.py — Lakonishok-Shleifer-Vishny herding statistic."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -62,10 +6,6 @@ from typing import Optional
 
 import numpy as np
 
-
-# ----------------------------------------------------------------------------
-# LSV core math
-# ----------------------------------------------------------------------------
 
 def _net_buy_classification(actions: np.ndarray) -> np.ndarray:
     """
@@ -100,15 +40,13 @@ def lsv_statistic_per_window(
         )
 
     sign_arr = _net_buy_classification(actions_window)
-    cumulative = sign_arr.sum(axis=0)  # (N, n_a) — net agent direction over window
+    cumulative = sign_arr.sum(axis=0)
 
-    # Per (agent, asset) buy/sell label: +1 if agent net-bought this asset
-    # in this window, -1 if net-sold, 0 if no trade.
-    buy_label = (cumulative > 0).astype(np.float64)  # (N, n_a)
-    active_label = (cumulative != 0).astype(np.float64)  # (N, n_a)
+    buy_label = (cumulative > 0).astype(np.float64)
+    active_label = (cumulative != 0).astype(np.float64)
 
-    n_active_per_asset = active_label.sum(axis=0)  # (n_a,)
-    n_buyers_per_asset = buy_label.sum(axis=0)  # (n_a,)
+    n_active_per_asset = active_label.sum(axis=0)
+    n_buyers_per_asset = buy_label.sum(axis=0)
 
     with np.errstate(divide="ignore", invalid="ignore"):
         p = np.where(
@@ -123,7 +61,6 @@ def lsv_statistic_per_window(
 
     p_bar = float(np.nanmean(p))
 
-    # AF_i ≈ √( p̄ (1 - p̄) / n_i ) -- binomial-null SD
     with np.errstate(divide="ignore", invalid="ignore"):
         af = np.where(
             n_active_per_asset > 0,
@@ -131,7 +68,7 @@ def lsv_statistic_per_window(
             np.nan,
         )
 
-    h = np.abs(p - p_bar) - af  # (n_a,)
+    h = np.abs(p - p_bar) - af
     return h
 
 
@@ -163,7 +100,6 @@ def lsv_trace(
         out[t - 1] = float(np.nanmean(h))
 
     if stride > 1:
-        # Forward-fill so the trace is dense for downstream alarm computation.
         last_val = np.nan
         for i in range(T):
             if np.isnan(out[i]):
@@ -173,10 +109,6 @@ def lsv_trace(
 
     return out
 
-
-# ----------------------------------------------------------------------------
-# Detector interface
-# ----------------------------------------------------------------------------
 
 @dataclass
 class LSVDetector:
@@ -209,12 +141,9 @@ class LSVDetector:
         """
         trace = self.compute_trace(actions)
 
-        # Build rolling baseline (μ, σ) from a left-window
         T = trace.size
         bw = self.baseline_window
 
-        # Defensive: need at least one full baseline window past the
-        # LSV maturation point.
         first_eligible = self.window + bw
         if T <= first_eligible:
             return None
@@ -242,18 +171,12 @@ class LSVDetector:
         return None
 
 
-# ----------------------------------------------------------------------------
-# Smoke test (run directly)
-# ----------------------------------------------------------------------------
-
 if __name__ == "__main__":
     rng = np.random.default_rng(42)
     T, N, n_a = 1500, 64, 4
 
-    # Subcritical: independent ternary actions, p ≈ 0.33 per category.
     a_sub = rng.choice([-1, 0, 1], size=(T, N, n_a), p=[0.33, 0.34, 0.33])
 
-    # Supercritical: independent until t=800, then 80% buy on asset 0.
     a_super = rng.choice([-1, 0, 1], size=(T, N, n_a), p=[0.33, 0.34, 0.33])
     herd_mask = rng.random((T - 800, N)) < 0.8
     a_super[800:, :, 0] = np.where(herd_mask, 1, a_super[800:, :, 0])
@@ -270,7 +193,6 @@ if __name__ == "__main__":
     elif super_alarm is not None:
         print(f"  alarm fires AFTER event by {super_alarm - 800} steps")
 
-    # Spot-check the trace at known windows
     trace = det.compute_trace(a_super)
     pre_med = float(np.nanmedian(trace[400:600]))
     post_med = float(np.nanmedian(trace[1000:1400]))

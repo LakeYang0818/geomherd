@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 
-from common.tokenizer import effective_vocabulary, NumpyVectorQuantizer, TokenizerConfig
+from common.tokenizer import effective_vocabulary, NumpyVectorQuantizer
 
 
 def test_v_eff_uniform_equals_K():
@@ -18,7 +18,7 @@ def test_v_eff_uniform_equals_K():
     K = 16
     tokens = rng.integers(0, K, size=10_000)
     v = effective_vocabulary(tokens, n_tokens=K)
-    assert abs(v - K) < 1.0    # tolerance for finite samples
+    assert abs(v - K) < 1.0
 
 
 def test_v_eff_collapsed_equals_one():

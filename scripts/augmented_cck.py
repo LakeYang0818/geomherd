@@ -1,33 +1,5 @@
 #!/usr/bin/env python3
-"""
-augmented_cck.py — fit the augmented CCK regression with κ̄_OR as
-the third regressor, on the regenerated v34d trajectory cache.
-
-The base CCK specification (Chang, Cheng & Khorana 2000):
-    CSAD_t = α + β1 |R_m,t| + β2 R_m,t^2 + ε_t
-Herding ⇒ β2 < 0 ("dispersion compresses under coordination").
-
-The augmented specification §5.cck-augmented predicts:
-    CSAD_t = α + β1 |R_m,t| + β2 R_m,t^2 + γ_3 κ̄_OR(t) + ε_t
-GeomHerd's claim: γ_3 < 0 with significance, AND |γ_3| materially
-absorbs the β2 coefficient — i.e., the geometric signal explains the
-herding non-linearity that price-only CCK leaves to β2.
-
-Per-seed: HAC (Newey-West, lag=4) standard errors, two-sided p-values.
-Cross-seed: bootstrap on the median γ_3 across supercritical seeds.
-
-Inputs : cache built by regenerate_v34d_traces.py.
-Outputs:
-    <out-dir>/per_seed_aug_cck.csv
-    <out-dir>/summary.json
-    paper/auto/cck_augmented_macros.tex   (TeX macros for §5.cck-augmented)
-
-Usage:
-    python scripts/augmented_cck.py \\
-        --cache-root MAGeomHerd/results/v34d_traces_cache \\
-        --out-dir   MAGeomHerd/results/v34d_aug_cck \\
-        --tex-out   paper/auto/cck_augmented_macros.tex
-"""
+"""augmented_cck.py — fit the augmented CCK regression with κ̄_OR as the third regressor, on the regenerated v34d trajectory cache."""
 from __future__ import annotations
 
 import argparse

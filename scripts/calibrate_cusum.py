@@ -1,33 +1,5 @@
 #!/usr/bin/env python3
-"""
-calibrate_cusum.py — App. B operating-point sweep for the CUSUM detector.
-
-Sweeps (k_sigma, h_sigma) over a 2-D grid, evaluates each (recall, conditional
-lead, FAR) on the cached v34d trajectories, and emits:
-
-    <out-dir>/calibration_summary.json   — full grid results
-    <out-dir>/calibration_table.tex      — App. B Table N
-    <out-dir>/calibration_recall_lead.png  — plot of recall vs conditional lead
-
-This script reads the cached v34d traces (no re-simulation required). Wall-clock
-~30 minutes on a laptop with default grid (5×5 = 25 cells × ~250 trajectories).
-
-The "headline operating point" is reported as the (k, h) cell with the highest
-geometric mean of recall and (lead / max_lead), conditional on FAR ≤ 0.10.
-This is the empirical analog of the mean-time-to-false-alarm (ARL_0) framing
-used in Page (1954).
-
-Usage:
-    python scripts/calibrate_cusum.py \\
-        --cache-root MAGeomHerd/results/v34d_traces_cache \\
-        --out-dir   MAGeomHerd/results/v34d_calibration_sweep \\
-        --tex-out   paper/auto/calibration_sweep.tex \\
-        --signal    kappa_pos_mean    # or kappa_bar / beta_minus
-
-Default signal is `kappa_bar` (matches the headline detector). For App. B you
-likely want to sweep on `kappa_pos_mean` once Priority 0 confirms it's the
-better signal.
-"""
+"""calibrate_cusum.py — App. B operating-point sweep for the CUSUM detector."""
 from __future__ import annotations
 
 import argparse
@@ -44,10 +16,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-
-# =============================================================================
-# Signal extraction
-# =============================================================================
 
 def _compute_signal(
     actions: np.ndarray,
@@ -133,10 +101,6 @@ def _bootstrap_median(values: List[float], n_boot: int = 5000, seed: int = 11):
     }
 
 
-# =============================================================================
-# Sweep
-# =============================================================================
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache-root", type=Path, required=True)
@@ -170,7 +134,6 @@ def main() -> int:
         print(f"ERROR: no .npz files in cache at {args.cache_root}", file=sys.stderr)
         return 2
 
-    # Stage 1: compute the signal trace once per trajectory (expensive part)
     print(f"  Stage 1: computing {args.signal} traces for {len(files)} trajectories")
     t0 = time.time()
     traces: List[Dict[str, Any]] = []
@@ -203,7 +166,6 @@ def main() -> int:
             eta = (len(files) - i - 1) / max(rate, 1e-3) / 60
             print(f"    [{i+1}/{len(files)}] {elapsed:.0f}s  ETA≈{eta:.1f}min")
 
-    # Stage 2: sweep (k, h) and run alarm on each cached trace (cheap)
     print(f"\n  Stage 2: sweeping {len(args.k_sigmas)} × {len(args.h_sigmas)} = "
           f"{len(args.k_sigmas) * len(args.h_sigmas)} cells over {len(traces)} traces")
 
@@ -251,7 +213,6 @@ def main() -> int:
                 "n_lead": boot["n"],
             })
 
-    # Headline operating point: argmax(recall × normalized_lead) s.t. FAR ≤ max_far
     valid_cells = [c for c in cells
                    if (c["far_sub"] is None or c["far_sub"] <= args.max_far)
                    and np.isfinite(c["median_lead"])]
@@ -289,7 +250,6 @@ def main() -> int:
     out_json.write_text(json.dumps(summary, indent=2, default=str))
     print(f"\n  wrote {out_json}")
 
-    # ---- Headline printout ----
     print("\n  ===== HEADLINE GRID =====")
     print(f"  signal: {args.signal}, direction: {args.direction}, "
           f"baseline_snap_window: {args.baseline_snap_window}")
@@ -306,7 +266,6 @@ def main() -> int:
               f"{c['recall_super']:>7.3f}  {far_s:>6}  {lead_s:>5}  {ci_s:>16}  "
               f"{score_s:>6}{flag}")
 
-    # ---- LaTeX table ----
     if args.tex_out is not None:
         args.tex_out.parent.mkdir(parents=True, exist_ok=True)
         lines = [

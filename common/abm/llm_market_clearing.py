@@ -1,23 +1,4 @@
-"""common/abm/llm_market_clearing.py — Market clearing for the LLM-agent
-simulator (Paper 1 §2.1 LLM-agent substrate).
-
-Aggregates per-agent BUY/SELL/HOLD action streams into per-asset returns
-under three clearing mechanisms:
-
-  * `linear_impact` — total signed order flow → linear price-impact
-    return, parallel to the OnVectorABM mechanism. This is the default
-    and most comparable to the calibrated ABM substrate.
-
-  * `square_root_impact` — Almgren-style sqrt(|Q|)*sign(Q) price-impact,
-    more realistic for large markets but less comparable to OnVectorABM.
-
-  * `proportional_share` — return is the signed buyer share minus seller
-    share with a noise-trader risk premium. Closest analogue to
-    Cont-Bouchaud (2000).
-
-The clearing receives an (N,) action vector a in {-1, 0, +1} and
-returns a scalar return for the asset.
-"""
+"""common/abm/llm_market_clearing.py — Market clearing for the LLM-agent simulator (Paper 1 §2.1 LLM-agent substrate)."""
 
 from __future__ import annotations
 
@@ -26,11 +7,6 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 
 import numpy as np
-
-
-# =============================================================================
-# Config
-# =============================================================================
 
 
 @dataclass
@@ -65,11 +41,6 @@ class MarketClearingConfig:
     """
 
     mechanism: str = "linear_impact"
-    # Liquidity scaling. We want per-step returns roughly in the
-    # ±1-3% range (typical equity stylized fact). For N=100 agents and
-    # signed_demand bounded by ±N, the linear-impact return is
-    # signed/(market_depth*N) so market_depth=10 gives max ±1% per step
-    # at total saturation. Tuned to match Cont (2001) stylized facts.
     market_depth: float = 10.0
     risk_premium: float = 0.0
     initial_price: float = 100.0
@@ -77,11 +48,6 @@ class MarketClearingConfig:
     position_size: float = 1.0
     noise_std: float = 0.001
     execution_cost: float = 0.0
-
-
-# =============================================================================
-# Single-asset clearing
-# =============================================================================
 
 
 def aggregate_orders(actions: np.ndarray) -> Tuple[int, int, int, int]:
@@ -138,14 +104,12 @@ def clear_market_step(
             "mechanism": cfg.mechanism,
         }
 
-    # Mechanism-specific log-return calculation
     if cfg.mechanism == "linear_impact":
         ret = signed / (cfg.market_depth * N)
     elif cfg.mechanism == "square_root_impact":
         ret = math.copysign(math.sqrt(abs(signed)), signed) / (
             cfg.market_depth * math.sqrt(N))
     elif cfg.mechanism == "proportional_share":
-        # Cont-Bouchaud-like: signed share - hedge
         share_buy = n_buy / N
         share_sell = n_sell / N
         ret = (share_buy - share_sell) / cfg.market_depth
@@ -163,11 +127,6 @@ def clear_market_step(
         "n_buy": n_buy, "n_sell": n_sell, "n_hold": n_hold,
         "mechanism": cfg.mechanism,
     }
-
-
-# =============================================================================
-# Multi-step state holder
-# =============================================================================
 
 
 class LLMMarket:
@@ -202,7 +161,6 @@ class LLMMarket:
         self.demand_history = np.zeros(T_max, dtype=int)
 
         if self.cfg.track_positions:
-            # positions: (T_max+1, N) — start at zero (flat)
             self.position_history = np.zeros((T_max + 1, self.N), dtype=float)
         else:
             self.position_history = None
@@ -210,10 +168,6 @@ class LLMMarket:
     @property
     def current_price(self) -> float:
         return float(self.price_history[self._t])
-
-    @property
-    def current_step(self) -> int:
-        return self._t
 
     def positions_at(self, t: Optional[int] = None) -> np.ndarray:
         """Per-agent positions at step t (default = current)."""
@@ -284,7 +238,6 @@ class LLMMarket:
         lo = max(0, t - lookback)
         recent_ret = self.return_history[lo:t]
         recent_dem = self.demand_history[lo:t]
-        # Recent trend: cumulative sign over lookback
         cum_ret = float(recent_ret.sum())
         if abs(cum_ret) < 1e-4:
             trend = "flat"
@@ -303,28 +256,19 @@ class LLMMarket:
         }
 
 
-# =============================================================================
-# Smoke test
-# =============================================================================
-
-
 if __name__ == "__main__":
     print("[llm_market_clearing] smoke test")
 
-    # Synthesize 100 agents over 200 steps with regime change
     rng = np.random.default_rng(0)
     N = 100
     T = 200
 
-    # Test 1: linear impact
     cfg = MarketClearingConfig(mechanism="linear_impact", noise_std=0.001)
     market = LLMMarket(N=N, cfg=cfg, T_max=T, rng=rng)
     for t in range(T):
         if t < 100:
-            # Random uncorrelated actions
             actions = rng.choice([-1, 0, 1], size=N)
         else:
-            # Coordinated buying — herd cascade
             actions = rng.choice([-1, 0, 1], size=N, p=[0.1, 0.3, 0.6])
         market.step(actions)
     print(f"   linear: end price = {market.current_price:.2f}")
@@ -335,7 +279,6 @@ if __name__ == "__main__":
     assert market.return_history[100:].mean() > market.return_history[:100].mean(), \
         "post-shift returns should be more positive"
 
-    # Test 2: market summary tracks state
     summary = market.market_summary(lookback=50)
     print(f"\n   market_summary at end:")
     for k, v in summary.items():
@@ -344,12 +287,10 @@ if __name__ == "__main__":
         else:
             print(f"     {k:>20s}: {v}")
 
-    # Test 3: positions
     if market.cfg.track_positions:
         avg_pos = market.position_history[-1].mean()
         print(f"\n   final avg position = {avg_pos:+.2f} (post-shift was buy-biased, expect > 0)")
 
-    # Test 4: square-root impact gives smaller per-unit-flow returns
     cfg_sqrt = MarketClearingConfig(mechanism="square_root_impact", noise_std=0.0)
     market2 = LLMMarket(N=N, cfg=cfg_sqrt, T_max=T, rng=np.random.default_rng(0))
     for t in range(T):

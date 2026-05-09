@@ -1,12 +1,4 @@
-"""Fig 6 — Vicsek out-of-domain headline curve vs noise η.
-
-Uses Sprint 2 ``v35_vicsek/summary.json`` when present. Per-η AUROC-style
-series may appear as ``eta_levels`` / ``auroc_by_eta``; otherwise we plot the
-rescore bundle ``v35_vicsek_rescore/vicsek_rescore_summary.json`` (median
-geometric score vs η) when available.
-
-Output: paper/figures/fig6_vicsek.png
-"""
+"""Fig 6 — Vicsek out-of-domain headline curve vs noise η."""
 from __future__ import annotations
 
 import json
@@ -21,7 +13,6 @@ from _common import (  # noqa: E402
     safe_get,
 )
 
-# Tuned for manuscript RQ4 row (~one third text width per panel).
 _FS_TITLE = 12.0
 _FS_AXIS = 10.5
 _FS_TICK = 10.0
@@ -99,9 +90,6 @@ def main() -> int:
     packed = _legacy_auroc_curve(summary or {})
     rescore = _rescore_curve()
 
-    # Prefer headline rescore (at_event AUROC / geometry score vs η), then legacy
-    # per-η AUROC series; pooled horizontal AUROC is last-resort (often misleading
-    # on the η axis unless explicitly annotated).
     if rescore is not None:
         etas, meds, rule = rescore
         ax.plot(etas, meds, "o-", color="#1976d2", lw=1.55, markersize=7)
@@ -110,7 +98,6 @@ def main() -> int:
             fontsize=_FS_AXIS,
         )
         ax.set_title(f"Vicsek regime separation ({rule})", fontsize=_FS_TITLE)
-        # Do not overlay headline AUROC here: y is a geometry score, not AUROC.
     elif packed is not None:
         eta_levels, auroc, ci_lo, ci_hi = packed
         auroc_a = np.array([np.nan if v is None else float(v) for v in auroc])
@@ -141,7 +128,6 @@ def main() -> int:
             plt.close(fig2)
             print("  fig6_vicsek.png (minimal)")
             return 0
-        # Pooled AUROC: draw constant band vs η grid so the x-axis matches Vicsek sweep.
         eta_markers = [0.5, 1.0, 1.6, 2.0, 2.5]
         glo_f = float(glo)
         ax.plot(eta_markers, [glo_f] * len(eta_markers), "o-", color="#1976d2",

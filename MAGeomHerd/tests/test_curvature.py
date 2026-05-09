@@ -9,7 +9,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import networkx as nx
 import numpy as np
-import pytest
 
 from common.geometry import (
     OllivierRicciCurvature,
@@ -20,10 +19,6 @@ from common.geometry import (
     TauSingDetector,
 )
 
-
-# ----------------------------------------------------------------------------
-# ORC sanity properties
-# ----------------------------------------------------------------------------
 
 def test_orc_kappa_le_one():
     """Ollivier-Ricci κ on a connected graph must satisfy κ ≤ 1 for every edge."""
@@ -86,10 +81,6 @@ def test_compute_geometric_metrics_shapes():
         assert key in m
 
 
-# ----------------------------------------------------------------------------
-# Pinch points + τ_sing
-# ----------------------------------------------------------------------------
-
 def test_pinch_detection_finds_bridge():
     G = nx.Graph()
     A = list(range(4)); B = list(range(4, 8))
@@ -121,7 +112,6 @@ def test_tau_sing_detector_calibrates_and_fires():
     det.calibrate()
     assert det.kappa_star is not None and det.kappa_star > 0
 
-    # Inject a strong negative spike → must fire
     fired = None
     for t in range(100, 200):
         v = -1.0 if t == 120 else rng.normal(0.0, 0.05)

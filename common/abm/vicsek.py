@@ -1,33 +1,8 @@
-"""
-Vicsek (1995) self-propelled particles — cross-domain demonstrator for
-Paper 1 Diagnostic D6.
-
-Standard 2-D Vicsek model: N particles move at constant speed v_0 in a
-periodic square box of side L. At each timestep each particle aligns its
-velocity to the average direction of neighbours within radius r, plus
-angular noise η drawn uniformly from [-η/2, η/2].
-
-The model exhibits a noise-driven order-disorder phase transition:
-  η > η_c  →  disordered (low polarization)
-  η < η_c  →  ordered (flocking; high polarization)
-
-Order parameter:  φ(t) = |Σ_i v_i(t)| / (N v_0)
-
-The interaction graph at time t is the radius-r proximity graph; this is
-exactly the object Paper 1's curvature diagnostics consume.
-
-This is a single-file, NumPy-only, fully vectorised implementation. Runs
-N=1000, T=2000 in ≲ 30 s on a laptop CPU.
-
-References
-----------
-Vicsek, Czirók, Ben-Jacob, Cohen, Shochet (PRL 1995, 75:1226)
-Grégoire & Chaté (PRL 2004) — finite-size scaling of the transition
-"""
+"""Vicsek (1995) self-propelled particles — cross-domain demonstrator for Paper 1 Diagnostic D6."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import List, Optional
 
 import networkx as nx
@@ -58,10 +33,10 @@ class VicsekParams:
     seed : int or None
     """
     N: int = 1000
-    L: float = 32.0      # density ρ = N/L² ≈ 1
+    L: float = 32.0
     v0: float = 0.5
     r: float = 1.0
-    eta: float = 2.0     # near-critical default
+    eta: float = 2.0
     T: int = 2000
     dt: float = 1.0
     seed: Optional[int] = None
@@ -81,18 +56,13 @@ class VicsekModel:
 
     def _init_state(self):
         p = self.params
-        # Positions uniform in [0, L)²
         self.positions = self.rng.uniform(0.0, p.L, size=(p.N, 2))
-        # Headings uniform in [-π, π)
         self.theta = self.rng.uniform(-np.pi, np.pi, size=p.N)
-        # Velocity vectors (kept consistent with theta)
         self._update_velocities()
-        # Trajectory storage
         self._t = 0
         self.theta_history: List[np.ndarray] = []
         self.position_history: List[np.ndarray] = []
         self.polarization_history: List[float] = []
-        # Cell list parameters
         self._n_cells = max(1, int(np.floor(p.L / p.r)))
         self._cell_size = p.L / self._n_cells
 
@@ -101,7 +71,6 @@ class VicsekModel:
             [np.cos(self.theta), np.sin(self.theta)]
         )
 
-    # ── Cell-list based neighbour finding (O(N) per step) ─────────────────────
 
     def _build_cell_list(self) -> dict:
         cells: dict = {}
@@ -132,13 +101,11 @@ class VicsekModel:
                 continue
             cand_arr = np.asarray(candidates, dtype=int)
             d = self.positions[cand_arr] - self.positions[i]
-            # minimum-image periodic boundary
             d -= p.L * np.round(d / p.L)
             mask = np.einsum("ij,ij->i", d, d) <= p.r * p.r
             nbrs[i] = cand_arr[mask]
         return nbrs
 
-    # ── Public API ───────────────────────────────────────────────────────────
 
     def step(self) -> dict:
         """Advance one Vicsek timestep."""
@@ -146,7 +113,6 @@ class VicsekModel:
         cells = self._build_cell_list()
         nbrs = self._neighbour_indices(cells)
 
-        # Vectorised heading update via per-particle averaged sin/cos.
         new_theta = np.zeros_like(self.theta)
         for i in range(p.N):
             ix = nbrs[i]
@@ -157,12 +123,10 @@ class VicsekModel:
             mean_cos = float(np.cos(self.theta[ix]).mean())
             new_theta[i] = np.arctan2(mean_sin, mean_cos)
 
-        # Add scalar angular noise
         noise = self.rng.uniform(-p.eta / 2.0, p.eta / 2.0, size=p.N)
         self.theta = (new_theta + noise + np.pi) % (2 * np.pi) - np.pi
 
         self._update_velocities()
-        # Position update with periodic boundary
         self.positions = (self.positions + self.velocities * p.dt) % p.L
 
         phi = float(np.linalg.norm(self.velocities.sum(axis=0)) / (p.N * p.v0))
@@ -228,7 +192,7 @@ def eta_sweep(
       * one mid-trajectory snapshot for graph analysis
     """
     if L is None:
-        L = float(np.sqrt(N))  # density ρ = 1
+        L = float(np.sqrt(N))
     out: dict = {"eta": np.asarray(eta_values), "seeds": list(range(n_seeds)),
                  "polarization": np.zeros((len(eta_values), n_seeds)),
                  "graphs": [[None] * n_seeds for _ in range(len(eta_values))],
@@ -244,7 +208,6 @@ def eta_sweep(
             res = model.simulate(snapshot_every=snapshot_every)
             phi = res["polarization"]
             out["polarization"][ei, s] = float(phi[-len(phi) // 4:].mean())
-            # Take a mid-trajectory snapshot for graph analysis
             out["graphs"][ei][s] = model.get_interaction_graph()
             out["snapshots"][ei][s] = (model.positions.copy(), model.theta.copy())
             if verbose:

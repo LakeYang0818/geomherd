@@ -2,26 +2,6 @@
 # run_ablations_A02_A10.sh
 # -----------------------------------------------------------------------------
 # Runs the seven outstanding ablations A02-A10 in sequence (A01 cosine-edge is
-# already complete on disk). Each ablation produces a full results bundle in
-# MAGeomHerd/results/ablations/AXX_<name>/ which the build_ablation_table.py
-# script later aggregates into Table 4.
-#
-# A06_zscore vs A07_cusum is the LOAD-BEARING comparison for the v2->v3 pivot:
-# §7 of the manuscript pre-commits "we expect z-score to lose 50–80% of the
-# lead time, validating the choice of CUSUM as the primary detector." If
-# A06 - A07 does not show z-score losing meaningful lead time, the entire
-# detector-swap framing of v3 needs to be rewritten. Run these two FIRST so
-# we know early.
-#
-# Wall-clock estimate per cell (66 agents × 80 seeds × 5 sweep values = 400
-# trajectories, with LP W_1 and snap_every=10): ~45-90 minutes on a 4-worker
-# laptop. Total for 7 ablations: ~6-10 hours. Run overnight or on EC2.
-#
-# Usage:
-#   bash scripts/run_ablations_A02_A10.sh                  # all of A02-A10
-#   bash scripts/run_ablations_A02_A10.sh A06_zscore       # one cell
-#   ABLATION_DRY_RUN=1 bash scripts/run_ablations_A02_A10.sh   # print only
-# -----------------------------------------------------------------------------
 
 set -euo pipefail
 
@@ -33,8 +13,6 @@ RESULTS_DIR="MAGeomHerd/results/ablations"
 LOG_ROOT="$RESULTS_DIR/_logs_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$LOG_ROOT"
 
-# Order matters: detector swap (A06, A07, A08, A09) first because they are
-# load-bearing for §7. Geometry ablations after.
 DEFAULT_ABLATIONS=(
     A06_zscore
     A07_cusum
@@ -47,7 +25,6 @@ DEFAULT_ABLATIONS=(
     A10_no_tau_sing
 )
 
-# Allow caller to specify a subset
 if [[ $# -gt 0 ]]; then
     ABLATIONS=("$@")
 else
@@ -56,7 +33,6 @@ fi
 
 DRY_RUN="${ABLATION_DRY_RUN:-0}"
 
-# A "complete" bundle is one with all of the headline JSONs present.
 needed_files=(
     diagnostics_health.json
     lead_times_summary.json
@@ -98,9 +74,6 @@ run_one() {
     echo "[RUN]  $cell: $(date)" | tee -a "$log"
     mkdir -p "$out"
 
-    # E1 reads the config and writes the full bundle to --out-dir.
-    # -u / PYTHONUNBUFFERED: progress lines appear immediately when tee'd to $log
-    # (default block-buffering hides output for a long time on Mac/Linux).
     if ! PYTHONUNBUFFERED=1 python3 -u -m MAGeomHerd.experiments.E1_lead_time_headtohead \
             --config "$cfg" \
             --out-dir "$out" \
@@ -109,7 +82,6 @@ run_one() {
         return 2
     fi
 
-    # Verify all required files appeared.
     if ! is_complete "$out"; then
         echo "[INCOMPLETE] $cell: missing output files" | tee -a "$log"
         ls -la "$out" >> "$log"
@@ -120,7 +92,6 @@ run_one() {
     return 0
 }
 
-# ---- main loop ----
 echo "Ablation sweep starting: ${#ABLATIONS[@]} cells"
 echo "Logs at: $LOG_ROOT"
 echo ""
@@ -146,7 +117,6 @@ if [[ $fail_n -gt 0 ]]; then
     echo "  failed cells: ${failures[*]}"
 fi
 
-# Aggregate into the LaTeX ablation table.
 if [[ -f "scripts/build_ablation_table.py" ]] && [[ $fail_n -eq 0 ]]; then
     echo ""
     echo "Building ablation table..."

@@ -1,43 +1,4 @@
-r"""
-common/diagnostics/cusum_slope_detector.py — lead-time-positive detector
-that replaces the legacy z-score rule for both upward and downward
-directions on the agent-graph curvature signal.
-
-Why this module exists
-----------------------
-The previous z-score detector achieved med_lead = -207 (post-event firing)
-on the downward direction at k=1.0, abs/down. This is exactly the
-critical-slowing-down regime that Scheffer 2009 identifies as the canonical
-slow-drift-toward-tipping pattern; Page 1954's CUSUM is the optimal
-sequential detector for this regime, dramatically outperforming Shewhart
-z-score charts on lead time. We use:
-
-  - Upward direction (herding side, $\bar{\kappa}_{OR}^{+}$):
-      one-sided CUSUM only.
-
-  - Downward direction (contagion-bridge side, $\beta_{-}$):
-      OR-combination of one-sided CUSUM and Kendall-tau slope test. The
-      CUSUM accumulates evidence on the level of bridge emergence; the
-      Kendall-tau test accumulates evidence on its trend; the OR is
-      robust to either signal alone being noisy.
-
-References
-----------
-- Page (1954). "Continuous Inspection Schemes." Biometrika 41:100-115.
-- Scheffer et al. (2009). "Early-warning signals for critical transitions."
-  Nature 461:53-59.
-- Bury et al. (2021, 2023). Deep-learning EWS papers. PNAS / Nat. Comm.
-
-Interface
----------
-Conforms to the common/baselines/ detector convention used elsewhere in
-the head-to-head harness:
-
-    detector.compute_alarm_t(trace) -> Optional[int]    # first alarm step
-
-For a full diagnostic dump (per-step CUSUM stat and slope stat), call
-compute_full_trace(trace) instead.
-"""
+"""common/diagnostics/cusum_slope_detector.py — lead-time-positive detector that replaces the legacy z-score rule for both upward and downward directions on the agent-graph curvature signal."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -45,10 +6,6 @@ from typing import Optional, Tuple
 
 import numpy as np
 
-
-# ============================================================================
-# Helpers
-# ============================================================================
 
 def _kendall_tau(y: np.ndarray) -> float:
     """
@@ -81,7 +38,6 @@ def _kendall_tau(y: np.ndarray) -> float:
     except Exception:
         pass
 
-    # Fallback O(n^2)
     concordant = 0
     discordant = 0
     for i in range(n - 1):
@@ -119,10 +75,6 @@ def _baseline_stats(
         return mu, 1e-12
     return mu, sd
 
-
-# ============================================================================
-# CUSUM detector (one-sided, scalar trace)
-# ============================================================================
 
 @dataclass
 class OneSidedCUSUM:
@@ -183,21 +135,16 @@ class OneSidedCUSUM:
                 continue
             if self.direction == "up":
                 S[t] = max(0.0, S[t - 1] + (x - mu - k))
-            else:  # down
+            else:
                 S[t] = max(0.0, S[t - 1] + (mu - x - k))
             if alarm_t is None and S[t] > h:
                 alarm_t = int(t)
-                # don't break: keep filling S for diagnostic purposes
         return S, alarm_t
 
     def compute_alarm_t(self, trace: np.ndarray) -> Optional[int]:
         _S, alarm_t = self.compute_full_trace(trace)
         return alarm_t
 
-
-# ============================================================================
-# Kendall-tau slope detector (rolling window)
-# ============================================================================
 
 @dataclass
 class KendallTauSlope:
@@ -212,7 +159,7 @@ class KendallTauSlope:
     """
     tau_window: int = 80
     tau_thresh: float = 0.5
-    direction: str = "up"  # "up" => positive trend; "down" => negative trend
+    direction: str = "up"
     baseline_window: int = 200
 
     def __post_init__(self):
@@ -247,10 +194,6 @@ class KendallTauSlope:
         return alarm_t
 
 
-# ============================================================================
-# OR-combined dual detector (CUSUM ∨ Kendall-tau)
-# ============================================================================
-
 @dataclass
 class CusumPlusSlopeDetector:
     """
@@ -269,19 +212,10 @@ class CusumPlusSlopeDetector:
     tau_thresh: float = 0.5
 
     def __post_init__(self):
-        # For the contagion side, $\beta_-$ is a fraction in [0,1] that
-        # we expect to RISE as bridges emerge; we therefore set both
-        # CUSUM and tau to "up" direction even though the curvature SIGN
-        # of the underlying edges is negative.
-        # Keep the constructor API direction-agnostic for upward use.
         if self.direction not in ("up", "down"):
             raise ValueError(f"direction must be 'up' or 'down', got {self.direction!r}")
 
     def _cusum_direction(self) -> str:
-        # When monitoring beta_-(t) with direction="down" of the curvature sign,
-        # the trace itself is RISING, so CUSUM is "up". When monitoring
-        # \bar{kappa}^+(t) with direction="up", the trace is also rising.
-        # In both cases, CUSUM direction is "up" on the trace.
         return "up"
 
     def _tau_direction(self) -> str:
@@ -311,7 +245,6 @@ class CusumPlusSlopeDetector:
         S, alarm_cusum = cusum.compute_full_trace(trace)
         tau_t, alarm_tau = tau.compute_full_trace(trace)
 
-        # OR-combine: alarm at the earliest of (alarm_cusum, alarm_tau)
         if alarm_cusum is None and alarm_tau is None:
             alarm_t = None
         elif alarm_cusum is None:
@@ -328,20 +261,14 @@ class CusumPlusSlopeDetector:
         return alarm_t
 
 
-# ============================================================================
-# Smoke test
-# ============================================================================
-
 if __name__ == "__main__":
     rng = np.random.default_rng(42)
     T = 1500
     event_t = 800
-    shift_size = 1.0  # canonical 1-sigma sustained mean shift
+    shift_size = 1.0
 
-    # Subcritical: stationary noise, mu=0, sigma=1
     trace_sub = rng.standard_normal(T)
 
-    # Supercritical: sustained 1-sigma shift starting at t=600 (200 steps before event)
     trace_super = rng.standard_normal(T)
     trace_super[600:] += shift_size
 
@@ -374,21 +301,10 @@ if __name__ == "__main__":
     else:
         print(f"  super alarm: never fired")
 
-    # Property assertions:
-    # (1) On supercritical: must fire BEFORE event_t at all
     assert a_sup is not None and a_sup < event_t, \
         f"CUSUM should fire BEFORE event_t={event_t}, got {a_sup}"
-    # (2) On supercritical: must fire AFTER drift-onset (t=600) — we should
-    #     not be detecting random walks of the CUSUM stat in the first 600 steps.
     assert a_sup >= 600, \
         f"CUSUM fired before drift onset at t=600: alarm at {a_sup} (false-positive on null phase)"
-    # NOTE: ARL_0 is ~930 at h=5sigma but it is an EXPECTED run length, not
-    # a guarantee for any single null trace. With seed=42 the null trace
-    # happens to fire at ~310, comparable to the supercritical alarm at ~610.
-    # The property that matters operationally (and that is calibrated on the
-    # real CWS data via tools/calibrate_cusum.py) is the SEPARATION of mean
-    # alarm times across MANY null vs MANY drifted traces, not single-trace
-    # ordering. We do NOT assert that here.
     print("  ok: lead > 0, alarm post drift-onset")
 
     print("\n=== Kendall-tau slope behavior ===")

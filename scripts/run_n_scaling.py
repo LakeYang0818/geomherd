@@ -1,65 +1,5 @@
 #!/usr/bin/env python3
-"""
-run_n_scaling.py — defang the "N=66 is small" reviewer attack.
-
-Sweeps the agent population $N$ at fixed $\\kappa/\\kappa_c = 1.8$ on the
-CWS substrate and reports lead time $\\Delta$, AUROC, recall, and FAR
-per $N$. We use 20 seeds per $N$ (rather than the full 80) to keep
-total compute within an overnight EC2 budget; on a 64-core box the full
-sweep runs in roughly 2--3 hours.
-
-Pipeline
---------
-  On a laptop after EC2 runs, **sync S3 results before aggregating** so
-  ``per_trajectory.csv`` matches cloud outputs::
-
-      bash cloud/laptop/5_pull_results.sh
-      # or only E2 bundles + aggregate in one shot:
-      bash scripts/sync_then_aggregate_n_scaling.sh
-
-  1. Generate per-N configs by deep-copying the v34d-binary headline
-     YAML, overriding ``substrates.cws.params.N_noise`` (and ``N_fund`` to
-     preserve the 10:1 noise:fund ratio), pinning the sweep to a single
-     supercritical value, capping ``n_seeds_per_value``, and rerouting
-     ``output_dir``.
-  2. Invoke ``python -m MAGeomHerd.parallel_seed_runner --config …``
-     once per generated config (``driver.py`` is a library facade only).
-  3. Aggregate ``per_trajectory.csv`` from each per-N output directory
-     into a single summary JSON + a LaTeX macro file.
-
-The runs themselves are launched by a shell wrapper (run_n_scaling.sh) so
-that long jobs stay under nohup; this script does the *config generation*
-and *aggregation* phases idempotently.
-
-Usage
------
-    # Phase 1 — binary (headline threshold) per-N configs
-    python scripts/run_n_scaling.py generate \\
-        --N-values 66 200 500 \\
-        --kappa 1.8 \\
-        --n-seeds 20
-
-    # Phase 2 — run + aggregate (binary)
-    bash scripts/run_n_scaling.sh
-
-    # kNN diagnostic (runs in parallel as a second job — distinct output dirs)
-    python scripts/run_n_scaling.py generate --variant knn \\
-        --N-values 66 200 500 --kappa 1.8 --n-seeds 20
-    python scripts/run_n_scaling.py emit-runner --variant knn \\
-        --N-values 66 200 500 --kappa 1.8
-    bash scripts/run_n_scaling_knn.sh
-
-Notes
------
-* $\\kappa_c = n_{\\rm assets}$ on the CWS substrate (see
-  ``build_abm_for_seed`` in E1_lead_time_headtohead.py); $\\kappa_c$ is
-  *not* a function of $N$, so a fixed $\\kappa/\\kappa_c = 1.8$ keeps
-  every run at the same supercriticality regardless of $N$.
-* The runtime cost scales as $O(N^2)$ per snapshot (the agent graph
-  is dense $N \\times N$ before sparsification). At $N = 500$, with
-  the same $T = 1200$ and ``snap_every = 10``, a single seed takes
-  $\\approx$30--60 s on EC2, vs $\\approx$2 s at $N = 66$.
-"""
+"""run_n_scaling.py — defang the "N=66 is small" reviewer attack."""
 from __future__ import annotations
 
 import argparse
@@ -85,10 +25,6 @@ def _default_base_config(variant: str) -> Path:
     return root / "E1_headtohead_v34d_cws_binary.yaml"
 
 
-# ---------------------------------------------------------------------------
-# Phase 1 — config generation
-# ---------------------------------------------------------------------------
-
 def _per_n_config_path(N: int, variant: str = "binary") -> Path:
     if variant == "knn":
         return REPO_ROOT / "MAGeomHerd" / "configs" / f"E2_n_scaling_knn_N{int(N)}.yaml"
@@ -109,7 +45,7 @@ def _split_n_into_noise_and_fund(N: int, base_n_fund: int = 6,
     the system's character (noise-to-fundamental balance) doesn't drift
     while we vary scale.
     """
-    ratio = base_n_noise / max(1, base_n_fund)   # 10.0 for the headline
+    ratio = base_n_noise / max(1, base_n_fund)
     n_fund = max(1, int(round(N / (ratio + 1.0))))
     n_noise = int(N - n_fund)
     return {"N_noise": int(n_noise), "N_fund": int(n_fund)}
@@ -119,14 +55,12 @@ def _generate_one_config(base_cfg: Dict[str, Any], N: int, kappa: float,
                          n_seeds: int, out_path: Path, variant: str = "binary") -> None:
     cfg = copy.deepcopy(base_cfg)
 
-    # Identity
     if variant == "knn":
         cfg["experiment_id"] = f"E2_n_scaling_knn_N{int(N)}"
     else:
         cfg["experiment_id"] = f"E2_n_scaling_N{int(N)}"
     cfg["output_dir"] = str(_per_n_output_dir(N, variant).relative_to(REPO_ROOT))
 
-    # Substrate params: only N varies
     cws = cfg["substrates"]["cws"]
     base_noise = int(cws["params"].get("N_noise", 60))
     base_fund = int(cws["params"].get("N_fund", 6))
@@ -135,17 +69,14 @@ def _generate_one_config(base_cfg: Dict[str, Any], N: int, kappa: float,
     cws["params"]["N_noise"] = split["N_noise"]
     cws["params"]["N_fund"] = split["N_fund"]
 
-    # Single supercritical sweep value, capped seed count
     cfg["sweep"]["values"] = [float(kappa)]
     cfg["sweep"]["n_seeds_per_value"] = int(n_seeds)
     if "quick" in cfg:
         cfg["quick"]["n_seeds_per_value"] = int(n_seeds)
 
-    # Disable LLM substrate just in case it's enabled in the base
     if "llm_agent" in cfg.get("substrates", {}):
         cfg["substrates"]["llm_agent"]["enabled"] = False
 
-    # Gating: don't fail the whole run on individual N's gate
     if "gate" in cfg:
         cfg["gate"]["on_fail"] = "log_only"
 
@@ -176,10 +107,6 @@ def cmd_generate(args: argparse.Namespace) -> int:
         print("  next: bash scripts/run_n_scaling.sh")
     return 0
 
-
-# ---------------------------------------------------------------------------
-# Phase 2 — generate the shell wrapper
-# ---------------------------------------------------------------------------
 
 def cmd_emit_runner(args: argparse.Namespace) -> int:
     """Emit a shell script that runs parallel_seed_runner once per config.
@@ -214,7 +141,6 @@ def cmd_emit_runner(args: argparse.Namespace) -> int:
         N = int(m.group(1)) if m else int(re.search(r"N(\d+)", cfg.name).group(1))
         lines += [
             f"echo \"[N={N}] starting...\"",
-            # macOS: add --serial if ProcessPool workers hang on spawn.
             f"\"$PYTHON\" -m MAGeomHerd.parallel_seed_runner --config {rel} 2>&1 "
             f"| tee \"$LOG_DIR/N{N}.log\"",
             f"echo \"[N={N}] done\"",
@@ -235,10 +161,6 @@ def cmd_emit_runner(args: argparse.Namespace) -> int:
     print(f"  wrote {runner}")
     return 0
 
-
-# ---------------------------------------------------------------------------
-# Phase 3 — aggregation
-# ---------------------------------------------------------------------------
 
 def _read_per_traj(csv_path: Path) -> List[Dict[str, str]]:
     if not csv_path.exists():
@@ -310,7 +232,6 @@ def _geomherd_auroc_from_panel(out_dir: Path) -> Dict[str, Any]:
 
 def _pivot_long_per_trajectory(rows: List[Dict[str, str]], kappa: float):
     """Build one record per (substrate, sweep, seed) from long CSV rows."""
-    from collections import defaultdict
 
     groups: Dict[tuple, Dict[str, Any]] = {}
     for r in rows:
@@ -381,7 +302,6 @@ def _aggregate_per_traj(rows: List[Dict[str, str]], kappa: float,
                                  if fired_alarm else None),
         }
 
-    # ----- legacy wide-format rows (one row per trajectory) -----
     delta_w: List[float] = []
     auroc_w: List[float] = []
     fired_event_w: List[int] = []
@@ -467,7 +387,6 @@ def cmd_aggregate(args: argparse.Namespace) -> int:
     out.write_text(json.dumps(summary, indent=2))
     print(f"  wrote {out}")
 
-    # Macros
     macros.parent.mkdir(parents=True, exist_ok=True)
 
     def _f(x, fmt="{:.0f}"):
@@ -477,7 +396,6 @@ def cmd_aggregate(args: argparse.Namespace) -> int:
     for N in args.N_values:
         d = summary["by_N"].get(int(N), {}).get("delta", {})
         a = summary["by_N"].get(int(N), {}).get("auroc", {})
-        # Names contain digits; define via \csname...\endcsname (see paper/main.tex wrappers).
         ns = str(int(N))
         lines += [
             r"\expandafter\providecommand\csname scaleDeltaN" + ns + r"\endcsname{"
@@ -496,10 +414,6 @@ def cmd_aggregate(args: argparse.Namespace) -> int:
     print(f"  wrote {macros}")
     return 0
 
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])

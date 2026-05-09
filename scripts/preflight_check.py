@@ -1,35 +1,10 @@
 #!/usr/bin/env python3
-"""
-preflight_check.py — verify the GeomHerd v3.1 paper is shippable.
-
-Two checks, run together:
-
-  1. PRODUCER CHECK: every JSON / artifact the paper depends on is on disk
-     and parseable. Categorized by tier (T1 = blocking, T2 = blocking,
-     T3 = appendix, T4 = deferred-OK, T5 = bookkeeping).
-
-  2. MANUSCRIPT CHECK: scan all .tex files under paper/ for placeholder
-     markers (TBD, provisional, sprintTwo, [ASSUMED], textsc{n/a}) and
-     report their locations.
-
-Exit code:
-  0 = shippable (all T1+T2 producers present, no TBD/placeholder markers
-      outside of explicitly-deferred-with-comment regions)
-  1 = blocking issues remain (missing T1/T2 producer or TBD in main text)
-  2 = soft warnings only (T3/T4 partial, but T1/T2 OK)
-
-Usage:
-    cd /path/to/geom-herd-traders-1
-    python scripts/preflight_check.py
-    python scripts/preflight_check.py --strict   # T3 misses also fail
-    python scripts/preflight_check.py --json     # machine-readable output
-"""
+"""preflight_check.py — verify the GeomHerd v3.1 paper is shippable."""
 from __future__ import annotations
 
 import argparse
 import json
 import re
-import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,22 +13,17 @@ from typing import Any, Dict, List, Tuple
 REPO = Path(__file__).resolve().parents[1]
 
 
-# =============================================================================
-# Producer expectations
-# =============================================================================
-
 @dataclass
 class Producer:
-    tier: str                # "T1" / "T2" / "T3" / "T4" / "T5"
-    path: str                # relative to repo root
+    tier: str
+    path: str
     description: str
     must_have_keys: List[str] = field(default_factory=list)
-    glob: bool = False       # True if path is a glob pattern (count check)
-    min_count: int = 1       # for glob, the minimum files expected
+    glob: bool = False
+    min_count: int = 1
 
 
 PRODUCERS: List[Producer] = [
-    # ---- Tier 1: load-bearing for headline ----
     Producer("T1", "MAGeomHerd/results/E1_v34d_cws_binary/extended_metrics_panel.json",
              "v34d 7-axis evaluation panel",
              must_have_keys=["geomherd_kappa_bar"]),
@@ -77,10 +47,7 @@ PRODUCERS: List[Producer] = [
              "κ̄⁺_OR Priority 0 diagnostic — DECIDES Table 3 row 1"),
     Producer("T1", "MAGeomHerd/results/ablations/A07_cusum/lead_times_summary.json",
              "A07 CUSUM ablation — load-bearing for v3 detector pivot"),
-    # ---- Tier 2: defensible-weakness paragraphs are manuscript-only, no producer ----
-    # (See manuscript scan section below)
 
-    # ---- Tier 3: appendix-supporting ----
     Producer("T3", "MAGeomHerd/results/sprint_2/v35_vicsek/summary.json",
              "Vicsek raw aggregator output"),
     Producer("T3", "MAGeomHerd/results/sprint_2/v35_vicsek_rescore/vicsek_rescore_summary.json",
@@ -96,11 +63,9 @@ PRODUCERS: List[Producer] = [
     Producer("T3", "MAGeomHerd/results/v34d_calibration_sweep/calibration_summary.json",
              "App. B CUSUM calibration sweep"),
 
-    # ---- Tier 4: deferred — checked but not blocking ----
     Producer("T4", "MAGeomHerd/results/sprint_2/v35_ctz_path_a/summary.json",
              "CTZ Path A full head-to-head (deferred OK)"),
 
-    # ---- T5: bookkeeping outputs ----
     Producer("T5", "paper/auto/beta_minus_macros.tex",
              "β⁻ macros (must be regen'd after subcritical extension)"),
     Producer("T5", "paper/auto/ablation_table.tex",
@@ -109,18 +74,11 @@ PRODUCERS: List[Producer] = [
              "Sprint 2 macros patch"),
 ]
 
-# Ablation cells specifically (separate from T1 listing for clarity)
 ABLATION_CELLS = ["A01_cosine_edge", "A02_window_50", "A03_window_200",
                   "A04_sinkhorn", "A05_no_sign_decomp", "A06_zscore",
                   "A07_cusum", "A08_ewma", "A09_slope_only", "A10_no_tau_sing"]
 
 
-# =============================================================================
-# Manuscript placeholder patterns
-# =============================================================================
-
-# Patterns indicating an unfinished claim. The "category" determines whether
-# a hit is a hard fail (T1/T2 blocker) or a soft warning.
 MANUSCRIPT_PATTERNS: List[Tuple[str, re.Pattern, str]] = [
     ("hard", re.compile(r"\\textit\{TBD\}"),                   r"\textit{TBD}"),
     ("hard", re.compile(r"\\provisional\{[^}]*\}"),            r"\provisional{...}"),
@@ -132,19 +90,13 @@ MANUSCRIPT_PATTERNS: List[Tuple[str, re.Pattern, str]] = [
     ("soft", re.compile(r"\\textsc\{n/a\}"),                   r"\textsc{n/a} (β⁻ caveat active)"),
     ("soft", re.compile(r"\bFIXME\b"),                         "FIXME"),
     ("soft", re.compile(r"\bXXX\b"),                            "XXX"),
-    # TODOs are common but worth surfacing
     ("info", re.compile(r"\bTODO\b"),                          "TODO"),
 ]
 
 
-# =============================================================================
-# Producer check
-# =============================================================================
-
 def _check_producer(p: Producer) -> Dict[str, Any]:
     abs_path_str = p.path
     if p.glob:
-        # Treat as glob pattern relative to REPO
         from glob import glob
         matches = glob(str(REPO / p.path))
         n = len(matches)
@@ -214,19 +166,12 @@ def _check_ablation_cells() -> List[Dict[str, Any]]:
     return out
 
 
-# =============================================================================
-# Manuscript check
-# =============================================================================
-
 def _scan_manuscript(paper_root: Path) -> List[Dict[str, Any]]:
     findings: List[Dict[str, Any]] = []
     if not paper_root.exists():
         return findings
     tables_dir = paper_root / "tables"
     for tex_path in sorted(paper_root.rglob("*.tex")):
-        # paper/tables/*.tex — fragments from MAGeomHerd/paper_assets/tables/
-        # generate_tables.py. main.tex does not \input{} these; placeholders
-        # here reflect optional Sprint 3/4 outputs, not camera-ready prose.
         try:
             tex_path.relative_to(tables_dir)
             continue
@@ -237,8 +182,6 @@ def _scan_manuscript(paper_root: Path) -> List[Dict[str, Any]]:
         except Exception:
             continue
         for line_no, line in enumerate(text.splitlines(), 1):
-            # Strip comments — % to end of line — for matching, but keep them
-            # for context display
             stripped = re.sub(r"(?<!\\)%.*$", "", line)
             for category, pattern, label in MANUSCRIPT_PATTERNS:
                 if pattern.search(stripped):
@@ -251,10 +194,6 @@ def _scan_manuscript(paper_root: Path) -> List[Dict[str, Any]]:
                     })
     return findings
 
-
-# =============================================================================
-# Reporting
-# =============================================================================
 
 def _print_producer_table(results: List[Dict[str, Any]],
                           ablation_results: List[Dict[str, Any]]) -> None:
@@ -324,12 +263,10 @@ def main() -> int:
             "ablations": ablation_results,
             "manuscript": manuscript_findings,
         }, indent=2))
-        # determine exit code
     else:
         _print_producer_table(producer_results, ablation_results)
         _print_manuscript_findings(manuscript_findings)
 
-    # ---- exit code logic ----
     blocking = []
     soft = []
 

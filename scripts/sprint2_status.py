@@ -1,26 +1,5 @@
 #!/usr/bin/env python3
-"""
-sprint2_status.py — one-screen summary of Sprint 2 substrate gates.
-
-Reads (if present):
-  MAGeomHerd/results/sprint_2/v35_ctz_path_a/summary.json
-  MAGeomHerd/results/sprint_2/v35_llm_agent/summary.json
-  MAGeomHerd/results/sprint_2/v35_realdata/summary.json
-  MAGeomHerd/results/sprint_2/v35_vicsek/summary.json
-  MAGeomHerd/results/sprint_2/cross_substrate_summary.json
-
-…and prints, per substrate, the three quantities that decide the gate
-under both modes:
-  fire_rate, marginal_cond_median_lead, headline_delta (median + ci excludes 0).
-
-Plus a one-line verdict that maps to the §8 playbook in MASTERPLAN v3.3.
-
-This script is a reader, not a writer. It mutates nothing and is safe to
-run mid-EC2-pull.
-
-Usage:
-    python scripts/sprint2_status.py [--repo-root .]
-"""
+"""sprint2_status.py — one-screen summary of Sprint 2 substrate gates."""
 from __future__ import annotations
 
 import argparse
@@ -43,7 +22,7 @@ def _fmt_num(x, fmt=".2f", missing="—"):
     if x is None:
         return missing
     try:
-        if not (x == x):  # NaN
+        if not (x == x):
             return missing
     except Exception:
         return missing
@@ -94,7 +73,6 @@ def _summarize(label: str, summary: Optional[dict]) -> None:
           f"CI=[{_fmt_num(delta_ci_lo, '.1f')}, {_fmt_num(delta_ci_hi, '.1f')}]  "
           f"n_paired={n_paired}  ci_excludes_zero={ci_ex0}")
 
-    # Verdict triage — points at MASTERPLAN.md §8 sub-section
     if verdict == "PASS":
         print("    → PASS. No action needed.")
         return

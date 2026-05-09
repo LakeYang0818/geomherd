@@ -18,7 +18,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-# Pin BLAS in the parent before yaml/driver pull in NumPy / SciPy / POT.
 _BLAS_ENV_VARS = (
     "OMP_NUM_THREADS",
     "MKL_NUM_THREADS",
@@ -54,10 +53,6 @@ from MAGeomHerd.driver import (  # noqa: E402
 log = logging.getLogger("E1.parallel")
 
 
-# =============================================================================
-# Worker init: pin BLAS threads
-# =============================================================================
-
 def _pin_blas_threads_in_worker() -> None:
     """ProcessPoolExecutor initializer — pin every BLAS family to 1 thread.
 
@@ -68,18 +63,12 @@ def _pin_blas_threads_in_worker() -> None:
     """
     for k in _BLAS_ENV_VARS:
         os.environ[k] = "1"
-    # Also try to clamp threadpoolctl-managed pools at runtime (covers
-    # cases where the child has already imported numpy via fork).
     try:
         from threadpoolctl import threadpool_limits
         threadpool_limits(limits=1)
     except ImportError:
         pass
 
-
-# =============================================================================
-# Job schema
-# =============================================================================
 
 @dataclass
 class Job:
@@ -131,10 +120,6 @@ def _worker(args) -> Dict[str, Any]:
         }
 
 
-# =============================================================================
-# Worker count + start method resolution
-# =============================================================================
-
 def _resolve_n_workers(value: Union[int, str, None], default: Optional[int] = None) -> int:
     """Resolve a worker count from an int, the literal 'auto', or None.
 
@@ -147,7 +132,6 @@ def _resolve_n_workers(value: Union[int, str, None], default: Optional[int] = No
         if value.lower() == "auto":
             ncpu = os.cpu_count() or 4
             return max(1, ncpu - 4)
-        # numeric string?
         try:
             return int(value)
         except ValueError:
@@ -184,10 +168,6 @@ def _pick_mp_context():
             return mp.get_context("spawn")
     return mp.get_context("spawn")
 
-
-# =============================================================================
-# Main
-# =============================================================================
 
 def main() -> None:
     ap = argparse.ArgumentParser()

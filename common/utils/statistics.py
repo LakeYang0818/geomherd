@@ -1,43 +1,12 @@
-"""
-Statistical machinery for Paper 1 — rliable-grade reporting.
-
-Implements the multi-seed protocol that Tier-2 of the kickoff checklist
-requires for D2 (effect-size CI), D5 (lead-time distribution + AUROC),
-and D6 (cross-domain robustness):
-
-  * BCa (bias-corrected accelerated) bootstrap CI
-  * cluster_bootstrap_lead — seed-level cluster resampling for lead times
-  * IAAFT phase-randomized surrogate null (Schreiber & Schmitz 1996)
-  * AUROC for early-warning detection at fixed horizon, with surrogate-null CI
-  * VUS-ROC sweep over horizons (Paparrizos et al. 2022)
-  * ARL₀ — average run length to false alarm
-  * Mann-Kendall trend test (Dakos et al. 2012 EWS protocol)
-  * cohens_d_with_ci — effect-size with BCa CI
-  * paired_bootstrap_test — for cross-baseline comparisons (Demšar 2006)
-  * wilson_ci — proper proportion CI for detection rate
-
-References
-----------
-Efron & Tibshirani (1993) — BCa bootstrap
-Agarwal et al. (NeurIPS 2021, Outstanding Paper) — rliable / IQM
-Boettiger & Hastings (J. R. Soc. Interface 2012) — AUROC for EWS
-Dakos et al. (PLOS ONE 2012) — Kendall τ rolling-window protocol
-Paparrizos et al. (VLDB 2022) — VUS-ROC / VUS-PR
-Demšar (JMLR 2006) — multi-classifier statistical comparisons
-Schreiber & Schmitz (PRL 1996) — IAAFT surrogates
-"""
+"""Statistical machinery for Paper 1 — rliable-grade reporting."""
 
 from __future__ import annotations
 
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, Optional, Sequence, Tuple
 
 import numpy as np
 from scipy import stats
 
-
-# =============================================================================
-# Wilson CI for proportions
-# =============================================================================
 
 def wilson_ci(k: int, n: int, ci: float = 0.95) -> Tuple[float, float, float]:
     """Wilson score interval for proportion k/n.
@@ -55,10 +24,6 @@ def wilson_ci(k: int, n: int, ci: float = 0.95) -> Tuple[float, float, float]:
     margin = (z / denom) * np.sqrt(p_hat * (1 - p_hat) / n + z * z / (4 * n * n))
     return float(p_hat), float(max(0.0, center - margin)), float(min(1.0, center + margin))
 
-
-# =============================================================================
-# BCa bootstrap
-# =============================================================================
 
 def bca_ci(
     data: np.ndarray,
@@ -98,16 +63,13 @@ def bca_ci(
 
     theta_hat = float(statistic(data))
 
-    # Bootstrap distribution
     boot_idx = rng.integers(0, n, size=(n_boot, n))
     boot_stats = np.array([statistic(data[idx]) for idx in boot_idx])
 
-    # Bias-correction z0
     frac_below = float(np.mean(boot_stats < theta_hat))
     frac_below = np.clip(frac_below, 1e-10, 1 - 1e-10)
     z0 = stats.norm.ppf(frac_below)
 
-    # Acceleration via jackknife
     jack = np.array([statistic(np.delete(data, i)) for i in range(n)])
     jack_mean = jack.mean()
     num = np.sum((jack_mean - jack) ** 3)
@@ -127,10 +89,6 @@ def bca_ci(
     hi = float(np.quantile(boot_stats, a2))
     return theta_hat, lo, hi
 
-
-# =============================================================================
-# Cluster bootstrap for lead times
-# =============================================================================
 
 def cluster_bootstrap_lead(
     lead_times_per_seed: np.ndarray,
@@ -161,7 +119,7 @@ def cluster_bootstrap_lead(
         arr = arr[:, np.newaxis]
     S, E = arr.shape
 
-    detected_per_seed = np.any(np.isfinite(arr), axis=1)  # ≥1 detection in seed
+    detected_per_seed = np.any(np.isfinite(arr), axis=1)
     n_det_seeds = int(detected_per_seed.sum())
     det_rate, det_lo, det_hi = wilson_ci(n_det_seeds, S, ci)
 
@@ -181,7 +139,6 @@ def cluster_bootstrap_lead(
             "n_detected_events": 0,
         }
 
-    # Cluster bootstrap: resample seeds, then aggregate
     medians, iqms = [], []
     for _ in range(n_boot):
         idx = rng.integers(0, S, size=S)
@@ -190,7 +147,6 @@ def cluster_bootstrap_lead(
         if len(chunk) == 0:
             continue
         medians.append(float(np.median(chunk)))
-        # interquartile mean
         if len(chunk) >= 4:
             q25, q75 = np.percentile(chunk, [25, 75])
             iqr_vals = chunk[(chunk >= q25) & (chunk <= q75)]
@@ -218,10 +174,6 @@ def cluster_bootstrap_lead(
     }
 
 
-# =============================================================================
-# IAAFT surrogate (Schreiber & Schmitz 1996, PRL 77:635)
-# =============================================================================
-
 def iaaft_surrogate(
     x: np.ndarray,
     n_iter: int = 100,
@@ -241,19 +193,13 @@ def iaaft_surrogate(
 
     s = rng.permutation(x).astype(float)
     for _ in range(n_iter):
-        # Step 1: enforce target amplitude spectrum
         S = np.fft.rfft(s)
         phases = np.angle(S)
         s = np.fft.irfft(target_amp * np.exp(1j * phases), n=T)
-        # Step 2: enforce target amplitude distribution
         ranks = np.argsort(np.argsort(s))
         s = sorted_x[ranks]
     return s
 
-
-# =============================================================================
-# AUROC for EWS at fixed horizon  (Boettiger & Hastings 2012)
-# =============================================================================
 
 def auroc_ews(
     alarm_times: np.ndarray,
@@ -287,11 +233,8 @@ def auroc_ews(
     if len(alarm) != len(event):
         raise ValueError(f"length mismatch: {len(alarm)} alarms vs {len(event)} events")
 
-    # Lead = event_onset - alarm. Positive lead → alarm fired first.
     leads = event - alarm
-    # Label: positive = (alarm fired AND lead in [0, horizon))
     y = ((np.isfinite(alarm)) & (leads >= 0) & (leads < horizon)).astype(int)
-    # Score: -alarm (earlier alarm → higher score). NaN alarms get worst score.
     s = -alarm
     s = np.where(np.isnan(s), -np.inf, s)
     finite_s = s[np.isfinite(s)]
@@ -306,7 +249,6 @@ def auroc_ews(
 
     auroc = _auroc(y, s)
 
-    # Bootstrap CI
     boot = []
     n = len(y)
     for _ in range(n_boot):
@@ -333,7 +275,6 @@ def _auroc(y: np.ndarray, s: np.ndarray) -> float:
     n_pos, n_neg = len(pos), len(neg)
     if n_pos == 0 or n_neg == 0:
         return float("nan")
-    # rank-sum on combined array
     combined = np.concatenate([pos, neg])
     ranks = stats.rankdata(combined)
     rank_pos = ranks[:n_pos].sum()
@@ -359,10 +300,6 @@ def vus_roc(
         "auroc_per_horizon": aurocs,
     }
 
-
-# =============================================================================
-# ARL₀ — average run length to false alarm
-# =============================================================================
 
 def arl0(
     baseline_signal: np.ndarray,
@@ -393,10 +330,6 @@ def arl0(
         return float("inf")
     return float(1.0 / false_rate)
 
-
-# =============================================================================
-# Mann-Kendall trend test (Dakos et al. 2012 protocol)
-# =============================================================================
 
 def mann_kendall(x: np.ndarray) -> dict:
     """Two-sided Mann-Kendall trend test.
@@ -435,10 +368,6 @@ def rolling_kendall_tau(
         out[t] = tau
     return out
 
-
-# =============================================================================
-# Cohen's d with BCa CI
-# =============================================================================
 
 def cohens_d_with_ci(
     g1: np.ndarray,
@@ -482,10 +411,6 @@ def cohens_d_with_ci(
     }
 
 
-# =============================================================================
-# Paired bootstrap test (Demšar 2006 alt to Wilcoxon)
-# =============================================================================
-
 def paired_bootstrap_test(
     a: np.ndarray,
     b: np.ndarray,
@@ -519,10 +444,6 @@ def paired_bootstrap_test(
         "n_pairs": n,
     }
 
-
-# =============================================================================
-# Performance profile (Agarwal et al. 2021 visual)
-# =============================================================================
 
 def performance_profile(
     scores_per_method: Dict[str, np.ndarray],

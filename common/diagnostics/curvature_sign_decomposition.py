@@ -1,38 +1,4 @@
-"""
-curvature_sign_decomposition.py — sign-decomposed Ricci curvature signals.
-
-Theoretical basis
-------------------
-The discrete Ollivier-Ricci curvature κ_OR(e) on edge e takes values in
-[-1, 1] with a load-bearing community/bridge interpretation
-(Sia, Jonckheere & Bogdan 2019; Ni, Lin, Luo & Gao 2019):
-
-    "positively curved edges are 'well connected' [and] negatively
-     curved edges could be interpreted as 'bridges' between communities
-     and cutting them would isolate the network flow between communities."
-                                              — Sia, Jonckheere, Bogdan 2019
-
-Translated to the agent interaction graph this gives:
-
-    κ̄^+(t) = mean of POSITIVELY curved edges
-                = "how tight are agent CLIQUES forming" (HERDING signal)
-                ↔ Bikhchandani-Hirshleifer-Welch 1992 information cascade
-
-    f^-(t)  = fraction of edges below fixed threshold τ_neg (e.g. -0.4)
-                = "how prominent are agent-graph BRIDGE edges"
-                ↔ Allen-Gale 2000 / Acemoglu et al. 2015 contagion channel
-
-The two channels are NOT redundant: the first describes WITHIN-cluster
-agreement crystallisation, the second describes BETWEEN-cluster fragility.
-
-Outputs per snapshot t:
-    1. kappa_bar(t)       — mean of all edges (the existing scalar)
-    2. kappa_pos_mean(t)   — mean of {κ_e : κ_e > 0}                 [HERDING]
-    3. kappa_neg_mean(t)   — mean of {κ_e : κ_e < 0}
-    4. f_neg_decile(t)     — fraction in bottom decile (per-snapshot)
-    5. f_below_fixed(t)    — fraction below fixed τ_neg              [CONTAGION]
-    6. f_above_fixed(t)    — fraction above fixed τ_pos
-"""
+"""curvature_sign_decomposition.py — sign-decomposed Ricci curvature signals."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -40,10 +6,6 @@ from typing import Any, Dict, Optional, Sequence
 
 import numpy as np
 
-
-# ----------------------------------------------------------------------------
-# Per-snapshot decomposition
-# ----------------------------------------------------------------------------
 
 def decompose_curvature_per_snapshot(
     edge_curvatures: np.ndarray,
@@ -77,10 +39,6 @@ def decompose_curvature_per_snapshot(
         "kappa_q_hi": q_hi,
     }
 
-
-# ----------------------------------------------------------------------------
-# Trace-level decomposition
-# ----------------------------------------------------------------------------
 
 def decompose_curvature_trace(
     edge_curvature_snapshots: Sequence[np.ndarray],
@@ -123,10 +81,6 @@ def decompose_curvature_trace(
     return out
 
 
-# ----------------------------------------------------------------------------
-# Two-channel detector
-# ----------------------------------------------------------------------------
-
 @dataclass
 class TwoChannelDetector:
     """
@@ -150,7 +104,7 @@ class TwoChannelDetector:
     bridge_k: float = 0.5
     bridge_h: float = 10.0
     baseline_window: int = 200
-    composite_policy: Optional[str] = "or"   # "or" / "and" / None
+    composite_policy: Optional[str] = "or"
 
     def _cusum_alarm_t(
         self, x: np.ndarray, k: float, h: float, direction: str
@@ -207,20 +161,12 @@ class TwoChannelDetector:
         return out
 
 
-# ----------------------------------------------------------------------------
-# Smoke test
-# ----------------------------------------------------------------------------
-
 if __name__ == "__main__":
     rng = np.random.default_rng(0)
     T = 1500
     event_t = 1000
     drift_start = event_t - 300
 
-    # Synthetic per-snapshot edges:
-    # pre-drift: edges ~ Beta(2,2) shifted to [-0.5, +0.5]
-    # drift: bifurcate — bottom-decile pulled more negative (bridges form),
-    #                    top-decile pushed more positive (cliques tighten)
     snaps = []
     for t in range(T):
         n_e = 200

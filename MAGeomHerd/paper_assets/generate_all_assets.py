@@ -1,37 +1,4 @@
-"""Master driver — regenerate main-manuscript figures only.
-
-Individual figure scripts may still read ``MAGeomHerd/results/`` or
-``MAGeomHerd/paper_assets/data/``; they do not write ``paper/auto/``.
-
-Manuscript bundle (``paper/main.tex`` + ``paper/tex/*.tex``) references:
-
-Figures (``\\graphicspath{{figures/}}`` → ``paper/figures/``)
-    fig5_pedagogical, fig8_ricci_flow_snapshots  — ``tex/method.tex``
-    fig9_money_trace, fig1_delta_violins, fig2_veff_xcorr,
-    fig6_vicsek, fig3_forecasting_mae            — ``tex/empirical-study.tex``
-
-LaTeX fragments under ``paper/auto/`` (each has its own builder; not run here)
-    v34d_macros, beta_minus_macros, beta_minus_extras, cck_augmented_macros,
-    scheffer_macros, vicsek_rescore_macros, stylized_facts_macros,
-    agent_vs_price_lag_macros                    — ``main.tex`` (\\IfFileExists)
-    precision_recall_lead_table, ablation_table  — ``tex/empirical-study.tex``
-    calibration_sweep_table, cusum_vs_zscore_stylized — ``tex/appendix.tex``
-
-Files present under ``paper/auto/`` but **not** ``\\input`` from this bundle
-(e.g. ``n_scaling*_macros.tex``, ``main_tex_macros_patch.tex``) are out of scope
-for this driver.
-
-``paper/tables/tab_*.tex`` is produced by ``paper_assets/tables/generate_tables.py``
-and is **not** ``\\input`` anywhere in the current manuscript; run that script
-only if you still want those standalone table fragments.
-
-Usage (from repo root):
-    python MAGeomHerd/paper_assets/generate_all_assets.py
-    python MAGeomHerd/paper_assets/generate_all_assets.py --draft
-
-Outputs:
-    paper/figures/*.png for the seven figure names listed in ``main()`` below.
-"""
+"""Master driver — regenerate main-manuscript figures only."""
 from __future__ import annotations
 
 import importlib.util
@@ -68,8 +35,6 @@ def run_module(path: Path) -> int:
 
 def main() -> int:
     print("Generating figures…")
-    # Keep in sync with \includegraphics{...} in paper/tex/method.tex and
-    # paper/tex/empirical-study.tex only (main.tex bundle).
     fig_modules = [
         "fig1_delta_violins.py",
         "fig2_veff_xcorr.py",

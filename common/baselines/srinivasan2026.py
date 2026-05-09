@@ -1,37 +1,4 @@
-"""
-Srinivasan 2026 baseline: ORC + Ricci-flow neckpinch on correlation graph.
-
-Reference
----------
-Srinivasan (arXiv:2510.15942, 2026) — discrete Ollivier-Ricci curvature with
-Ricci flow and neckpinch surgery applied to the NASDAQ-100 price correlation
-graph as a *clustering algorithm* (flow runs to convergence; surgery cuts
-neckpinches; output is a static cluster decomposition).
-
-Why this is a baseline (not a competing method)
-------------------------------------------------
-This is the closest-neighbor work to GeomHerd. We differ on TWO axes:
-
-  1. Substrate: Srinivasan uses the *price correlation graph* (causal
-     downstream); we use the *agent interaction graph* (causal upstream).
-
-  2. Use of Ricci flow: Srinivasan uses flow as a *clustering operator*
-     (flow → surgery → clusters); we use flow as a *descriptor generator*
-     (flow → first-hitting time → forward-looking scalar).
-
-For §4.1, we want to isolate axis 1: we apply our descriptor-generator
-machinery (TauSingDetector) to BOTH substrates with identical pinch_cfg and
-identical baseline-then-detect protocol. The SUBSTRATE is the only thing
-that differs. This isolates "where you measure" from "how you measure".
-
-If Srinivasan's original surgery-based approach yields a different alarm
-time than our TauSing-on-correlation-graph proxy, we discuss this in §G.
-
-API
----
-srinivasan2026_alarm(trajectory, baseline_T, ...) -> int
-    Returns alarm time in simulator steps, -1 if no alarm.
-"""
+"""Srinivasan 2026 baseline: ORC + Ricci-flow neckpinch on correlation graph."""
 
 from __future__ import annotations
 
@@ -117,11 +84,6 @@ def srinivasan2026_alarm(
         "traj": out["traj"],
         "method": "srinivasan2026",
     }
-
-
-# =============================================================================
-# Smoke test
-# =============================================================================
 
 
 def _self_test() -> None:

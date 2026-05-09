@@ -1,47 +1,4 @@
-"""
-Sandhu 2016 baseline: Forman-Ricci curvature on the correlation graph as
-a fragility/EWS indicator.
-
-Reference
----------
-Sandhu, Georgiou, Tannenbaum (Sci. Adv. 2016) — Ricci curvature as a market
-fragility indicator on the price correlation graph (retrospective evaluation
-against historical crashes).
-Samal et al. (Royal Soc. Open Sci. 2021) — extends to Forman-Ricci as the
-linear-time alternative to Ollivier-Ricci on financial correlation networks.
-
-What it does
-------------
-Compute the (combinatorial / Augmented) Forman-Ricci curvature of every edge
-in the rolling-window correlation graph G^corr_t, then take the graph-mean
-F_bar(t). Alarm is triggered when F_bar(t) crosses a threshold calibrated
-on the pre-stress baseline window (k_sigma rule, like other variance-style
-EWS).
-
-Differentiation vs GeomHerd
----------------------------
-Same substrate as Srinivasan (correlation graph) but with FORMAN curvature
-(combinatorial / faster) rather than Ollivier-Ricci. We include this baseline
-because it's the cheapest and most-cited correlation-graph curvature
-diagnostic. We expect it to fire LATER than GeomHerd's agent-graph τ_sing
-for the same reason as Srinivasan — substrate is downstream.
-
-Forman-Ricci definition (Augmented Forman-Ricci, AFR-3)
--------------------------------------------------------
-For an edge e = (u, v) with weights w_e, w_u, w_v:
-
-    F_aug(e) = w_e * (w_u/w_e + w_v/w_e
-                      - sum_{f ∼ u, f != e} w_u/sqrt(w_e * w_f)
-                      - sum_{f ∼ v, f != e} w_v/sqrt(w_e * w_f))
-
-We use the AFR-3 form which agrees strongly with Ollivier-Ricci on
-subsamples (Fesser et al. 2024) but is linear-time. Implementation here is
-self-contained; no external Forman-Ricci library required.
-
-API
----
-sandhu2016_alarm(prices, baseline_T, ...) -> dict
-"""
+"""Sandhu 2016 baseline: Forman-Ricci curvature on the correlation graph as a fragility/EWS indicator."""
 
 from __future__ import annotations
 
@@ -55,11 +12,6 @@ from common.geometry.correlation_graph import (
     CorrelationGraphConfig,
     build_correlation_graph,
 )
-
-
-# =============================================================================
-# Forman-Ricci curvature
-# =============================================================================
 
 
 def augmented_forman_ricci_edge(G: nx.Graph, u, v, w_node: Dict = None) -> float:
@@ -110,17 +62,11 @@ def forman_ricci_mean(G: nx.Graph) -> float:
     """Graph-mean Forman-Ricci curvature."""
     if G.number_of_edges() == 0:
         return float("nan")
-    # precompute weighted node strengths
     w_node = {n: float(G.degree(n, weight="weight")) for n in G.nodes()}
     vals = [augmented_forman_ricci_edge(G, u, v, w_node) for u, v in G.edges()]
     if not vals:
         return float("nan")
     return float(np.mean(vals))
-
-
-# =============================================================================
-# Trajectory
-# =============================================================================
 
 
 def forman_ricci_trajectory(
@@ -151,17 +97,12 @@ def forman_ricci_trajectory(
     }
 
 
-# =============================================================================
-# Alarm rule
-# =============================================================================
-
-
 @dataclass
 class Sandhu2016Config:
     corr_cfg: CorrelationGraphConfig = None
     snap_every: int = 50
     k_sigma: float = 3.0
-    direction: str = "down"  # "down" = alarm on F_bar drop; "up" = on rise.
+    direction: str = "down"
 
     def __post_init__(self):
         if self.corr_cfg is None:
@@ -201,7 +142,6 @@ def sandhu2016_alarm(
             "traj": traj, "method": "sandhu2016",
         }
 
-    # Calibrate on snapshots before baseline_T
     base_mask = snap_times < baseline_T
     base_vals = F_bar[base_mask]
     base_vals = base_vals[np.isfinite(base_vals)]
@@ -239,11 +179,6 @@ def sandhu2016_alarm(
         "traj": traj,
         "method": "sandhu2016",
     }
-
-
-# =============================================================================
-# Smoke test
-# =============================================================================
 
 
 def _self_test() -> None:

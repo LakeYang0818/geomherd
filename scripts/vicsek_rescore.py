@@ -1,46 +1,9 @@
 #!/usr/bin/env python3
-"""
-vicsek_rescore.py — re-compute Vicsek AUROC from existing per_trajectory.json
-without re-running the simulator.
-
-Why this exists
----------------
-The current `_aggregate_vicsek` scores each trajectory by `np.nanmax(kappa_bar)`,
-which captures the EARLY transient peak before κ̄_OR settles. The trace plot
-(plots/kappa_bar_traces.png) shows that κ̄_OR is cleanly monotone in η at
-EQUILIBRIUM, not at the transient peak. So the current score uses the wrong
-feature of the trajectory and undersells the signal.
-
-This script reads the existing per_trajectory.json and re-evaluates AUROC under
-four candidate scoring rules, in increasing order of "match what the paper
-actually claims":
-
-    score_max    : np.nanmax(kappa_bar)              (current; transient peak)
-    score_final  : kappa_bar[-1]                     (equilibrium value)
-    score_tail   : mean of last 5 snapshots          (denoised equilibrium)
-    score_at_event: kappa_bar_at_event               (geometry AT the polarization
-                                                      event — most physically
-                                                      aligned with the paper claim
-                                                      "geometric signal predicts
-                                                      the order-parameter event")
-
-Outputs:
-    <out-dir>/vicsek_rescore_summary.json   — AUROC + bootstrap CI for each rule
-    <out-dir>/vicsek_rescore_macros.tex     — \\renewcommand fragments for main.tex
-    <out-dir>/vicsek_rescore_per_traj.csv   — score columns alongside eta/seed/label
-
-Usage:
-    python scripts/vicsek_rescore.py \\
-        --per-traj-json MAGeomHerd/results/sprint_2/v35_vicsek/per_trajectory.json \\
-        --out-dir       MAGeomHerd/results/sprint_2/v35_vicsek_rescore \\
-        --eta-critical  1.6 \\
-        --abm-headline-auroc 0.91 --abm-ci 0.88 0.94
-"""
+"""vicsek_rescore.py — re-compute Vicsek AUROC from existing per_trajectory.json without re-running the simulator."""
 from __future__ import annotations
 
 import argparse
 import json
-import math
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -136,7 +99,6 @@ def main() -> int:
     rows = json.loads(args.per_traj_json.read_text())
     print(f"  loaded {len(rows)} trajectories")
 
-    # Labels: y = 1 iff eta < eta_critical (supercritical / ordered phase)
     y = np.asarray([1 if r["eta"] < args.eta_critical else 0 for r in rows], dtype=np.int64)
     n_pos = int(y.sum())
     n_neg = int(y.size - y.sum())
@@ -175,7 +137,6 @@ def main() -> int:
         print(f"  {rule:<10}  {au:>7.3f}  {lo:>7.3f}  {hi:>7.3f}  "
               f"{finite.sum():>8}  {deg:>18.3f}")
 
-    # Pick the recommended headline score: prefer at_event, fall back to tail, then final.
     recommended_order = ["at_event", "tail", "final"]
     chosen = None
     for rule in recommended_order:
@@ -184,7 +145,6 @@ def main() -> int:
             chosen = rule
             break
     if chosen is None:
-        # fall back to whichever rule has the best AUROC point estimate
         chosen = max((rule for rule in rules if results[rule].get("auroc") is not None),
                      key=lambda x: results[x]["auroc"], default="max")
 
@@ -197,7 +157,6 @@ def main() -> int:
     if chosen_deg is not None:
         print(f"  degradation vs ABM ({args.abm_headline_auroc:.2f}) = {chosen_deg:.3f}")
 
-    # Per-eta breakdown for the chosen rule (helps the App. D paragraph)
     chosen_scores = _score_per_rule(rows, chosen)
     by_eta: Dict[float, List[float]] = {}
     for r, s in zip(rows, chosen_scores):
@@ -213,7 +172,6 @@ def main() -> int:
     for e_str, d in per_eta_score.items():
         print(f"  {e_str:>6}  {d['n']:>3}  {d['median_score']:>9.4f}  {d['mean_score']:>9.4f}")
 
-    # Persist outputs
     summary = {
         "n_trajectories": len(rows),
         "n_ordered_y1": n_pos,

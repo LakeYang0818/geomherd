@@ -1,55 +1,4 @@
-"""
-Ollivier-Ricci curvature on weighted graphs (geometric measurement pipeline).
-
-This module computes:
-  * Edge-level ORC: κ(x,y) = 1 - W₁(μ_x, μ_y) / d(x,y)
-  * Aggregate signals (κ_mean, κ_var, ...)
-  * Discrete Ricci flow with neckpinch detection (τ_sing fallback)
-
-W₁ solver
----------
-On **Linux** (typical EC2), the default is **exact LP** via POT's ``ot.emd2``,
-matching paper §3.3.  On **macOS**, the default is **Sinkhorn** to avoid
-known POT LP + OpenMP mutex aborts in many conda stacks; set
-``GEOMHERD_ORC_METHOD=lp`` to force LP locally if you need bit-identical
-reproduction with Linux runs.
-
-The previous default was Sinkhorn (regularized OT) with ε = 0.1, which biases
-W₁ upward by O(ε) and therefore biases κ_OR downward (toward smaller positive
-values). Switching to LP changes the absolute κ_OR scale but preserves sign
-and ordering on supercritical trajectories, so the downstream z-score
-detector and lead-time numbers are robust to the change. A regression test
-in `MAGeomHerd/tests/test_geomherd_patches.py` verifies agreement on a small
-synthetic graph.
-
-Sinkhorn is retained as `method="sinkhorn"` for benchmarking and for the
-rare case where POT is unavailable. Convergence is tracked (`tol=1e-7`)
-rather than running the fixed-iteration loop.
-
-macOS note
-----------
-On ``darwin``, the default ``method`` is **sinkhorn** unless overridden by
-``GEOMHERD_ORC_METHOD=lp`` or by passing ``method="lp"`` explicitly.  Several
-conda + POT LP stacks abort with ``mutex lock failed: Invalid argument``;
-Sinkhorn avoids POT's C++ LP path while preserving the same pipeline.
-
-Edge-weight convention
-----------------------
-Edge weights w_{ij} ∈ [0, 1] in the agent graph encode *similarity*
-(windowed action agreement). The Wasserstein computation uses the
-shortest-path distance d_t on G_t, with the edge weight passed as the
-distance weight to Dijkstra. This means highly similar pairs are *close*
-in the metric — herded clusters contract under the lazy walk and develop
-positive κ_OR. This convention is documented in paper §3.3.
-
-Performance
------------
-* Shortest paths are computed once per snapshot via SciPy's CSR-graph
-  Dijkstra (C implementation, ~50× faster than NetworkX pure Python).
-* Cost matrix C is constructed via vectorized numpy slicing rather than
-  Python double loops (~5–20× speedup on the inner ORC loop).
-* For tiny graphs (n_support ≤ 4) we short-circuit to direct computation.
-"""
+"""Ollivier-Ricci curvature on weighted graphs (geometric measurement pipeline)."""
 
 from __future__ import annotations
 
@@ -62,8 +11,6 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.csgraph as csgraph
 
-# POT is the canonical W₁ solver — import lazily on first LP use so NumPy/SciPy
-# initialize first (reduces macOS OpenMP mutex aborts with conda MKL + POT).
 _pot_mod = None  # type: ignore[assignment]
 _pot_tried = False
 
@@ -86,10 +33,6 @@ def _import_pot():
 def has_pot() -> bool:
     return _import_pot() is not None
 
-
-# =============================================================================
-# Shortest paths via scipy CSR (replaces NetworkX all_pairs_dijkstra_path_length)
-# =============================================================================
 
 def _csr_from_nx(G: nx.Graph) -> Tuple[sp.csr_matrix, List]:
     """Convert weighted NetworkX graph to a SciPy CSR matrix.
@@ -130,10 +73,6 @@ def _all_pairs_shortest_paths(G: nx.Graph) -> Tuple[np.ndarray, Dict]:
     node_to_idx = {v: i for i, v in enumerate(nodes)}
     return D, node_to_idx
 
-
-# =============================================================================
-# Ollivier-Ricci curvature
-# =============================================================================
 
 class OllivierRicciCurvature:
     """Edge-level Ollivier-Ricci curvature with exact-LP W₁ by default.
@@ -185,20 +124,16 @@ class OllivierRicciCurvature:
         self.reg = float(sinkhorn_reg)
         self.max_iter = int(sinkhorn_max_iter)
 
-    # -- Public API --------------------------------------------------------
 
     def compute(self, G: nx.Graph) -> Dict[Tuple, float]:
         """Compute κ_OR for every edge of G. Stores both (u,v) and (v,u) keys."""
         if G.number_of_edges() == 0:
             return {}
 
-        # All-pairs shortest paths once per snapshot (fast SciPy CSR path).
         D, node_to_idx = _all_pairs_shortest_paths(G)
         if D.size == 0:
             return {}
 
-        # Lazy-walk measure per node — vectorize once over all nodes.
-        # neighbour_lists / weights cached so we avoid networkx round-trips inside the hot loop.
         nbrs: Dict = {v: list(G.neighbors(v)) for v in G.nodes()}
         nbr_weights: Dict = {}
         for v, ns in nbrs.items():
@@ -212,22 +147,18 @@ class OllivierRicciCurvature:
         for u, v in G.edges():
             d_uv = D[node_to_idx[u], node_to_idx[v]]
             if not np.isfinite(d_uv) or d_uv < 1e-12:
-                # Disconnected or degenerate (self-loop): treat as 0 curvature.
                 curvatures[(u, v)] = 0.0
                 curvatures[(v, u)] = 0.0
                 continue
 
-            # Build μ_u, μ_v supports (own node + their neighbours).
             mu_u_support, mu_u_mass = self._lazy_measure(u, nbrs, nbr_weights)
             mu_v_support, mu_v_mass = self._lazy_measure(v, nbrs, nbr_weights)
             support = list(set(mu_u_support) | set(mu_v_support))
             if len(support) <= 1:
-                # Both walks concentrated on the same singleton → W₁ = 0.
                 curvatures[(u, v)] = 1.0
                 curvatures[(v, u)] = 1.0
                 continue
 
-            # Marshal supports onto a common index axis.
             sup_idx = {s: i for i, s in enumerate(support)}
             n_sup = len(support)
             p = np.zeros(n_sup)
@@ -242,15 +173,10 @@ class OllivierRicciCurvature:
             if qs > 0:
                 q /= qs
 
-            # Vectorized cost matrix: rows of D corresponding to `support`
-            # nodes, columns likewise.
             sup_rows = np.fromiter(
                 (node_to_idx[s] for s in support), dtype=int, count=n_sup
             )
             C = D[np.ix_(sup_rows, sup_rows)]
-            # Replace inf with a finite sentinel: the LP solver tolerates large
-            # finite costs but not inf. Use 10× max finite distance to discourage
-            # mass transport across disconnected components.
             if not np.all(np.isfinite(C)):
                 finite_max = np.where(np.isfinite(C), C, 0).max()
                 fill = max(finite_max * 10.0, 1.0)
@@ -262,7 +188,6 @@ class OllivierRicciCurvature:
             curvatures[(v, u)] = k
         return curvatures
 
-    # -- Internals ---------------------------------------------------------
 
     def _lazy_measure(self, x, nbrs, nbr_weights) -> Tuple[List, np.ndarray]:
         """Build the lazy-walk measure μ_x = α·δ_x + (1-α)·w(x,·)/W(x).
@@ -288,15 +213,12 @@ class OllivierRicciCurvature:
             pot = _import_pot()
             if pot is None:
                 raise RuntimeError("POT (ot) required for method='lp'")
-            # POT's emd2 returns the optimal transport cost (the W₁ value).
-            # Prefer numThreads=1 when supported to avoid nested OpenMP issues.
             try:
                 return float(
                     pot.emd2(p, q, C, numItermax=200_000, numThreads=1)
                 )
             except TypeError:
                 return float(pot.emd2(p, q, C, numItermax=200_000))
-        # Fallback: Sinkhorn-Knopp with convergence check.
         return self._sinkhorn(p, q, C)
 
     def _sinkhorn(self, p: np.ndarray, q: np.ndarray, C: np.ndarray) -> float:
@@ -315,10 +237,6 @@ class OllivierRicciCurvature:
         T = (u[:, None] * K) * v[None, :]
         return float(np.sum(T * C))
 
-
-# =============================================================================
-# Discrete Ricci flow + first-passage τ_sing fallback
-# =============================================================================
 
 class RicciFlow:
     """Discrete Ricci flow:  w^{s+1}(e) = w^s(e) · (1 − ε · κ(e)).
@@ -380,10 +298,6 @@ class RicciFlow:
             "tau_sing": tau_sing,
         }
 
-
-# =============================================================================
-# Convenience entry points (backward-compatible API)
-# =============================================================================
 
 def agent_graph_to_networkx(adj: np.ndarray, threshold: float = 0.5) -> nx.Graph:
     """Convert adjacency matrix to NetworkX graph.

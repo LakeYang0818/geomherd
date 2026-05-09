@@ -1,12 +1,4 @@
-"""LLM client smoke tests.
-
-* Always-on: ``MockLLMClient`` round-trip (no AWS).
-* Live Bedrock: set ``RUN_BEDROCK_SMOKE=1`` (uses IAM or ``AWS_BEARER_TOKEN_BEDROCK``).
-  Optional: ``BEDROCK_SMOKE_MODEL_ID`` overrides ``LLMClientConfig.model_id``.
-
-Loaded via file path so we do not import ``common.abm`` (avoids heavy deps at
-collection time).
-"""
+"""LLM client smoke tests."""
 
 from __future__ import annotations
 

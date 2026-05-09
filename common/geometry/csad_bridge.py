@@ -1,37 +1,4 @@
-"""
-CSAD ↔ kappa_bar bridge (Chang-Cheng-Khorana augmented regression).
-
-The role of this module in the agent-saturated-market narrative is
-explicitly negative: CSAD is the *baseline* herding measure whose
-discriminative power we expect to decay as the agent-saturation level
-s = kappa/kappa_c increases. The value of this module is to pin down,
-empirically and via Granger causality, where and how fast CSAD loses to
-the geometric measure kappa_bar.
-
-CSAD-Curvature Bridge (Contribution C2)
-=======================================
-
-Drop-in replacement for the previous csad_bridge.py.
-
-New in this revision
---------------------
-  * bootstrap_null()  — Dang-Lin (2017) style wild bootstrap for the
-    γ₃ coefficient in the augmented CSAD regression. Gives a
-    heteroskedasticity-robust p-value without parametric assumptions
-    about the CSAD noise.  This is the enabler for gate G3
-    ("γ₃ p<0.05 in ≥2 regimes") that experiments/run_csad_bridge.py
-    reports on.
-
-All other public functions are unchanged in name, signature, and
-return shape.  You can swap this file in without touching any caller.
-
-In the agent-saturated regime (``s >> 1``) the CSAD signal is expected to
-compress toward zero (all agents move together, statistical dispersion
-collapses). κ̄, measuring geometric rather than statistical dispersion,
-does not suffer the same collapse. This is the qualitative prediction
-that the agent-saturation sweep (``experiments/03_agent_saturation_sweep.py``)
-tests.
-"""
+"""CSAD ↔ kappa_bar bridge (Chang-Cheng-Khorana augmented regression)."""
 
 from __future__ import annotations
 
@@ -41,9 +8,6 @@ from scipy.optimize import curve_fit
 from typing import Any, Dict, Optional
 
 
-# ---------------------------------------------------------------------------
-# 1) Theoretical bridge:  CSAD  ≈  a (1 − κ̄)^b  +  c    with b ≈ ½
-# ---------------------------------------------------------------------------
 def validate_csad_curvature_bridge(csad_values, kappa_values):
     """Fit CSAD = a(1-κ̄)^b + c. Target: b≈0.5, R²>0.8."""
     csad = np.asarray(csad_values, dtype=float)
@@ -76,11 +40,6 @@ def validate_csad_curvature_bridge(csad_values, kappa_values):
                 "bridge_validated": False}
 
 
-# ---------------------------------------------------------------------------
-# 2) Augmented CSAD regression:  CSAD = α + γ₁|Rm| + γ₂Rm² + γ₃κ̄
-#    γ₃ < 0 significantly  →  curvature carries herding information
-#    beyond the standard CCK (2000) specification.
-# ---------------------------------------------------------------------------
 def augmented_csad_regression(csad, r_market, kappa_bar):
     """Standard CSAD (CCK) plus an additive κ̄ term.
 
@@ -131,12 +90,6 @@ def augmented_csad_regression(csad, r_market, kappa_bar):
     }
 
 
-# ---------------------------------------------------------------------------
-# 3) NEW: wild-bootstrap null distribution for γ₃
-#     Dang, Foulley, Lin (2017).  The wild bootstrap is robust to
-#     heteroskedasticity, which is exactly what we have in CSAD data
-#     (volatility clusters → residual scale varies across regimes).
-# ---------------------------------------------------------------------------
 def bootstrap_null(
     csad,
     r_market,
@@ -183,7 +136,6 @@ def bootstrap_null(
     r_market = np.asarray(r_market, dtype=float)
     kappa_bar = np.asarray(kappa_bar, dtype=float)
 
-    # Drop any non-finite rows so the lstsq is clean
     finite = np.isfinite(csad) & np.isfinite(r_market) & np.isfinite(kappa_bar)
     csad, r_market, kappa_bar = csad[finite], r_market[finite], kappa_bar[finite]
     T = len(csad)
@@ -196,7 +148,6 @@ def bootstrap_null(
             "error": f"T={T} < 20",
         }
 
-    # ---- augmented fit on the real data ---------------------------------
     X_std = np.column_stack([np.ones(T), np.abs(r_market), r_market**2])
     X_aug = np.column_stack([X_std, kappa_bar])
     try:
@@ -211,16 +162,13 @@ def bootstrap_null(
             "error": "singular design matrix",
         }
 
-    # ---- restricted fit (standard CCK, no κ̄) --------------------------
     b_std, _, _, _ = np.linalg.lstsq(X_std, csad, rcond=None)
     y_hat = X_std @ b_std
     resid = csad - y_hat
 
-    # Precompute the (X_aug' X_aug)^-1 X_aug' projector so each bootstrap
-    # refit is one matrix multiply — keeps n_boot=1000 fast.
     try:
         XtX_inv = np.linalg.inv(X_aug.T @ X_aug)
-        proj = XtX_inv @ X_aug.T           # (4, T)
+        proj = XtX_inv @ X_aug.T
     except np.linalg.LinAlgError:
         return {
             "gamma3_hat": gamma3_hat, "p_boot": np.nan,
@@ -233,10 +181,8 @@ def bootstrap_null(
     rng = np.random.default_rng(seed)
 
     if multiplier == "rademacher":
-        # ±1 with prob ½ each.
         W = rng.choice(np.array([-1.0, 1.0]), size=(n_boot, T))
     elif multiplier == "mammen":
-        # Mammen's two-point distribution: pr1 at v1, pr2 at v2.
         phi = (1 + np.sqrt(5)) / 2
         v1, v2 = -(phi - 1), phi
         pr1 = phi / np.sqrt(5)
@@ -246,14 +192,11 @@ def bootstrap_null(
         raise ValueError(f"unknown multiplier {multiplier!r}; "
                          f"use 'rademacher' or 'mammen'")
 
-    # Bootstrap CSAD matrix: (n_boot, T)
     Y_star = y_hat[np.newaxis, :] + W * resid[np.newaxis, :]
 
-    # γ̂₃*_b  =  (proj @ Y_star.T)[3]   →  shape (n_boot,)
-    beta_star = Y_star @ proj.T                # (n_boot, 4)
+    beta_star = Y_star @ proj.T
     gamma3_star = beta_star[:, 3]
 
-    # Two-sided p-value with the usual +1/+1 finite-sample correction.
     p_hi = (1 + np.sum(gamma3_star >= gamma3_hat)) / (1 + n_boot)
     p_lo = (1 + np.sum(gamma3_star <= gamma3_hat)) / (1 + n_boot)
     p_boot = 2 * min(p_hi, p_lo)
@@ -276,9 +219,6 @@ def bootstrap_null(
     }
 
 
-# ---------------------------------------------------------------------------
-# 4) Granger causality  κ̄ → CSAD
-# ---------------------------------------------------------------------------
 def granger_causality_test(x, y, max_lag=20):
     """Test whether x Granger-causes y.  x, y: 1-D arrays."""
     x, y = np.asarray(x, float), np.asarray(y, float)
@@ -313,18 +253,12 @@ def granger_causality_test(x, y, max_lag=20):
             "sig_lags": sig_lags}
 
 
-# ---------------------------------------------------------------------------
-# 5) Theoretical stylised form (mean-field reference)
-# ---------------------------------------------------------------------------
 def csad_curvature_theoretical(kappa_bar: np.ndarray, sigma_eps: float = 0.02) -> np.ndarray:
     """Theoretical bridge CSAD ≈ σ_ε √(1 − κ̄) (mean-field stylised form)."""
     kb = np.asarray(kappa_bar, dtype=float)
     return sigma_eps * np.sqrt(np.maximum(1.0 - kb, 1e-12))
 
 
-# ---------------------------------------------------------------------------
-# 6) Pretty-print
-# ---------------------------------------------------------------------------
 def print_bridge_report(
     regression: Dict[str, Any],
     granger: Dict[str, Any],
@@ -357,5 +291,3 @@ def print_bridge_report(
             f"sig_lags={granger.get('sig_lags', [])}"
         )
     print("--- end report ---\n")
-
-

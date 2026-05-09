@@ -1,18 +1,4 @@
-"""
-Regression tests for the 2026-05-03 patch round.
-
-Runs in <30s on a single core. Checks:
-  * `OllivierRicciCurvature` with method="lp" gives results consistent
-    with method="sinkhorn" (bias bounded; sign agrees).
-  * On a synthetic herd vs anti-herd graph, κ̄_OR is HIGHER on the herd
-    graph — paper §3 phenomenology direction (and the sign the v34c/v34d
-    detector relies on).
-  * FSQ V_eff bounds: V_eff ∈ [1, K]; uniform tokens → K, single token → 1.
-  * `compute_singularity_timing` no longer overrides max_steps inconsistently.
-
-Run with:
-    pytest -xvs MAGeomHerd/tests/test_geomherd_patches.py
-"""
+"""Regression tests for the 2026-05-03 patch round."""
 from __future__ import annotations
 
 import math
@@ -23,7 +9,6 @@ import pytest
 
 from common.geometry.ollivier_ricci import (
     OllivierRicciCurvature,
-    RicciFlow,
     agent_graph_to_networkx,
     compute_geometric_metrics,
     compute_singularity_timing,
@@ -35,10 +20,6 @@ from common.tokenizer.fsq import (
     v_eff_of_tokens,
 )
 
-
-# =============================================================================
-# Helpers — synthetic graphs
-# =============================================================================
 
 def herded_graph(n_per_cluster: int = 8, n_clusters: int = 2,
                  within_w: float = 0.9, between_w: float = 0.05) -> nx.Graph:
@@ -52,7 +33,6 @@ def herded_graph(n_per_cluster: int = 8, n_clusters: int = 2,
         for i in range(len(nodes)):
             for j in range(i + 1, len(nodes)):
                 G.add_edge(nodes[i], nodes[j], weight=within_w)
-    # one weak bridge between the two cliques
     if n_clusters >= 2:
         G.add_edge(nodes_per[0][0], nodes_per[1][0], weight=between_w)
     return G
@@ -72,10 +52,6 @@ def anti_herded_graph(n: int = 16, p: float = 0.3, w_low: float = 0.55,
     return G
 
 
-# =============================================================================
-# OllivierRicciCurvature — LP vs Sinkhorn agreement
-# =============================================================================
-
 def test_lp_and_sinkhorn_signs_agree_on_herded_graph():
     """LP and Sinkhorn must agree on the SIGN of κ̄_OR (the basis for the detector)."""
     G = herded_graph()
@@ -87,9 +63,6 @@ def test_lp_and_sinkhorn_signs_agree_on_herded_graph():
 
     assert m_lp["kappa_mean"] > 0, "LP: herded graph should have positive κ̄_OR"
     assert m_sk["kappa_mean"] > 0, "Sinkhorn: herded graph should have positive κ̄_OR"
-    # Bias bound: Sinkhorn under-estimates W₁ relative to LP for low ε,
-    # so it should give SLIGHTLY LARGER κ_mean (or comparable).
-    # Allow both orderings; just bound the relative gap.
     rel_gap = abs(m_lp["kappa_mean"] - m_sk["kappa_mean"]) / max(
         abs(m_lp["kappa_mean"]), 1e-6)
     assert rel_gap < 0.5, f"LP and Sinkhorn κ̄ differ by {rel_gap:.2%}"
@@ -115,7 +88,7 @@ def test_orc_handles_disconnected_graph():
     """Disconnected pairs must not raise / not produce inf curvature."""
     G = nx.Graph()
     G.add_edge(0, 1, weight=0.9)
-    G.add_edge(2, 3, weight=0.9)  # disconnected component
+    G.add_edge(2, 3, weight=0.9)
     orc = OllivierRicciCurvature(method="lp")
     curvs = orc.compute(G)
     for k in curvs.values():
@@ -130,16 +103,11 @@ def test_agent_graph_to_networkx_default_threshold_is_paper_value():
         [0.3, 0.7, 0.0, 0.55],
         [0.4, 0.45, 0.55, 0.0],
     ])
-    G = agent_graph_to_networkx(adj)  # uses DEFAULT threshold
-    # Edges retained: those > 0.5
+    G = agent_graph_to_networkx(adj)
     expected_edges = {(0, 1), (1, 2), (2, 3)}
     actual = {tuple(sorted(e)) for e in G.edges()}
     assert actual == expected_edges, f"Default threshold not 0.5; got edges {actual}"
 
-
-# =============================================================================
-# RicciFlow — τ_sing fallback consistency
-# =============================================================================
 
 def test_compute_singularity_timing_default_max_steps_aligned():
     """compute_singularity_timing(max_steps=20) must match RicciFlow default."""
@@ -148,10 +116,6 @@ def test_compute_singularity_timing_default_max_steps_aligned():
     assert isinstance(tau, int)
     assert 0 <= tau <= 20, f"tau_sing should be in [0, 20]; got {tau}"
 
-
-# =============================================================================
-# FSQ — V_eff bounds and edge cases
-# =============================================================================
 
 def test_fsq_default_codebook_is_64():
     """Paper claims K = 64."""
@@ -162,15 +126,13 @@ def test_fsq_default_codebook_is_64():
 
 def test_fsq_v_eff_bounds():
     """V_eff ∈ [1, K]: 1 when collapsed, K when uniform."""
-    fsq = FSQ([4, 4])  # K = 16
+    fsq = FSQ([4, 4])
     K = fsq.codebook_size
 
-    # Single token → V_eff = 1
     collapsed = np.zeros(1000, dtype=np.int64)
     v = v_eff_of_tokens(collapsed, K)
     assert abs(v - 1.0) < 1e-9, f"single-token V_eff should be 1; got {v}"
 
-    # Uniform → V_eff = K
     uniform = np.tile(np.arange(K), 100)
     v = v_eff_of_tokens(uniform, K)
     assert abs(v - K) < 1e-6, f"uniform V_eff should equal K={K}; got {v}"
@@ -185,7 +147,6 @@ def test_fsq_v_eff_collapse_signature():
     v_seq = []
     for collapse_frac in [0.0, 0.25, 0.5, 0.75, 0.95]:
         n = 5000
-        # collapse_frac of mass on token 0; the rest uniform
         n_coll = int(collapse_frac * n)
         n_unif = n - n_coll
         tokens = np.concatenate([
@@ -193,7 +154,6 @@ def test_fsq_v_eff_collapse_signature():
             rng.integers(0, K, size=n_unif).astype(np.int64),
         ])
         v_seq.append(v_eff_of_tokens(tokens, K))
-    # Strictly decreasing
     for i in range(len(v_seq) - 1):
         assert v_seq[i] > v_seq[i + 1], (
             f"V_eff did not decrease across collapse: {v_seq}"
@@ -204,8 +164,7 @@ def test_fsq_encode_decode_roundtrip():
     """Decoded grid points should re-encode to same tokens."""
     fsq = FSQ([4, 4, 4])
     z_grid = fsq.decode(np.arange(fsq.codebook_size))
-    re_tokens = fsq.encode(np.arctanh(z_grid * 0.999))  # un-tanh + tiny shrink
-    # Some quantization noise OK; majority should match.
+    re_tokens = fsq.encode(np.arctanh(z_grid * 0.999))
     n_match = int(np.sum(re_tokens == np.arange(fsq.codebook_size)))
     assert n_match >= 0.8 * fsq.codebook_size, (
         f"decode→encode roundtrip retains {n_match}/{fsq.codebook_size}"
@@ -217,10 +176,6 @@ def test_fsq_rejects_out_of_range_tokens():
     with pytest.raises(ValueError):
         v_eff_of_tokens(np.array([0, 5, 10]), n_tokens=4)
 
-
-# =============================================================================
-# Performance smoke — confirms the geometry rewrite is faster, not slower
-# =============================================================================
 
 def test_orc_perf_lp_under_2s_on_n50():
     """LP on a 50-node herded graph should finish in <2s. Sanity check;
@@ -235,6 +190,5 @@ def test_orc_perf_lp_under_2s_on_n50():
 
 
 if __name__ == "__main__":
-    # Allow `python -m MAGeomHerd.tests.test_geomherd_patches` for quick smoke.
     import sys
     sys.exit(pytest.main([__file__, "-xvs"]))

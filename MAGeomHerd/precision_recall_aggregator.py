@@ -1,60 +1,4 @@
-"""
-precision_recall_aggregator.py — Path B evaluation aggregator (2026-05-03).
-
-Reads `raw_results.json` produced by the E1 head-to-head pipeline and writes
-`precision_recall.json` with the full precision–recall + conditional-lead
-metric set that the Path B paper framing requires.
-
-The aggregator complements (not replaces) the existing
-`diagnostics_health.json` / `lead_times_summary.json` / `paired_bootstrap.json`
-files. Specifically:
-
-- diagnostics_health.json gives fire rate split by super/sub.
-- lead_times_summary.json gives median lead conditional on firing, but
-  pools across all firings without distinguishing TP/FP.
-- paired_bootstrap.json gives diff in lead time conditional on BOTH detectors
-  firing.
-
-What's NEW here:
-- Per-detector confusion matrix (TP/FP/FN/TN) treating supercritical
-  trajectories as positives and subcritical as negatives.
-- Precision = TP / (TP + FP).
-- Recall = TP / (TP + FN).
-- F1 = 2 P R / (P + R).
-- False alarm rate = FP / (FP + TN).
-- Conditional precision-aware lead time: median lead among TPs only
-  (not pooled with FP-on-supercritical).
-- Operating-point sweeps if k_sigma_grid is provided.
-
-The output JSON is structured by substrate, then by detector:
-
-    {
-      "cws": {
-        "geomherd_kappa_bar": {
-          "tp": 28, "fp": 3, "fn": 212, "tn": 157,
-          "precision": 0.903,
-          "recall": 0.117,
-          "f1": 0.207,
-          "fpr": 0.019,
-          "conditional_lead_median": 272.0,
-          "conditional_lead_ci": [160.0, 362.0],
-          "n_supercritical": 240,
-          "n_subcritical": 160
-        },
-        ...
-      }
-    }
-
-Usage:
-
-    # Standalone:
-    python -m MAGeomHerd.precision_recall_aggregator \\
-        --results-dir MAGeomHerd/results/E1_v34c_cws_scale2
-
-    # From driver.py:
-    from MAGeomHerd.precision_recall_aggregator import compute_pr_metrics
-    pr = compute_pr_metrics(raw_results, supercritical_cutoff=1.0)
-"""
+"""precision_recall_aggregator.py — Path B evaluation aggregator (2026-05-03)."""
 from __future__ import annotations
 
 import argparse
@@ -62,7 +6,7 @@ import json
 import math
 import sys
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -98,10 +42,6 @@ __all__ = [
     "summarize_to_json",
 ]
 
-
-# ============================================================================
-# Core computation
-# ============================================================================
 
 def _bootstrap_median_ci(
     values: np.ndarray,
@@ -167,21 +107,16 @@ def _classify_trajectory(
     alarm_t = int(alarm_raw)
     event_t = traj.get("event_t", None)
     if event_t is None or int(event_t) < 0:
-        # Supercritical but no usable event anchor
         if not is_super:
             return is_super, True, None
         return is_super, False, None
 
     if not is_super:
-        # Subcritical: fire is unconditionally an FP. No meaningful lead concept.
         return is_super, True, None
 
-    # Supercritical from here on
     lead = float(event_t) - float(alarm_t)
 
     if require_positive_lead and lead <= 0:
-        # Post-event fire on a supercritical: under the gating policy this
-        # is reclassified as FN (the detector did not provide useful early warning).
         return is_super, False, lead
 
     return is_super, True, lead
@@ -242,7 +177,7 @@ def compute_pr_metrics(
         for det_name in detector_names:
             tp = fp = fn = tn = 0
             tp_leads: List[float] = []
-            fp_leads: List[float] = []  # for diagnostic curiosity
+            fp_leads: List[float] = []
 
             for traj in traj_list:
                 is_super, fired, lead = _classify_trajectory(
@@ -259,7 +194,7 @@ def compute_pr_metrics(
                     fp += 1
                     if lead is not None:
                         fp_leads.append(lead)
-                else:  # not is_super and not fired
+                else:
                     tn += 1
 
             n_super = tp + fn
@@ -308,10 +243,6 @@ def compute_pr_metrics(
     return out
 
 
-# ============================================================================
-# JSON I/O helpers
-# ============================================================================
-
 def _json_default(obj: Any) -> Any:
     if isinstance(obj, (np.integer,)):
         return int(obj)
@@ -329,7 +260,6 @@ def _safe_load_results(path: Path) -> Dict[str, Any]:
     if not path.exists():
         raise FileNotFoundError(f"raw_results.json not found at: {path}")
     txt = path.read_text()
-    # Handle the literal-NaN convention from earlier numpy.json output
     try:
         return json.loads(txt)
     except json.JSONDecodeError:
@@ -359,10 +289,6 @@ def summarize_to_json(
     out_path.write_text(json.dumps(pr, indent=2, default=_json_default))
     return out_path
 
-
-# ============================================================================
-# Pretty-printing for human review
-# ============================================================================
 
 def _fmt(x: Any, w: int = 8, prec: int = 3) -> str:
     if x is None or (isinstance(x, float) and math.isnan(x)):
@@ -403,10 +329,6 @@ def print_table(pr: Dict[str, Dict[str, Dict[str, Any]]]) -> None:
                 f"{_fmt(ci[1], 7, 1)}"
             )
 
-
-# ============================================================================
-# CLI
-# ============================================================================
 
 def main() -> int:
     ap = argparse.ArgumentParser()

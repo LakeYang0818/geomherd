@@ -8,8 +8,8 @@ from typing import Optional
 @dataclass
 class ContBouchaudParams:
     N: int = 5000
-    c: float = 0.9  # Connection prob = c/N. Near-critical: c ≈ 0.9
-    a: float = 0.02  # Activity rate per cluster
+    c: float = 0.9
+    a: float = 0.02
     market_depth: float = 1.0
     T: int = 10000
     seed: Optional[int] = None
@@ -86,5 +86,3 @@ class ContBouchaudModel:
         from common.utils.stylized_facts import compute_all_stylized_facts
 
         return compute_all_stylized_facts(self.returns, self.prices)
-
-

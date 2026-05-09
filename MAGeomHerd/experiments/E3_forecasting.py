@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 import numpy as np
 import yaml
@@ -19,18 +19,12 @@ from common.forecasting.cascade_window import (
 )
 from common.forecasting.conditioning import (
     CHANNEL_DIMS, build_csad_conditioning, build_geomherd_conditioning,
-    build_gong2023_conditioning, build_none_conditioning,
-    build_sandhu_conditioning, build_srinivasan2026_conditioning,
+    build_gong2023_conditioning, build_sandhu_conditioning, build_srinivasan2026_conditioning,
     build_tessera2026_conditioning,
 )
 from common.forecasting.price_tokenizer import (
     PriceTokenizer, PriceTokenizerConfig, returns_from_prices,
 )
-
-
-# =============================================================================
-# Trajectory data structure (what we expect E1 to have produced + cached)
-# =============================================================================
 
 
 def load_cached_trajectories(cache_dir: Path,
@@ -81,9 +75,7 @@ def _synthesize_trajectories(substrate: str, n: int = 20,
     rng = np.random.default_rng(hash(substrate) % (2**32))
     bundles = []
     for i in range(n):
-        # Random τ* per trajectory
         tau_star = int(rng.integers(int(T * 0.4), int(T * 0.7)))
-        # Returns: low-vol pre-cascade, high-vol post
         returns = np.zeros(T - 1)
         returns[:tau_star] = rng.normal(0, 0.005, tau_star)
         returns[tau_star:] = rng.normal(0.001, 0.020, T - 1 - tau_star)
@@ -92,9 +84,9 @@ def _synthesize_trajectories(substrate: str, n: int = 20,
         snap_times = np.arange(0, T, 50)
         T_snap = len(snap_times)
         kappa_bar_agent = rng.normal(0.2, 0.05, T_snap)
-        kappa_bar_agent[snap_times >= tau_star] += 0.3   # signal
+        kappa_bar_agent[snap_times >= tau_star] += 0.3
         kappa_bar_corr = rng.normal(0.1, 0.03, T_snap)
-        kappa_bar_corr[snap_times >= tau_star + 50] += 0.2  # delayed
+        kappa_bar_corr[snap_times >= tau_star + 50] += 0.2
         bundles.append({
             "prices": prices,
             "returns": returns,
@@ -116,11 +108,6 @@ def _synthesize_trajectories(substrate: str, n: int = 20,
             "sweep_value": float(i / n),
         })
     return bundles
-
-
-# =============================================================================
-# Per-channel pipeline
-# =============================================================================
 
 
 def build_conditioning_for_channel(channel: str, b: Dict, T_returns: int,
@@ -190,20 +177,18 @@ def run_one_condition(
     train_idx = perm[:cut]
     test_idx = perm[cut:]
 
-    # Tokenize prices for each trajectory (fit on train, encode all)
     train_token_seqs = []
     train_cond_vecs = []
     test_token_seqs = []
     test_cond_vecs = []
-    test_returns_per_traj = []   # (T_eff,) actual returns
+    test_returns_per_traj = []
     test_tau_stars = []
 
-    # Build training token sequences and condition vectors
     for i in train_idx:
         b = bundles[i]
         prices = np.asarray(b["prices"])
         if prices.ndim > 1:
-            prices = prices[:, 0]  # focus on asset 0 for §4.3 v1
+            prices = prices[:, 0]
         tokens = tokenizer.encode_prices(prices)
         T_returns = len(tokens)
         cond = build_conditioning_for_channel(channel, b, T_returns)
@@ -224,7 +209,6 @@ def run_one_condition(
         test_returns_per_traj.append(actual_returns)
         test_tau_stars.append(int(b["tau_star"]))
 
-    # Train AdaLN-Zero head (lazy import — torch may be unavailable)
     cond_dim = CHANNEL_DIMS[channel]
     head_cfg_dict_use = dict(head_cfg_dict)
     head_cfg_dict_use["cond_dim"] = cond_dim
@@ -237,7 +221,6 @@ def run_one_condition(
         fc_cfg = AdaLNHeadConfig(**head_cfg_dict_use)
         fc = AdaLNForecaster(fc_cfg)
     except (RuntimeError, ImportError, ModuleNotFoundError) as e:
-        # No torch — return synthetic placeholder so pipeline works
         if verbose:
             print(f"   [{channel}] torch unavailable ({e}); "
                   f"returning placeholder MAE")
@@ -259,12 +242,10 @@ def run_one_condition(
             train_cond_vecs if cond_dim > 0 else None,
             verbose=verbose)
 
-    # Per-trajectory cascade-window MAE
     per_traj = []
     for j, (tokens, cond, actual_ret, tau_s) in enumerate(zip(
             test_token_seqs, test_cond_vecs, test_returns_per_traj,
             test_tau_stars)):
-        # Predict next-token at every position, then decode to returns
         T = len(tokens)
         preds = np.zeros(T - fc_cfg.seq_len)
         for t in range(fc_cfg.seq_len, T):
@@ -274,7 +255,6 @@ def run_one_condition(
             preds[t - fc_cfg.seq_len] = p
         pred_returns = tokenizer.decode_to_returns(preds.astype(np.int64))
         target_returns = actual_ret[fc_cfg.seq_len:]
-        # Cascade window: shift τ* into pred-array coordinates
         tau_pred_coord = max(0, tau_s - fc_cfg.seq_len)
         cw_res = cascade_window_mae(
             pred_returns, target_returns, tau_pred_coord, cascade_cfg)
@@ -288,11 +268,6 @@ def run_one_condition(
         "per_traj_window_valid": [r["window_was_valid"] for r in per_traj],
         "aggregate": aggregate,
     }
-
-
-# =============================================================================
-# Main
-# =============================================================================
 
 
 def main():
@@ -314,8 +289,6 @@ def main():
         with open(cfg_path) as f:
             cfg = yaml.safe_load(f)
     else:
-        # Reasonable defaults if no config file yet — can be created via
-        # patches/06_E3_config.yaml later
         cfg = {
             "output_dir": "MAGeomHerd/results/E3",
             "cache_dir": "MAGeomHerd/cache/E1_diagnostics",
@@ -356,7 +329,7 @@ def main():
 
     if args.quick:
         cfg["channels"] = cfg["quick"]["channels"]
-        cfg["substrates"] = cfg.get("substrates", ["cws"])[:1]  # one only
+        cfg["substrates"] = cfg.get("substrates", ["cws"])[:1]
         cfg["tokenizer"]["codebook_size"] = (
             cfg["quick"]["tokenizer_codebook_size"])
         cfg["head"].update(cfg["quick"]["head"])
@@ -374,9 +347,6 @@ def main():
     cache_dir = Path(cfg["cache_dir"])
     cascade_cfg = CascadeWindowConfig(**cfg["cascade_window"])
 
-    # --------------------------------------------------------------------
-    # Run all (substrate, channel) cells
-    # --------------------------------------------------------------------
     all_results: Dict[str, Dict] = {}
 
     for substrate in cfg["substrates"]:
@@ -386,7 +356,6 @@ def main():
         if args.quick and len(bundles) > cfg["quick"]["n_trajectories"]:
             bundles = bundles[:cfg["quick"]["n_trajectories"]]
 
-        # Fit tokenizer on the union of all train trajectories (per substrate)
         tok_cfg = PriceTokenizerConfig(
             backend=cfg["tokenizer"]["backend"],
             codebook_size=cfg["tokenizer"]["codebook_size"],
@@ -422,13 +391,9 @@ def main():
                       f"(reason: {agg.get('torch_unavailable', 'no_valid_window')})")
         all_results[substrate] = sub_results
 
-    # --------------------------------------------------------------------
-    # Persist results
-    # --------------------------------------------------------------------
     (out_dir / "per_condition_results.json").write_text(
         json.dumps(all_results, indent=2, default=str))
 
-    # Build aggregate Table 2: rows = substrates, cols = channels, value = IQM ± CI
     table = {}
     for sub, sub_results in all_results.items():
         row = {}
@@ -444,7 +409,6 @@ def main():
     (out_dir / "aggregate_table.json").write_text(
         json.dumps(table, indent=2, default=str))
 
-    # Paired improvement vs price-only baseline
     paired = {}
     for sub, sub_results in all_results.items():
         if "none" not in sub_results:
@@ -463,9 +427,6 @@ def main():
     (out_dir / "paired_improvements.json").write_text(
         json.dumps(paired, indent=2, default=str))
 
-    # --------------------------------------------------------------------
-    # Headline print
-    # --------------------------------------------------------------------
     print("\n" + "=" * 60)
     print("[E3] HEADLINE — cascade-window MAE (lower = better)")
     print("=" * 60)

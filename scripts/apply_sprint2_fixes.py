@@ -1,47 +1,5 @@
 #!/usr/bin/env python3
-"""
-apply_sprint2_fixes.py — fix the five errors blocking Sprint 2 + ablations.
-
-Errors fixed (in order they appear in the EC2 log):
-
-  E1: TypeError: MarketClearingConfig.__init__() got an unexpected keyword
-      argument 'execution_cost'
-      → MAGeomHerd/experiments/E1_lead_time_headtohead.py
-        Filter market/cache/llm blocks to known dataclass fields before unpack.
-
-  E2: TypeError: '<' not supported between instances of 'dict' and 'dict'
-      at np.quantile(boots, ...)
-      → sprint2/03_vicsek/D6_vicsek_lead_time.py
-        Replace the bootstrap CI block with the hardened version that coerces
-        each AUROC sample to a finite Python float and skips non-coercible
-        ones (so np.quantile cannot be handed an object array of dicts).
-
-  E3: UnicodeDecodeError: 'utf-8' codec can't decode byte 0x8b in position 1
-      → sprint2/04_realdata/sec_13f_ingest.py
-        SEC EDGAR returns gzipped JSON; insert _unwrap_gzip_json_bytes before
-        any raw.decode("utf-8") in _discover_filings (and define the helper
-        if missing).
-
-  E4: SyntaxError: f-string expression part cannot include a backslash
-      → sprint2/05_aggregate/E1b_cross_substrate.py  line ~106
-        Extract '\\\\checkmark' / '\\\\xmark' into a variable before the
-        f-string. (Python <3.12 doesn't allow backslashes inside f-string
-        expressions.)
-
-  E5: Wrong module path in scripts/run_ablations_A02_A10.sh
-      → Use ``python -m MAGeomHerd.experiments.E1_lead_time_headtohead``
-        (``python -m MAGeomHerd.driver`` has no CLI entrypoint).
-
-Idempotency: each patch is gated by a sentinel comment that, once present,
-prevents the patch from re-applying. `--check` reports without modifying;
-`--revert` removes patches by their sentinels.
-
-Usage:
-    cd /path/to/geom-herd-traders-1
-    python scripts/apply_sprint2_fixes.py
-    python scripts/apply_sprint2_fixes.py --check
-    python scripts/apply_sprint2_fixes.py --revert
-"""
+"""apply_sprint2_fixes.py — fix the five errors blocking Sprint 2 + ablations."""
 from __future__ import annotations
 
 import argparse
@@ -60,9 +18,6 @@ SENTINELS = {
     "E4": "# >>> sprint2_fix::e1b_fstring_backslash >>>",
 }
 
-# =============================================================================
-# E1 — MarketClearingConfig keyword filter
-# =============================================================================
 
 E1_PATH = REPO_ROOT / "MAGeomHerd/experiments/E1_lead_time_headtohead.py"
 E1_OLD = (
@@ -104,9 +59,6 @@ E1_NEW = f"""        market_block = p_dict.pop("market", {{}})
         llm_cfg = LLMClientConfig(**llm_block)
 """
 
-# =============================================================================
-# E2 — Vicsek bootstrap-CI hardening
-# =============================================================================
 
 E2_PATH = REPO_ROOT / "sprint2/03_vicsek/D6_vicsek_lead_time.py"
 E2_PATTERN = re.compile(
@@ -149,9 +101,6 @@ E2_REPLACEMENT = f"""    rng = np.random.default_rng(0)
     # <<< sprint2_fix::vicsek_boots_hardening <<<
 """
 
-# =============================================================================
-# E3 — 13F gzip unwrap before json.loads
-# =============================================================================
 
 E3_PATH = REPO_ROOT / "sprint2/04_realdata/sec_13f_ingest.py"
 
@@ -184,9 +133,6 @@ E3_DISCOVER_NEW = (
     f'    data = json.loads(raw.decode("utf-8"))'
 )
 
-# =============================================================================
-# E4 — E1b f-string backslash extraction
-# =============================================================================
 
 E4_PATH = REPO_ROOT / "sprint2/05_aggregate/E1b_cross_substrate.py"
 E4_OLD = (
@@ -200,9 +146,6 @@ E4_NEW = (
     "    return f\"{n} & {median_s} & [{lo_s}, {hi_s}] & {mark}\""
 )
 
-# =============================================================================
-# E5 — wrong module path in run_ablations_A02_A10.sh
-# =============================================================================
 
 E5_PATH = REPO_ROOT / "scripts/run_ablations_A02_A10.sh"
 E5_OLD = "    if ! python -m MAGeomHerd.driver \\\n"

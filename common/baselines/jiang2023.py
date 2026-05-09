@@ -1,61 +1,11 @@
-"""
-common/baselines/jiang2023.py — Jiang-Zhao-Zhang-Luo (2023) baseline.
-
-Reference
-----------
-Jiang, H., Zhao, M., Zhang, Z., & Luo, T. (2023).
-"Evaluating financial contagion through Ricci curvature on multivariate
- reactive point processes." Finance Research Letters, 58 (Part A), 104248.
-DOI: 10.1016/j.frl.2023.104248.
-
-This is the closest published competitor for GeomHerd's contagion-direction
-claim. Jiang et al. construct a dynamic network from a multivariate
-reactive (Hawkes-type) point process; treat the resulting graph's
-overall Ricci curvature as the systemic-risk indicator; and demonstrate
-that more negative aggregate Ricci curvature corresponds to higher risk
-connectivity. They show the indicator outperforms CATFIN and the
-absorption ratio on lead time and stability.
-
-Adapted to our agent simulator
--------------------------------
-For each simulator step, we model agent action arrivals as a multivariate
-counting process, with self-excitation and cross-excitation kernels
-estimated on a sliding window:
-
-    λ_i(t) = μ_i + Σ_j α_ij Σ_{t_k < t} exp(-β (t - t_k))
-
-The estimated branching matrix α (i, j) is then used as edge weights for
-a dynamic graph G_t from which we compute mean Ollivier-Ricci curvature
-(in the Jiang-2023 convention, this is the mean over ALL edges, NOT
-sign-decomposed). The detector fires when this mean curvature crosses a
-calibrated negative threshold.
-
-Detector interface
--------------------
-Conforms to the same lightweight interface used by other baselines.
-Exposes `compute_alarm_t(actions, prices=None)` returning the first
-simulator step at which the Jiang-2023 indicator crosses the calibrated
-threshold, or None.
-
-Implementation note
---------------------
-We use a windowed empirical-correlation matrix as a tractable proxy for
-the full Hawkes branching matrix. The Hawkes-fit version is more accurate
-but expensive (per-window MLE on a multivariate process); the empirical
-proxy preserves the structural insight (more cross-excitation among
-co-trading agents → smaller curvature) at a fraction of the compute.
-"""
+"""common/baselines/jiang2023.py — Jiang-Zhao-Zhang-Luo (2023) baseline."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import Optional
 
 import numpy as np
 
-
-# ----------------------------------------------------------------------------
-# Cross-excitation proxy: windowed correlation of action time series
-# ----------------------------------------------------------------------------
 
 def _cross_excitation_matrix(
     actions_window: np.ndarray,
@@ -71,27 +21,20 @@ def _cross_excitation_matrix(
       (N, N) correlation matrix, diagonal zeroed.
     """
     if actions_window.ndim == 3:
-        # If actions are (T_w, N, n_a) take the sum over assets
         actions_window = actions_window.sum(axis=2)
     if actions_window.ndim != 2:
         raise ValueError(f"expected (T_w, N), got shape {actions_window.shape}")
 
-    # Standardize per-agent
     mu = actions_window.mean(axis=0, keepdims=True)
     sd = actions_window.std(axis=0, keepdims=True)
     sd[sd < 1e-12] = 1.0
     z = (actions_window - mu) / sd
 
-    # Correlation matrix
     n = z.shape[0]
     C = (z.T @ z) / n
     np.fill_diagonal(C, 0.0)
     return C
 
-
-# ----------------------------------------------------------------------------
-# Approximate Ollivier-Ricci on a small dense correlation graph
-# ----------------------------------------------------------------------------
 
 def _orc_mean_dense(
     W: np.ndarray, threshold: float = 0.3, alpha: float = 0.5,
@@ -124,15 +67,10 @@ def _orc_mean_dense(
     mu = (1 - alpha) * P + alpha * np.eye(n)
     curvatures = np.empty(edges.shape[0], dtype=np.float64)
     for k, (i, j) in enumerate(edges):
-        # L1 distance between lazy-walk distributions, normalized by |W|=1
         l1 = float(np.sum(np.abs(mu[i] - mu[j])))
         curvatures[k] = 1.0 - 0.5 * l1
     return float(np.mean(curvatures))
 
-
-# ----------------------------------------------------------------------------
-# Jiang-2023 trace
-# ----------------------------------------------------------------------------
 
 def jiang2023_trace(
     actions: np.ndarray,
@@ -165,16 +103,11 @@ def jiang2023_trace(
         W = _cross_excitation_matrix(win)
         kappa_mean = _orc_mean_dense(W, threshold=threshold, alpha=alpha_lazy)
         last = kappa_mean
-        # Forward fill from this snapshot for `stride` steps
         end = min(T, t + stride)
         out[t - 1:end] = last
 
     return out
 
-
-# ----------------------------------------------------------------------------
-# Detector class
-# ----------------------------------------------------------------------------
 
 @dataclass
 class Jiang2023Detector:
@@ -192,7 +125,7 @@ class Jiang2023Detector:
     alpha_lazy: float = 0.5
     baseline_window: int = 200
     k_sigma: float = 2.0
-    direction: str = "down"   # contagion direction by default
+    direction: str = "down"
 
     def compute_trace(self, actions: np.ndarray) -> np.ndarray:
         return jiang2023_trace(
@@ -229,18 +162,12 @@ class Jiang2023Detector:
         return None
 
 
-# ----------------------------------------------------------------------------
-# Smoke test
-# ----------------------------------------------------------------------------
-
 if __name__ == "__main__":
     rng = np.random.default_rng(0)
     T, N = 1000, 30
 
-    # Subcritical: independent Bernoulli ±1 actions
     a_sub = np.where(rng.random((T, N)) < 0.5, -1, 1).astype(np.float64)
 
-    # Supercritical: independent until t=600, then 80% buy
     a_super = np.where(rng.random((T, N)) < 0.5, -1, 1).astype(np.float64)
     herd_mask = rng.random((T - 600, N)) < 0.8
     a_super[600:] = np.where(herd_mask, 1.0, a_super[600:])

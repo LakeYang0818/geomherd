@@ -1,31 +1,4 @@
-"""
-Joint Price + Action tokenization scaffolding for the forecasting head (§4.4).
-
-NOTE on V_eff (2026-05-03 patch)
---------------------------------
-Earlier drafts of this module advertised V_eff = exp(H(p)) as an
-"FSQ-based VQ" signal, citing Mentzer et al. ICLR 2024. The implementation
-in this file is in fact a learned VQ-VAE codebook with EMA updates
-(van den Oord et al. NeurIPS 2017), which is a structurally different
-quantizer. The canonical FSQ now lives in `common/tokenizer/fsq.py`, and
-all V_eff computations route through it.
-
-This module is retained because the forecasting head (§4.4 / `common/forecasting/`)
-uses learned codebooks for *price + action token sequences* fed to the
-AdaLN transformer — there, learning is appropriate. V_eff itself, however,
-is a *measurement* and must be computed against a fixed grid; using a
-learned codebook for V_eff biases the metric toward looking constant in
-time as the codebook adapts.
-
-Public surface
---------------
-* `effective_vocabulary(tokens, n_tokens)` — re-exported from `fsq.v_eff_of_tokens`
-  for backward compatibility. **Always pass an explicit n_tokens.**
-* `tokenize_abm_output(...)` — convenience for the forecasting head; the
-  V_eff fields it returns are now computed via FSQ on the raw price/action
-  features (not on the learned VQ codes), with a deprecation note in the
-  docstring.
-"""
+"""Joint Price + Action tokenization scaffolding for the forecasting head (§4.4)."""
 
 from __future__ import annotations
 
@@ -35,9 +8,7 @@ from typing import Dict, Optional, Tuple
 
 import numpy as np
 
-# Canonical V_eff lives in fsq.py
 from common.tokenizer.fsq import (
-    DEFAULT_LEVELS,
     FSQ,
     make_default_fsq,
     v_eff_of_tokens,
@@ -52,10 +23,6 @@ try:
 except ImportError:
     HAS_TORCH = False
 
-
-# =============================================================================
-# Backward-compatible V_eff entry point
-# =============================================================================
 
 def effective_vocabulary(
     token_sequence: np.ndarray, n_tokens: Optional[int] = None
@@ -80,10 +47,6 @@ def effective_vocabulary(
         n_tokens = int(flat.max()) + 1 if flat.size else 1
     return v_eff_of_tokens(token_sequence, n_tokens)
 
-
-# =============================================================================
-# Hierarchical VQ — used by the forecasting head, NOT by V_eff
-# =============================================================================
 
 @dataclass
 class TokenizerConfig:
@@ -177,20 +140,6 @@ class HierarchicalTokenizer:
         self.fine_vq = NumpyVectorQuantizer(c.n_fine_tokens, c.latent_dim // 2, c.ema_decay)
         self.action_vq = NumpyVectorQuantizer(c.n_action_tokens, c.latent_dim, c.ema_decay)
 
-    def normalize_price(self, ohlcv: np.ndarray) -> np.ndarray:
-        T = ohlcv.shape[0]
-        c = ohlcv[:, 3].clip(min=1e-8)
-        v_mean = float(np.mean(ohlcv[:, 4])) or 1e-8
-        return np.column_stack(
-            [
-                (ohlcv[:, 0] - c) / c,
-                (ohlcv[:, 1] - c) / c,
-                (ohlcv[:, 2] - c) / c,
-                np.zeros(T),
-                ohlcv[:, 4] / v_mean,
-            ]
-        )
-
     def tokenize(
         self,
         price_features: np.ndarray,
@@ -201,8 +150,8 @@ class HierarchicalTokenizer:
         D = z_price.shape[1]
         z_coarse = z_price[:, : D // 2]
         z_fine = z_price[:, D // 2 :]
-        zq_c, idx_c, dist_c = self.coarse_vq.quantize(z_coarse)
-        zq_f, idx_f, dist_f = self.fine_vq.quantize(z_fine)
+        _, idx_c, dist_c = self.coarse_vq.quantize(z_coarse)
+        _, idx_f, dist_f = self.fine_vq.quantize(z_fine)
         if update_codebook:
             self.coarse_vq.update_codebook(z_coarse, idx_c)
             self.fine_vq.update_codebook(z_fine, idx_f)
@@ -213,17 +162,13 @@ class HierarchicalTokenizer:
         }
         if action_features is not None:
             z_action = self.action_encoder.encode(action_features)
-            zq_a, idx_a, dist_a = self.action_vq.quantize(z_action)
+            _, idx_a, dist_a = self.action_vq.quantize(z_action)
             if update_codebook:
                 self.action_vq.update_codebook(z_action, idx_a)
             result["action_tokens"] = idx_a
             result["recon_loss"] += float(np.mean(dist_a))
         return result
 
-
-# =============================================================================
-# tokenize_abm_output — V_eff now via FSQ, NOT learned codebook
-# =============================================================================
 
 def tokenize_abm_output(
     prices: np.ndarray,
@@ -249,7 +194,7 @@ def tokenize_abm_output(
     if returns.ndim == 1:
         returns = returns.reshape(-1, 1)
     T, _ = returns.shape
-    fsq = fsq or make_default_fsq()  # K=64 by default
+    fsq = fsq or make_default_fsq()
 
     price_features = np.column_stack(
         [
@@ -281,8 +226,6 @@ def tokenize_abm_output(
     tokenizer = HierarchicalTokenizer(config or TokenizerConfig())
     result = tokenizer.tokenize(price_features, action_features)
 
-    # V_eff via FSQ on the *raw* features. Project price features onto first
-    # `fsq.D` dims; pad with zeros if shorter.
     def _vfeat(x: np.ndarray) -> float:
         if x.shape[1] >= fsq.D:
             z = x[:, : fsq.D]
@@ -297,17 +240,12 @@ def tokenize_abm_output(
     if action_features is not None:
         result["v_eff_action"] = _vfeat(action_features)
 
-    # Legacy fields retained for backward compatibility, now also via FSQ
     result["v_eff_coarse"] = result["v_eff_price"]
     if "action_tokens" in result:
         result["v_eff_fine"] = result["v_eff_action"]
 
     return result
 
-
-# =============================================================================
-# PyTorch VQ-VAE (used by forecasting head training; unchanged)
-# =============================================================================
 
 if HAS_TORCH:
 
@@ -335,47 +273,6 @@ if HAS_TORCH:
             loss = codebook_loss + self.commitment_cost * commitment_loss
             z_q_st = z + (z_q - z).detach()
             return z_q_st, indices, loss
-
-    class VQVAETokenizer(nn.Module):
-        """Full VQ-VAE tokenizer used in the §4.4 forecasting head."""
-
-        def __init__(
-            self,
-            input_dim: int = 5,
-            latent_dim: int = 16,
-            n_tokens: int = 128,
-            hidden_dim: int = 64,
-        ):
-            super().__init__()
-            self.encoder = nn.Sequential(
-                nn.Linear(input_dim, hidden_dim),
-                nn.ReLU(),
-                nn.Linear(hidden_dim, hidden_dim),
-                nn.ReLU(),
-                nn.Linear(hidden_dim, latent_dim),
-            )
-            self.vq = TorchVectorQuantizer(n_tokens, latent_dim)
-            self.decoder = nn.Sequential(
-                nn.Linear(latent_dim, hidden_dim),
-                nn.ReLU(),
-                nn.Linear(hidden_dim, hidden_dim),
-                nn.ReLU(),
-                nn.Linear(hidden_dim, input_dim),
-            )
-
-        def forward(self, x):
-            z = self.encoder(x)
-            z_q, indices, vq_loss = self.vq(z)
-            x_recon = self.decoder(z_q)
-            recon_loss = F.mse_loss(x_recon, x)
-            return x_recon, indices, recon_loss + vq_loss
-
-        def tokenize(self, x):
-            with torch.no_grad():
-                z = self.encoder(x)
-                _, indices, _ = self.vq(z)
-            return indices
-
 
 def vocabulary_collapse_curve(
     token_sequences_by_kappa: Dict[float, np.ndarray], n_tokens: Optional[int] = None

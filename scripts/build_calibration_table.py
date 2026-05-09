@@ -1,30 +1,5 @@
 #!/usr/bin/env python3
-"""
-build_calibration_table.py — assemble the (k_sigma, direction) sweep table
-from existing calibration run directories.
-
-Reads:
-  MAGeomHerd/results/E1_v34c_cws_scale2_calib_k{1.0,1.5,2.0,2.5,3.0}_{up,down,abs}/
-    lead_times_summary.json
-    diagnostics_health.json
-    paired_bootstrap.json   (optional)
-
-For each (k_sigma, direction) pair, extracts:
-  - κ̄_OR median lead, CI, n
-  - κ̄_OR fire rate on supercriticals (recall), subcriticals (FAR)
-  - paired Δ vs Srinivasan if available
-
-Emits:
-  paper/auto/calibration_sweep_table.tex
-
-Pure post-hoc — no simulator needed.
-
-Usage:
-    python scripts/build_calibration_table.py \\
-        --calib-root MAGeomHerd/results \\
-        --calib-prefix E1_v34c_cws_scale2_calib \\
-        --out-file paper/auto/calibration_sweep_table.tex
-"""
+"""build_calibration_table.py — assemble the (k_sigma, direction) sweep table from existing calibration run directories."""
 from __future__ import annotations
 
 import argparse

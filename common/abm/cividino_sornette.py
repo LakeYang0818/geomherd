@@ -1,23 +1,4 @@
-"""
-Cividino, Westphal & Sornette (Phys. Rev. Research, 2023)
-O(n) Vector ABM for Multi-Asset Bubbles with Phase Transitions
-
-In this codebase the O(n) model is used as a mean-field proxy for the
-behavioral coupling of an agent-saturated secondary market. The coupling
-parameter ``kappa`` is the headline knob; ``kappa_c = n_assets`` in the
-mean-field limit we operate in. The ratio ``s = kappa / kappa_c`` is the
-*agent-saturation level* used throughout the paper:
-
-    s < 1   — sub-saturated   (loosely-coupled agents)
-    s ≈ 1   — near-critical   (edge of population coordination)
-    s > 1   — super-saturated (AI/algo-saturated, synchronized)
-
-Each noise trader has spin σ_i ∈ S^{n-1}. The O(n) Hamiltonian
-H = -κ Σ σ_i·σ_j - Σ h_i·σ_i creates herding via coupling κ.
-
-Three regimes: subcritical (κ<κ_c), near-critical (κ≈κ_c), supercritical (κ>κ_c).
-Critical herding: κ_c = n (mean-field, fully connected).
-"""
+"""Cividino, Westphal & Sornette (Phys. Rev. Research, 2023) O(n) Vector ABM for Multi-Asset Bubbles with Phase Transitions"""
 
 import numpy as np
 from dataclasses import dataclass
@@ -30,18 +11,17 @@ class OnVectorABMParams:
     N_fund: int = 50
     n_assets: int = 4
     T: int = 5000
-    kappa: float = 3.92  # Near-critical default (0.98 * κ_c for n=4)
-    beta: float = 1.0  # Inverse temperature
+    kappa: float = 3.92
+    beta: float = 1.0
     kappa_dynamic: bool = True
     kappa_mu: float = 3.92
-    kappa_eta: float = 0.11  # OU reversion rate
-    kappa_sigma: float = 0.19  # OU noise
-    theta: float = 0.95  # Momentum memory
+    kappa_eta: float = 0.11
+    kappa_sigma: float = 0.19
+    theta: float = 0.95
     alpha_mom: float = 1.0
     alpha_fund: float = 0.1
-    gamma: float = 2.0  # CRRA risk aversion
+    gamma: float = 2.0
     rebalance_threshold: float = 0.05
-    risk_free_rate: float = 4e-5
     dividend_growth: float = 1.6e-4
     dividend_vol: float = 1.6e-5
     initial_price: float = 100.0
@@ -50,12 +30,8 @@ class OnVectorABMParams:
     p_to_risky: float = 0.200625
     n_metropolis_steps: int = 20
     seed: Optional[int] = None
-    # Optional per-noise-trader modulation (length N_noise); None = homogeneous.
     coupling_scales: Optional[np.ndarray] = None
     noise_scales: Optional[np.ndarray] = None
-    # Stride for spin_history snapshots used by D4/D5 κ̄(t) trajectories.
-    # Default 100 matches the original Cividino-Sornette (2023) reporting cadence;
-    # short --quick runs need a smaller stride to get enough samples for CC.
     snapshot_every: int = 100
 
     @property
@@ -90,27 +66,20 @@ class OnVectorABM:
 
     def _initialize(self):
         p = self.params
-        # Random initial spins on S^{n-1}
         v = self.rng.standard_normal((p.N_noise, self.n))
         self.spins = v / np.linalg.norm(v, axis=1, keepdims=True).clip(min=1e-10)
         self.active = np.ones(p.N_noise, dtype=bool)
-        self.fund_weights = np.ones((p.N_fund, self.n)) / self.n
         self.prices = np.full(self.n, p.initial_price)
         self.fundamentals = np.full(self.n, p.initial_price)
         self.momentum = np.zeros(self.n)
         self.kappa_t = p.kappa
 
-        # Storage
         self.price_history = np.zeros((p.T + 1, self.n))
         self.price_history[0] = self.prices.copy()
         self.return_history = np.zeros((p.T, self.n))
         self.kappa_history = np.zeros(p.T)
         self.spin_history = []
         self.demand_history = np.zeros((p.T, self.n))
-        # Per-step discrete agent action stream, used by Paper 1 §4.1
-        # to build the agent interaction graph. Action is the sign of the
-        # leading spin component (buy=+1, sell=-1) gated by active flag
-        # (inactive agent's action is 0 = "hold/cash").
         self.action_history = np.zeros((p.T, p.N_noise), dtype=np.int8)
         self._init_scales()
         self._step_index = 0
@@ -132,9 +101,6 @@ class OnVectorABM:
 
         self._switch_activity()
 
-        # Record per-agent discrete action for this step. Use the sign of
-        # the leading spin component as the buy/sell decision; gate by
-        # `active` so inactive agents (parked in risk-free) record 0.
         self.action_history[t] = (
             np.sign(self.spins[:, 0]).astype(np.int8)
             * self.active.astype(np.int8)
@@ -204,7 +170,6 @@ class OnVectorABM:
         p = self.params
         N = p.N_noise
 
-        # Compute mean field for all agents at once (mean-field approximation)
         active_mask = self.active
         active_spins = self.spins[active_mask]
         n_active = active_spins.shape[0]
@@ -212,19 +177,14 @@ class OnVectorABM:
         if n_active < 2:
             return
 
-        # Mean spin of active agents (order parameter)
         mean_spin = np.mean(active_spins, axis=0)
 
-        # For each active agent, local field = κ * mean_spin + h
-        # Note: κ already encodes coupling strength (κ_c = n_assets)
         for i in range(N):
             if not self.active[i]:
                 continue
 
             m_i = self.kappa_t * self.coupling_scales[i] * mean_spin + h
 
-            # Propose new spin: SMALL perturbation on S^{n-1}
-            # Smaller perturbation = more local moves = better equilibration
             perturbation = self.rng.standard_normal(self.n) * 0.15 * self.noise_scales[i]
             sigma_new = self.spins[i] + perturbation
             norm = np.linalg.norm(sigma_new)
@@ -232,12 +192,9 @@ class OnVectorABM:
                 continue
             sigma_new /= norm
 
-            # Energy change: ΔE = -m_i · (σ' - σ)
             delta_spin = sigma_new - self.spins[i]
             delta_E = -np.dot(m_i, delta_spin)
 
-            # Metropolis: accept if ΔE < 0, else with prob exp(-ΔE)
-            # No separate β — κ already controls coupling strength
             if delta_E < 0 or self.rng.random() < np.exp(-delta_E):
                 self.spins[i] = sigma_new
 
@@ -260,9 +217,9 @@ class OnVectorABM:
         expected_excess = (self.fundamentals - self.prices) / np.maximum(self.prices, 1e-6)
 
         for f in range(p.N_fund):
-            demand = expected_excess / (p.gamma * 0.02**2)  # Simplified
+            demand = expected_excess / (p.gamma * 0.02**2)
             demand = np.clip(demand, -10, 10)
-            total_demand += demand * 0.01  # Scale down
+            total_demand += demand * 0.01
 
         return total_demand
 
@@ -390,5 +347,3 @@ def run_phase_transition_sweep(
     for key in ["alpha", "beta", "kurtosis", "magnetization", "csad_gamma2"]:
         results[key] = np.array(results[key])
     return results
-
-

@@ -1,54 +1,15 @@
-"""
-Price correlation graph construction and Ricci geometry on it.
-
-Paper 1 §4.1 — the *correlation graph* arm of the head-to-head experiment
-(against the *agent graph* arm). This module implements the substrate that
-Srinivasan 2026, Sandhu 2016, and Samal 2021 operate on, so we can apply
-identical Ricci machinery to both substrates and measure the lead-time
-difference.
-
-What this module does
----------------------
-Given a price (or return) time series of n assets, build a rolling-window
-correlation graph G^corr_t where:
-  * nodes  = assets
-  * edges  = pairs (i, j) with |corr(r_i, r_j)| > threshold over the window
-  * weight = some monotone function of the correlation (default: |corr|)
-
-Then expose the same OrcCurvature / RicciFlow / TauSing pipeline as
-common.geometry, but operating on G^corr_t rather than the agent graph.
-
-Why this matters
-----------------
-The price correlation graph is causally downstream of the agent
-interaction graph: agent imitation -> aligned trades -> price co-movement
--> return correlation. By the time correlation reorganizes enough for ORC
-to detect a neckpinch, coordination has already happened. The empirical
-test is whether the *same* Ricci pipeline applied to G^corr fires LATER
-than when applied to G^agent — and how much later.
-
-References
-----------
-Sandhu, Georgiou, Tannenbaum (Sci. Adv. 2016) — ORC on stock correlation
-    networks as fragility indicator (retrospective).
-Samal et al. (Royal Soc. Open Sci. 2021) — Forman-Ricci on financial
-    correlation graphs.
-Srinivasan (arXiv:2510.15942, 2026) — ORC + Ricci flow + neckpinch
-    surgery on NASDAQ-100 correlation graph (clustering algorithm).
-"""
+"""Price correlation graph construction and Ricci geometry on it."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 import networkx as nx
 import numpy as np
 
-# Reuse existing ORC / Ricci flow / pinch-point machinery
 from common.geometry.ollivier_ricci import (
     OllivierRicciCurvature,
-    RicciFlow,
     compute_geometric_metrics,
 )
 from common.geometry.pinch_points import (
@@ -56,11 +17,6 @@ from common.geometry.pinch_points import (
     TauSingDetector,
     detect_pinch_points,
 )
-
-
-# =============================================================================
-# Configuration
-# =============================================================================
 
 
 @dataclass
@@ -97,11 +53,6 @@ class CorrelationGraphConfig:
     use_returns: bool = True
 
 
-# =============================================================================
-# Graph construction
-# =============================================================================
-
-
 def _returns_window(prices: np.ndarray, t: int, window: int,
                     use_returns: bool = True) -> np.ndarray:
     """Slice a (window, n_assets) returns matrix ending at time t.
@@ -124,7 +75,6 @@ def _returns_window(prices: np.ndarray, t: int, window: int,
     seg = prices[start : t + 1]
     if not use_returns:
         return seg
-    # log-returns; epsilon-floored to avoid log(0)
     eps = 1e-12
     seg_safe = np.maximum(seg, eps)
     return np.diff(np.log(seg_safe), axis=0)
@@ -164,18 +114,15 @@ def build_correlation_graph(
     if R.shape[0] < 2:
         return G
 
-    # Pearson correlation (standardise column-wise)
     R_centered = R - R.mean(axis=0, keepdims=True)
     R_std = R_centered.std(axis=0, keepdims=True)
     if (R_std < 1e-12).any():
-        # constant series; cannot compute correlation
         return G
     R_norm = R_centered / (R_std + 1e-12)
     n_obs = R_norm.shape[0]
     C = (R_norm.T @ R_norm) / max(n_obs - 1, 1)
     np.clip(C, -1.0, 1.0, out=C)
 
-    # weight function
     if cfg.weight_fn == "abs":
         W = np.abs(C)
     elif cfg.weight_fn == "sq":
@@ -188,7 +135,6 @@ def build_correlation_graph(
     for i in range(n_assets):
         for j in range(i + 1, n_assets):
             if cfg.weight_fn == "1m":
-                # for distance weights, we still threshold on |corr|
                 if abs(C[i, j]) > cfg.threshold:
                     G.add_edge(i, j, weight=float(W[i, j]))
             else:
@@ -196,11 +142,6 @@ def build_correlation_graph(
                     G.add_edge(i, j, weight=float(W[i, j]))
 
     return G
-
-
-# =============================================================================
-# Trajectory of correlation graphs and their geometric quantities
-# =============================================================================
 
 
 def correlation_graph_trajectory(
@@ -273,11 +214,6 @@ def correlation_graph_trajectory(
         "kappa_p": np.asarray(kappa_p),
         "n_edges": np.asarray(n_edges),
     }
-
-
-# =============================================================================
-# τ_sing on the correlation graph
-# =============================================================================
 
 
 def tau_sing_correlation_graph(
@@ -360,24 +296,17 @@ def tau_sing_correlation_graph(
     }
 
 
-# =============================================================================
-# Smoke test
-# =============================================================================
-
-
 def _self_test() -> None:
     """Smoke test with synthetic data."""
     print("[correlation_graph] self-test")
     np.random.seed(0)
     T, n = 500, 8
-    # Synthetic: independent in first half, then correlated in second half
     half = T // 2
     base = np.random.randn(T, n) * 0.01
     factor = np.random.randn(T, 1) * 0.02
     prices = np.cumprod(1.0 + base, axis=0) * 100.0
     prices[half:] = np.cumprod(1.0 + base[half:] + factor[half:], axis=0) * prices[half - 1]
 
-    # Build graph at end of subcritical and end of supercritical phase
     G_sub = build_correlation_graph(prices, t=half - 1)
     G_sup = build_correlation_graph(prices, t=T - 1)
     print(f"   subcritical (t={half-1}):   |E|={G_sub.number_of_edges()}")
@@ -385,7 +314,6 @@ def _self_test() -> None:
     assert G_sup.number_of_edges() >= G_sub.number_of_edges(), \
         "Expected supercritical correlation graph to be denser than subcritical"
 
-    # Trajectory + τ_sing
     res = tau_sing_correlation_graph(prices, baseline_T=half, snap_every=20)
     print(f"   trajectory snapshots: {len(res['traj']['snap_times'])}")
     print(f"   kappa_star = {res['kappa_star']:.4f}")

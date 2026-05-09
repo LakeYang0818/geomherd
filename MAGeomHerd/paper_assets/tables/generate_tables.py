@@ -1,16 +1,4 @@
-"""Table generators — booktabs .tex fragments imported by main.tex.
-
-Produces (under paper/tables/):
-  tab_lead_time.tex           — §4.1 headline
-  tab_diagnostic_health.tex   — App H (Sprint 4 S3)
-  tab_ablation_summary.tex    — §5
-  tab_appF_veff_bic.tex       — App F (Sprint 3 T2.3)
-  tab_appF_cck_regression.tex — App F (Sprint 3 T2.4)
-  tab_appF_veff_baselines.tex — App F (Sprint 3 T3.2)
-
-Each table reads the corresponding summary.json. If missing, emits a TBD
-placeholder via _common.tbd_placeholder_table.
-"""
+"""Table generators — booktabs .tex fragments imported by main.tex."""
 from __future__ import annotations
 
 import json
@@ -21,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import (  # noqa: E402
     REPO_ROOT,
-    load_summary, save_table, tbd_placeholder_table, safe_get,
+    load_summary, save_table, safe_get,
 )
 
 
@@ -33,7 +21,7 @@ def fmt(v, prec=2, default="—"):
         f = float(v)
     except (TypeError, ValueError):
         return default
-    if f != f:  # NaN
+    if f != f:
         return default
     return f"{f:.{prec}f}"
 
@@ -74,7 +62,6 @@ def _headline_delta_tuple(hd) -> tuple | None:
     return (float(med), float(lo), float(hi), n_int, "REALIZED")
 
 
-# Display when a substrate / sensitivity cell has no paired estimate (not “unknown work”).
 _NA_LEAD_CELLS = (r"\mbox{---}", r"\mbox{---}", r"\mbox{---}", "N/A")
 
 

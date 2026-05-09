@@ -1,12 +1,4 @@
-"""Fig App F — firing-time ablation grid (heatmap) and AFR-3 vs ORC.
-
-Sprint 3 T3.3 + T3.5 outputs feed App F panel A and B.
-
-Outputs:
-- paper/figures/fig_appF_firing_grid.png     (panel A, T3.3)
-- paper/figures/fig_appF_afr3_vs_orc.png     (panel B, T3.5)
-- paper/figures/fig_appE_sensitivity.png     (Sprint 4 S1)
-"""
+"""Fig App F — firing-time ablation grid (heatmap) and AFR-3 vs ORC."""
 from __future__ import annotations
 
 import sys
@@ -17,7 +9,7 @@ from _common import (  # noqa: E402
     MAGEOM_RESULTS,
     REPO_ROOT,
     load_summary, render_status_badge, save_figure, setup_mpl,
-    tbd_placeholder_figure, safe_get,
+    safe_get,
 )
 
 
@@ -42,8 +34,6 @@ def panel_firing_grid():
     csv_path = _sprint3_csv("sprint_3", "T3_3_firing_time", "grid.csv")
 
     if status == "tbd" or not csv_path.exists():
-        # Render the 5x5 grid axes as a wireframe so reviewers can see
-        # the planned heatmap structure.
         fig, ax = plt.subplots(figsize=(5.0, 4.0))
         theta_geom_grid = [0.30, 0.35, 0.40, 0.45, 0.50]
         theta_event_grid = [0.05, 0.10, 0.15, 0.20, 0.25]
@@ -57,7 +47,6 @@ def panel_firing_grid():
         ax.set_xlabel("θ_event")
         ax.set_ylabel("θ_geom")
         ax.set_title("App F panel A — firing-time grid (TBD)")
-        # Annotate every cell with TBD.
         for i in range(len(theta_geom_grid)):
             for j in range(len(theta_event_grid)):
                 ax.text(j, i, "TBD", ha="center", va="center",
@@ -110,7 +99,6 @@ def panel_firing_grid():
     else:
         grid_badge = status
 
-    # Highlight the best operating point.
     best = safe_get(summary, "best_operating_point", default=None)
     if best is not None:
         try:
@@ -147,13 +135,11 @@ def panel_firing_grid():
 
 def panel_afr3_vs_orc():
     plt = setup_mpl()
-    import numpy as np
 
     summary, status = load_summary("sprint_3", "T3_5_afr3_vs_orc")
     csv_path = _sprint3_csv("sprint_3", "T3_5_afr3_vs_orc", "per_seed.csv")
 
     if status == "tbd" or not csv_path.exists():
-        # Render the planned 2-panel structure as a wireframe.
         fig, axes = plt.subplots(1, 2, figsize=(7.5, 2.8))
         axes[0].set_xlabel("ORC mean")
         axes[0].set_ylabel("AFR-3 mean")
@@ -187,7 +173,6 @@ def panel_afr3_vs_orc():
 
     fig, axes = plt.subplots(1, 2, figsize=(7.5, 2.8))
 
-    # Left: scatter of AFR-3 mean vs ORC mean per seed.
     ax = axes[0]
     ax.scatter(df["orc_mean"], df["afr3_mean"], s=20, color="#1976d2", alpha=0.7)
     lims = [min(df["orc_mean"].min(), df["afr3_mean"].min()),
@@ -198,7 +183,6 @@ def panel_afr3_vs_orc():
     median_corr = safe_get(summary, "median_corr_afr3_orc", default=0.0)
     ax.set_title(f"per-seed correlation, median ρ = {median_corr:.3f}")
 
-    # Right: compute-time bar.
     ax = axes[1]
     median_compute = safe_get(summary, "median_afr3_compute_s", default=0.0)
     ax.bar([0, 1], [1.0, max(median_compute, 0.01)],

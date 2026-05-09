@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Scan paper/auto, paper/tables, and paper/tex for placeholder / TBD markers.
-
-Does not inspect binary PNG/PDF. Run after regenerating tables:
-
-  MPLBACKEND=Agg python MAGeomHerd/paper_assets/tables/generate_tables.py
-
-(or generate_all_assets.py). Exit 1 if any forbidden pattern matches.
-"""
+"""Scan paper/auto, paper/tables, and paper/tex for placeholder / TBD markers."""
 from __future__ import annotations
 
 import re
@@ -33,7 +26,6 @@ FORBIDDEN = [
 ]
 
 ALLOWLIST_SUBSTR = [
-    # calibration grid uses literal "n/a" for infeasible cells (not a placeholder).
     "calibration_sweep_table.tex",
 ]
 

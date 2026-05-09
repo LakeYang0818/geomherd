@@ -1,43 +1,4 @@
-"""
-Gong 2023 baseline: Laplacian-augmented CSAD regression.
-
-Reference
----------
-Gong, Li, Wang (J. Econ. Dyn. Control, 2023) — augments the standard CSAD
-regression of Chiang & Zheng (2010) with a network-Laplacian-energy scalar
-derived from the price correlation graph. Provides a single-scalar network
-extension of CSAD that captures cross-asset connectedness beyond returns.
-
-What it does
-------------
-For each rolling window:
-  1. Build correlation graph G^corr_t from windowed returns.
-  2. Compute weighted Laplacian L = D - W; report L_energy(t) = ||L||_F^2.
-  3. Run augmented regression on rolling window:
-       CSAD_t = α + γ_1 |R_m,t| + γ_2 R_m,t^2 + γ_3 L_energy(t) + ε_t
-  4. Alarm: rolling estimate of γ_3 deviates k_sigma from baseline mean.
-
-Differentiation vs GeomHerd
----------------------------
-This is a network-augmented CSAD — same OUTPUT-side measurement (cross-
-sectional return dispersion) extended with one scalar from the correlation
-graph. Vs GeomHerd:
-
-  * Substrate: still anchored on output-side returns + correlation graph
-    (causal downstream).
-  * Locality: graph signal is collapsed to a SINGLE scalar (Laplacian
-    energy); no edge-level locality, no "which cluster is pinching".
-  * No flow / no forward-looking scalar.
-
-Our Proposition 1 (paper §3.4) shows that κ̄_OR refines the CSAD estimand
-under mean-field; Gong 2023 augments it with an orthogonal scalar. We
-include this baseline because it is the most direct competitor to
-"network-aware CSAD" claims.
-
-API
----
-gong2023_alarm(prices, baseline_T, ...) -> dict
-"""
+"""Gong 2023 baseline: Laplacian-augmented CSAD regression."""
 
 from __future__ import annotations
 
@@ -51,11 +12,6 @@ from common.geometry.correlation_graph import (
     CorrelationGraphConfig,
     build_correlation_graph,
 )
-
-
-# =============================================================================
-# Laplacian energy
-# =============================================================================
 
 
 def laplacian_energy(G: nx.Graph) -> float:
@@ -80,11 +36,6 @@ def laplacian_energy(G: nx.Graph) -> float:
     return float((L * L).sum())
 
 
-# =============================================================================
-# CSAD computation (returns-based)
-# =============================================================================
-
-
 def csad_series(returns: np.ndarray) -> np.ndarray:
     """Cross-sectional absolute deviation per timestep.
 
@@ -107,11 +58,6 @@ def market_returns(returns: np.ndarray) -> np.ndarray:
     if returns.ndim == 1:
         return returns
     return returns.mean(axis=1)
-
-
-# =============================================================================
-# Augmented CSAD regression
-# =============================================================================
 
 
 def augmented_csad_regression(
@@ -149,11 +95,6 @@ def augmented_csad_regression(
     }
 
 
-# =============================================================================
-# Trajectory and alarm
-# =============================================================================
-
-
 def laplacian_energy_trajectory(
     prices: np.ndarray,
     snap_every: int = 50,
@@ -179,7 +120,7 @@ class Gong2023Config:
     corr_cfg: CorrelationGraphConfig = None
     snap_every: int = 50
     k_sigma: float = 3.0
-    rolling_window: int = 50  # window for rolling γ_3 estimation
+    rolling_window: int = 50
 
     def __post_init__(self):
         if self.corr_cfg is None:
@@ -247,13 +188,11 @@ def gong2023_alarm(
             alarm_t = int(snap_times[i])
             break
 
-    # Augmented CSAD regression on the full trajectory (per-snapshot)
     rets = np.diff(np.log(np.maximum(prices, 1e-12)), axis=0)
     csad_t = csad_series(rets)
     rm_t = market_returns(rets)
-    # Sample CSAD/Rm at snapshot indices (excluding the t=0 snap)
     snap_idx = snap_times.copy()
-    snap_idx = np.clip(snap_idx - 1, 0, len(csad_t) - 1)  # snap_t maps to return index t-1
+    snap_idx = np.clip(snap_idx - 1, 0, len(csad_t) - 1)
     valid = snap_idx >= 0
     reg = augmented_csad_regression(
         csad_t[snap_idx[valid]],
@@ -270,11 +209,6 @@ def gong2023_alarm(
         "traj": traj,
         "method": "gong2023",
     }
-
-
-# =============================================================================
-# Smoke test
-# =============================================================================
 
 
 def _self_test() -> None:

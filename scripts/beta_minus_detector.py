@@ -1,30 +1,5 @@
 #!/usr/bin/env python3
-"""
-beta_minus_detector.py — P6: contagion-bridge detector row for Table 2.
-
-The β_-(t) signal is the fraction of edges in the agent graph whose
-Ollivier-Ricci curvature falls below a fixed threshold τ_neg (default
--0.4), per the Sia 2019 / Ni 2019 community-bridge interpretation: when
-β_-(t) rises, between-cluster bridges multiply, the geometric correlate
-of contagion onset (Allen-Gale 2000; Acemoglu et al. 2015).
-
-Detector: OR-combination of one-sided CUSUM (level test on β_-) and
-Kendall-τ slope (trend test on β_-), as documented in
-common/diagnostics/cusum_slope_detector.py. Direction: "up" — both
-tests fire when β_- trends UP.
-
-Inputs : trajectory cache from regenerate_v34d_traces.py.
-Outputs:
-    <out-dir>/beta_minus_per_traj.csv
-    <out-dir>/beta_minus_summary.json
-    paper/auto/beta_minus_macros.tex
-
-Usage:
-    python scripts/beta_minus_detector.py \\
-        --cache-root MAGeomHerd/results/v34d_traces_cache \\
-        --out-dir   MAGeomHerd/results/v34d_beta_minus \\
-        --tex-out   paper/auto/beta_minus_macros.tex
-"""
+"""beta_minus_detector.py — P6: contagion-bridge detector row for Table 2."""
 from __future__ import annotations
 
 import argparse

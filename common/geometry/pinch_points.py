@@ -1,29 +1,4 @@
-"""
-Pinch-point detection and τ_sing first-passage early-warning detector.
-
-Paper 1 §5 (Diagnostic B).
-
-A pinch point at time t is an edge (u, v) satisfying:
-  (i)  κ_OR(u, v; t) ≤ κ⁻         (lower-tercile threshold)
-  (ii) u and v lie in distinct positive-curvature components
-       of size ≥ η · |V|.
-
-τ_sing = min{ t ≥ t_0 : κ_p(t) ≤ -κ* }
-where κ_p(t) = min_{e ∈ P_t} κ_OR(e; t)
-and   κ* = percentile(|κ_p|, baseline_pct) on a pre-stress baseline.
-
-This module replaces the simpler `RicciFlow.tau_sing` definition in
-`ollivier_ricci.py`, which was tied to flow-iteration steps. The Paper 1
-version operates on the simulator-time interaction-graph trajectory and
-calibrates its threshold from a pre-stress window — necessary to make the
-detector ramp-rate-agnostic and ROC-evaluable against IAAFT surrogates.
-
-References
-----------
-Scheffer et al. (Nature 2009) — EWS / critical slowing down
-Boettiger & Hastings (J. R. Soc. Interface 2012) — ROC for EWS
-Page (1954); Lorden (1971); Lucas & Saccucci (1990) — control-chart EWMA
-"""
+"""Pinch-point detection and τ_sing first-passage early-warning detector."""
 
 from __future__ import annotations
 
@@ -85,8 +60,6 @@ def detect_pinch_points(
     if not kappa:
         return [], float("inf")
 
-    # canonicalise (handle the (u,v)+(v,u) double-keying convention used by
-    # OllivierRicciCurvature)
     canon = {(min(u, v), max(u, v)): k for (u, v), k in kappa.items()}
     vals = np.fromiter(canon.values(), dtype=float)
     if len(vals) < 2:
@@ -95,7 +68,6 @@ def detect_pinch_points(
     kappa_minus = float(np.quantile(vals, cfg.kappa_minus_quantile))
     kappa_plus = float(np.quantile(vals, cfg.kappa_plus_quantile))
 
-    # Build positive-curvature subgraph
     pos_edges = [e for e, k in canon.items() if k >= kappa_plus]
     if pos_edges:
         pos_subgraph = G.edge_subgraph(pos_edges).copy()
@@ -103,10 +75,6 @@ def detect_pinch_points(
         pos_subgraph = nx.Graph()
         pos_subgraph.add_nodes_from(G.nodes())
 
-    # Map node → containing positive-curvature component size.
-    # Nodes outside the positive subgraph are treated as singleton clusters,
-    # using their G-degree as a size proxy (so a high-degree node bridging
-    # two cliques counts as a cluster of its own).
     comp_sizes: Dict = {}
     for comp in nx.connected_components(pos_subgraph):
         sz = len(comp)
@@ -127,8 +95,6 @@ def detect_pinch_points(
         sz_v = comp_sizes.get(v, 0)
         if sz_u < min_comp_size or sz_v < min_comp_size:
             continue
-        # endpoints must be in distinct positive components.
-        # If either is outside pos_subgraph, that's automatically "different".
         if pos_subgraph.has_node(u) and pos_subgraph.has_node(v):
             if not nx.has_path(pos_subgraph, u, v):
                 pinch_edges.append((u, v))
@@ -181,11 +147,8 @@ class TauSingDetector:
         if not self._baseline_kp:
             raise RuntimeError("No baseline data; call update_baseline() first.")
         arr = np.asarray(self._baseline_kp, dtype=float)
-        # Threshold based on the *magnitude* of κ_p in the baseline.
         self._kappa_star = float(np.percentile(np.abs(arr), self.cfg.baseline_pct))
         self._ewma_mean = float(arr.mean())
-        # Sample std with ddof=1 needs n>=2; with a single baseline snap use a
-        # small floor to avoid numpy "degrees of freedom <= 0" warnings.
         if len(arr) >= 2:
             self._ewma_std = float(arr.std(ddof=1) + 1e-12)
         else:
@@ -203,13 +166,10 @@ class TauSingDetector:
         if not np.isfinite(kappa_p):
             return None
 
-        # Test 1: direct threshold on κ_p
         direct_alarm = (kappa_p <= -self._kappa_star)
 
-        # Test 2: EWMA control chart with finite-sample correction.
         lam = self.cfg.ewma_lambda
         self._ewma = lam * kappa_p + (1 - lam) * self._ewma
-        # variance of EWMA at step t (finite-sample form)
         n_eff = max(1, t + 1)
         var_factor = lam / (2 - lam) * (1.0 - (1.0 - lam) ** (2 * n_eff))
         lower = self._ewma_mean - self.cfg.ewma_k_sigma * self._ewma_std * np.sqrt(var_factor)
@@ -224,10 +184,6 @@ class TauSingDetector:
     def kappa_star(self) -> Optional[float]:
         return self._kappa_star
 
-
-# =============================================================================
-# Multi-seed lead-time analysis (D5 main result)
-# =============================================================================
 
 def multi_seed_lead_times(
     kappa_p_trajectories: np.ndarray,

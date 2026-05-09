@@ -1,17 +1,5 @@
 #!/usr/bin/env bash
 # run_ablation_sweep.sh — sequentially run all 10 P1 ablations on laptop.
-#
-# Resume-safe: re-running skips any ablation whose output_dir already
-# contains lead_times_summary.json.
-#
-# Logs:
-#   MAGeomHerd/results/ablations/_sweep.log      — top-level
-#   MAGeomHerd/results/ablations/<id>/runner.log — per-ablation
-#
-# Usage (from repo root):
-#   bash scripts/run_ablation_sweep.sh
-#   bash scripts/run_ablation_sweep.sh --dry-run
-#   bash scripts/run_ablation_sweep.sh --only A01,A04
 
 set -eo pipefail
 
@@ -51,7 +39,6 @@ mkdir -p "${RESULTS_ROOT}"
 ts() { date -u "+%Y-%m-%dT%H:%M:%SZ"; }
 log() { echo "[$(ts)] $*" | tee -a "${SWEEP_LOG}" >&2; }
 
-# macOS ships Bash 3.2 — no mapfile; use read loops (Bash 3.2 +).
 ABLATION_IDS=()
 while IFS= read -r line; do
     [[ -n "${line}" ]] && ABLATION_IDS+=("${line}")

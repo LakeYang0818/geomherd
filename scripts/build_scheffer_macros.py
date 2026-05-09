@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
-"""
-build_scheffer_macros.py — emit paper/auto/scheffer_macros.tex
-from MAGeomHerd/results/v34d_scheffer/summary.json.
-
-DATA_SHEET §1.6 source. Run from repo root.
-
-Outputs the LaTeX macros consumed in §5.5 of main.tex:
-    \\schefferAcOneSlope, \\schefferVarSlope, \\schefferSkewSlope,
-    \\schefferAllThreeRate, \\schefferAnyRate, \\schefferNSuper
-"""
+"""build_scheffer_macros.py — emit paper/auto/scheffer_macros.tex from MAGeomHerd/results/v34d_scheffer/summary.json."""
 from __future__ import annotations
 
 import json
@@ -30,7 +21,6 @@ def main() -> int:
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     d = json.loads(src.read_text())
-    # Schema A: mean_normalized_slope + co_fire_rate_* ; Schema B: supercritical.* medians.
     if "mean_normalized_slope" in d:
         slopes = d["mean_normalized_slope"]
         ac1 = float(slopes["lag1_ac"])

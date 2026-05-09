@@ -1,25 +1,5 @@
 #!/usr/bin/env python3
-"""
-build_ablation_table.py — reads ablation outputs and emits Table 3 LaTeX.
-
-Reads:
-  MAGeomHerd/results/E1_v34d_cws_binary/    (headline, top row)
-  MAGeomHerd/results/ablations/<id>/         (one per ablation)
-
-Each directory must contain:
-  extended_metrics_panel.json   (precision, recall, AUROC, conditional_lead)
-  lead_times_summary.json       (median lead with CI)
-
-Emits:
-  paper/auto/ablation_table.tex
-
-Usage:
-    python scripts/build_ablation_table.py \
-        --headline-dir MAGeomHerd/results/E1_v34d_cws_binary \
-        --ablations-root MAGeomHerd/results/ablations \
-        --manifest MAGeomHerd/configs/ablations/_manifest.json \
-        --out-file paper/auto/ablation_table.tex
-"""
+"""build_ablation_table.py — reads ablation outputs and emits Table 3 LaTeX."""
 from __future__ import annotations
 
 import argparse
@@ -58,10 +38,6 @@ def _row_metrics(panel: Dict, lead: Dict, substrate: str = "cws") -> Dict[str, s
     kbar = panel.get("geomherd_kappa_bar", {})
     cl = kbar.get("conditional_lead", {})
     lead_kbar = lead.get(substrate, {}).get("geomherd_kappa_bar", {})
-    # Median lead and its CI must come from the same object: `conditional_lead`
-    # in extended_metrics_panel.json. Mixing median from `conditional_lead` with
-    # CI from lead_times_summary.json produced inconsistent rows (e.g. [10,407]
-    # vs median 178 while ci_lo/ci_hi in the panel were [71,407]).
     ci_lo = cl.get("ci_lo")
     ci_hi = cl.get("ci_hi")
     if ci_lo is None or ci_hi is None:

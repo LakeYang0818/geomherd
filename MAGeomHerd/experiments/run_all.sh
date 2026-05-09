@@ -1,15 +1,5 @@
 #!/usr/bin/env bash
 # Run all six Paper 1 D-experiments sequentially.
-#
-# Default: paper-grade (longer runs).
-# Set QUICK=1 to use --quick mode for CI / smoke tests.
-#
-# Outputs land in archive/results/D_series_legacy/D{1..6}/ (legacy D-runners).
-#
-# This script intentionally has no parallelism — D5 alone uses 4 cores
-# via numpy; running multiple experiments concurrently would over-
-# subscribe a typical laptop. For an HPC cluster, replace each block
-# with a job submission.
 
 set -euo pipefail
 

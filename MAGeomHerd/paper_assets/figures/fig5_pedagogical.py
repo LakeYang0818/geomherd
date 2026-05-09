@@ -1,11 +1,4 @@
-"""Fig 5 — pedagogical schematic: agent graph → curvature → herding.
-
-§3 conceptual figure. Three panels: (a) agent interaction graph, (b) ORC
-curvature drop on edges, (c) herding event downstream. Self-explanatory and
-data-free, so it's always REALIZED.
-
-Output: paper/figures/fig5_pedagogical.png
-"""
+"""Fig 5 — pedagogical schematic: agent graph → curvature → herding."""
 from __future__ import annotations
 
 import sys
@@ -24,7 +17,6 @@ def main() -> int:
     fig, axes = plt.subplots(1, 3, figsize=(8.0, 2.6))
     rng = np.random.default_rng(2026)
 
-    # Panel A: agent graph (random geometric layout, edges shaded by weight)
     ax = axes[0]
     n = 14
     pos = rng.uniform(0, 1, size=(n, 2))
@@ -42,7 +34,6 @@ def main() -> int:
     for spine in ax.spines.values():
         spine.set_visible(False)
 
-    # Panel B: ORC curvature rises into coordination (high-similarity regime)
     ax = axes[1]
     t = np.linspace(0, 200, 200)
     kappa = 0.2 + 0.3 / (1 + np.exp(-(t - 100) / 15)) + rng.standard_normal(200) * 0.02
@@ -56,7 +47,6 @@ def main() -> int:
     ax.set_ylabel("κ̄_OR")
     ax.legend(loc="upper right", fontsize=7)
 
-    # Panel C: herding downstream — order parameter rises after curvature drop
     ax = axes[2]
     t = np.linspace(0, 200, 200)
     order = 0.05 + 0.7 / (1 + np.exp(-(t - 130) / 10)) + rng.standard_normal(200) * 0.01

@@ -1,30 +1,5 @@
 #!/usr/bin/env python3
-"""
-diagnose_bundle_layout.py — figure out why fig8/fig9 fall back to schematic.
-
-Both fig8_ricci_flow_snapshots.py and fig9_money_trace.py have specific
-schema expectations:
-
-  fig8 expects, per bundle:
-       seed_<NNN>_kappa_<X.XX>/graphs.npz   (keys: adj, weights)
-       seed_<NNN>_kappa_<X.XX>/kappa_or.npz (keys: kappa_or, snap_times)
-       seed_<NNN>_kappa_<X.XX>/events.npz   (keys: event_t)
-
-  fig9 expects, in a single trace cache:
-       MAGeomHerd/results/v34d_traces_cache/<some>.{json,npz}
-       with per-trajectory action stream + price + κ̄_OR^+ + V_a
-
-When any of these are missing or live under different names, the figure
-falls back to BINDING / DATA_SHEET, which is what the rendered PDF still
-shows on pages 9 and 14.
-
-This script scans the user's actual result tree, lists what it found,
-and prints a verdict per figure. Paste the output back so we can
-write a precise loader patch if needed.
-
-Usage:
-    python scripts/diagnose_bundle_layout.py [--repo-root .]
-"""
+"""diagnose_bundle_layout.py — figure out why fig8/fig9 fall back to schematic."""
 from __future__ import annotations
 
 import argparse
@@ -104,7 +79,6 @@ def diagnose_fig8(repo: Path) -> None:
         print(f"  ✓ canonical schema present — fig8 should render REALIZED")
     else:
         print(f"  ✗ missing files for canonical schema: {missing}")
-        # Show what we DO have, to inform the loader patch
         all_files = sorted(p.name for p in sample.iterdir() if p.is_file())
         print(f"  bundle contains instead: {all_files}")
         print(f"  → fig8 needs a loader patch matching this schema")
@@ -117,7 +91,6 @@ def diagnose_fig9(repo: Path) -> None:
     print("=" * 60)
     cache = repo / "MAGeomHerd" / "results" / "v34d_traces_cache"
     if not cache.is_dir():
-        # Try alt locations
         alts = [
             repo / "MAGeomHerd" / "results" / "E1_v34d_cws_binary" / "traces_cache",
             repo / "MAGeomHerd" / "results" / "E1_v34d_cws_binary",

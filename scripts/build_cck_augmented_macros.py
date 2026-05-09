@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
-"""
-build_cck_augmented_macros.py — emit paper/auto/cck_augmented_macros.tex
-from MAGeomHerd/results/v34d_aug_cck/summary.json.
-
-DATA_SHEET §1.5 source. Run from repo root.
-
-Outputs the LaTeX macros consumed in §5.4 of main.tex:
-    \\gammaThreeMedian, \\gammaThreeCI, \\gammaThreeNSeeds,
-    \\gammaThreeFracSig, \\betaTwoBaseMedian, \\betaTwoAugMedian,
-    \\betaTwoAbsShrinkPct
-"""
+"""build_cck_augmented_macros.py — emit paper/auto/cck_augmented_macros.tex from MAGeomHerd/results/v34d_aug_cck/summary.json."""
 from __future__ import annotations
 
 import json
@@ -31,7 +21,6 @@ def main() -> int:
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     d = json.loads(src.read_text())
-    # Producer schema A (DATA_SHEET §1.5 flat keys) vs B (nested medians).
     if "gamma_3_estimate_median" in d:
         g3 = float(d["gamma_3_estimate_median"])
         g3lo, g3hi = (float(x) for x in d["gamma_3_ci_95"])

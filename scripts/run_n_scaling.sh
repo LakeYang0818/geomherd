@@ -4,7 +4,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Amazon Linux 2023 EC2 often has only `python3`, not `python`.
 PYTHON="${PYTHON:-python3}"
 
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1

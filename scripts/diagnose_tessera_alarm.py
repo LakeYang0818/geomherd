@@ -1,19 +1,5 @@
 #!/usr/bin/env python3
-"""
-Re-run one ABM trajectory and print Tessera2026 (AA-MI) alarm diagnostics.
-
-raw_results.json does not store action arrays, so this script replays the
-simulation for the chosen (substrate, sweep_value, job seed) using the same
-RNG convention as MAGeomHerd/driver.run_single_trajectory:
-
-    rng_seed = job_seed * 1000 + int(sweep_value * 100)
-
-Example (one E2 N=200 job — expect several minutes of CPU time):
-
-    python scripts/diagnose_tessera_alarm.py \\
-        --results-dir MAGeomHerd/results/E2_n_scaling_N200 \\
-        --substrate cws --sweep-value 1.8 --seed 8
-"""
+"""Re-run one ABM trajectory and print Tessera2026 (AA-MI) alarm diagnostics."""
 
 from __future__ import annotations
 

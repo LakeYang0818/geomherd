@@ -1,18 +1,4 @@
-"""ABM engines.
-
-Three calibrated agent-based market models for Paper 1:
-
-    Chen2013                 — asymmetric trading + multi-level herding
-    ContBouchaud             — random-graph percolation herding
-    CividinoSornette O(n)    — vector-spin Hamiltonian, O(n) phase transition
-
-All three reproduce the canonical Cont (2001) stylized facts when
-calibrated to S&P 500 / Nikkei / Shanghai parameters.
-
-The `OnVectorABM` (CividinoSornette) is the workhorse for D2/D4/D5 because
-it directly produces an interaction graph via spin alignment, which is
-what the Paper 1 diagnostics measure.
-"""
+"""ABM engines."""
 
 from common.abm.chen2013 import (
     ChenABMParams,

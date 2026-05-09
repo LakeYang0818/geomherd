@@ -1,47 +1,4 @@
-"""
-common/abm/persona.py — Behavioral-finance persona taxonomy for LLM agents.
-
-Paper 1 §2.1 LLM-agent substrate. Each persona is a behavioral profile
-that gets injected as a system prompt into the LLM so that it produces
-heterogeneous, behaviorally-rich trader actions. The taxonomy is drawn
-from established behavioral-finance literature.
-
-The personas here are NOT the contribution — they're substrate parameters,
-analogous to the ABM's `kappa` or `max_group_size`. The contribution is
-that the same Ricci-flow geometry on the agent graph works on this
-substrate just as on calibrated ABMs.
-
-Persona dimensions
-------------------
-Each persona is an n-tuple along these axes:
-
-  loss_aversion        : float in [0, 1]
-      How strongly the agent weights losses vs equivalent gains.
-      0 = risk-neutral; 1 = strongly loss-averse (Tversky-Kahneman).
-  herding_tendency     : float in [0, 1]
-      How much the agent's decision is driven by what others are doing.
-      0 = ignores others; 1 = pure copy-trader.
-  contrarian_streak    : float in [0, 1]
-      How much the agent does the opposite of recent trends.
-      0 = trend-follower; 1 = pure contrarian.
-  momentum_horizon     : int (steps)
-      Lookback window for the agent's notion of "recent trend".
-  fundamental_anchor   : float in [0, 1]
-      Weight given to perceived "fundamental value" vs price momentum.
-      0 = pure technical trader; 1 = pure fundamentalist.
-  time_horizon         : int (steps)
-      How far ahead the agent thinks (affects risk tolerance).
-  risk_appetite        : float in [0, 1]
-      Maximum position size willing to take.
-
-References
-----------
-Tversky & Kahneman (1992) — Loss aversion in prospect theory.
-Banerjee (1992) — Herding model.
-De Bondt & Thaler (1985) — Contrarian strategy in markets.
-Frankel & Froot (1990) — Fundamentalists vs chartists.
-LeBaron (2006) — Heterogeneous-agent ABM survey.
-"""
+"""common/abm/persona.py — Behavioral-finance persona taxonomy for LLM agents."""
 
 from __future__ import annotations
 
@@ -53,11 +10,6 @@ from typing import Dict, List, Optional, Sequence
 import numpy as np
 
 
-# =============================================================================
-# Persona dataclass
-# =============================================================================
-
-
 @dataclass
 class Persona:
     """A single LLM agent's behavioral profile.
@@ -67,7 +19,7 @@ class Persona:
     """
 
     persona_id: str
-    archetype: str  # one of ARCHETYPES (loss_averse, herder, contrarian, ...)
+    archetype: str
 
     loss_aversion: float = 0.5
     herding_tendency: float = 0.5
@@ -77,11 +29,9 @@ class Persona:
     time_horizon: int = 50
     risk_appetite: float = 0.5
 
-    # Free-form tag for taxonomy clustering
     tags: List[str] = field(default_factory=list)
 
     def __post_init__(self):
-        # Clip floats to [0, 1] for safety (LLM prompts assume in-range)
         for fld in ("loss_aversion", "herding_tendency", "contrarian_streak",
                     "fundamental_anchor", "risk_appetite"):
             v = float(getattr(self, fld))
@@ -99,7 +49,6 @@ class Persona:
         bits.append(f"You are a financial trader with persona ID '{self.persona_id}' "
                     f"of archetype '{self.archetype}'.")
 
-        # Loss aversion
         if self.loss_aversion > 0.7:
             bits.append("You are highly loss-averse: avoid losses much more than "
                         "you seek equivalent gains. You will sell quickly when prices drop.")
@@ -107,14 +56,12 @@ class Persona:
             bits.append("You are risk-neutral: gains and losses weigh equally; you do "
                         "not flinch at drawdowns.")
 
-        # Herding
         if self.herding_tendency > 0.7:
             bits.append("You strongly follow the crowd: when other traders are buying, "
                         "you buy; when they sell, you sell. The crowd is rarely wrong.")
         elif self.herding_tendency < 0.3:
             bits.append("You ignore what other traders do; you make decisions independently.")
 
-        # Contrarian
         if self.contrarian_streak > 0.6:
             bits.append("You are a contrarian: when prices have run up sharply, you "
                         "lean toward selling; when they have fallen, you lean toward buying.")
@@ -122,7 +69,6 @@ class Persona:
             bits.append("You ride trends: rising prices make you more bullish; "
                         "falling prices make you more bearish.")
 
-        # Fundamental anchor
         if self.fundamental_anchor > 0.7:
             bits.append("You weigh perceived fundamental value heavily. Price and "
                         "value should match in the long run.")
@@ -130,13 +76,11 @@ class Persona:
             bits.append("You trade on price action alone; fundamental value does not "
                         "guide your decisions.")
 
-        # Risk appetite
         if self.risk_appetite > 0.7:
             bits.append("You take large positions when conviction is high.")
         elif self.risk_appetite < 0.3:
             bits.append("You take only small positions, even when convinced.")
 
-        # Time horizon framing
         bits.append(f"Your decision horizon is roughly {self.time_horizon} steps; "
                     f"you focus on price patterns over the last {self.momentum_horizon} steps.")
 
@@ -148,19 +92,15 @@ class Persona:
         return asdict(self)
 
 
-# =============================================================================
-# Taxonomy: 8 archetypes
-# =============================================================================
-
 ARCHETYPES: List[str] = [
-    "loss_averse",       # Tversky-Kahneman; sells fast on drops
-    "herder",            # follows the crowd
-    "contrarian",        # buys on dips, sells on peaks
-    "momentum",          # trend-following
-    "fundamentalist",    # mean-reverts to fundamental value
-    "noise_trader",      # quasi-random near-zero-information
-    "informed",          # acts on hidden signal (use with caution — too smart)
-    "risk_neutral",      # neutral, calm position-taker
+    "loss_averse",
+    "herder",
+    "contrarian",
+    "momentum",
+    "fundamentalist",
+    "noise_trader",
+    "informed",
+    "risk_neutral",
 ]
 
 
@@ -229,17 +169,11 @@ def make_persona(archetype: str, persona_id: str,
         raise ValueError(f"Unknown archetype: {archetype}; expected one of {ARCHETYPES}")
     rng = rng or np.random.default_rng()
     defaults = dict(_ARCHETYPE_DEFAULTS[archetype])
-    # Jitter the float fields ±jitter
     for fld in ("loss_aversion", "herding_tendency", "contrarian_streak",
                 "fundamental_anchor", "risk_appetite"):
         defaults[fld] = float(np.clip(
             defaults[fld] + rng.normal(0, jitter), 0.0, 1.0))
     return Persona(persona_id=persona_id, archetype=archetype, **defaults)
-
-
-# =============================================================================
-# Population builder — one of the §4.1 sweep knobs
-# =============================================================================
 
 
 def build_population(
@@ -269,7 +203,6 @@ def build_population(
     rng = np.random.default_rng(seed)
 
     if archetype_weights is None:
-        # Default mix excludes 'informed' (too sharp, knows hidden signal)
         archetype_weights = {
             "loss_averse": 0.20,
             "herder": 0.25,
@@ -279,7 +212,6 @@ def build_population(
             "noise_trader": 0.10,
             "risk_neutral": 0.05,
         }
-    # Normalize weights
     total = sum(archetype_weights.values())
     weights = {k: v / total for k, v in archetype_weights.items()}
     archetypes_list = list(weights.keys())
@@ -295,11 +227,6 @@ def build_population(
             rng=rng,
         ))
     return personas
-
-
-# =============================================================================
-# Behavioral-uniformity index — controls the §4.1 sweep
-# =============================================================================
 
 
 def behavioral_uniformity_to_weights(uniformity: float,
@@ -329,11 +256,9 @@ def behavioral_uniformity_to_weights(uniformity: float,
     if dominant_archetype not in ARCHETYPES:
         raise ValueError(f"Unknown archetype: {dominant_archetype}")
     others = [a for a in ARCHETYPES if a != dominant_archetype and a != "informed"]
-    base = 1.0 / len(others)
+    1.0 / len(others)
     u = float(np.clip(uniformity, 0.0, 1.0))
 
-    # Linear interpolation: at u=0, all archetypes equal weight; at u=1,
-    # 100% dominant_archetype.
     dominant_w = u + (1 - u) * (1.0 / (len(others) + 1))
     other_total = 1 - dominant_w
     other_w = other_total / len(others) if others else 0.0
@@ -342,11 +267,6 @@ def behavioral_uniformity_to_weights(uniformity: float,
     for a in others:
         weights[a] = other_w
     return weights
-
-
-# =============================================================================
-# Persistence — round-trip personas to JSON for reproducibility
-# =============================================================================
 
 
 def save_personas(personas: Sequence[Persona], path: Path) -> None:
@@ -364,15 +284,9 @@ def load_personas(path: Path) -> List[Persona]:
     return [Persona(**r) for r in records]
 
 
-# =============================================================================
-# Smoke test
-# =============================================================================
-
-
 if __name__ == "__main__":
     print("[persona] smoke test")
 
-    # Build a 50-agent population at uniformity=0.4
     weights = behavioral_uniformity_to_weights(0.4, dominant_archetype="herder")
     print(f"   weights at uniformity=0.4:")
     for a, w in weights.items():
@@ -386,7 +300,6 @@ if __name__ == "__main__":
     for a, c in sorted(archetype_counts.items(), key=lambda x: -x[1]):
         print(f"     {a:>15s}: {c}")
 
-    # Print a sample system prompt
     p0 = population[0]
     print(f"\n   sample persona (#0, {p0.archetype}):")
     print(f"     loss_aversion={p0.loss_aversion:.2f}  "
@@ -395,7 +308,6 @@ if __name__ == "__main__":
     print(f"   system prompt fragment:")
     print(f"   '{p0.to_system_prompt()[:200]}...'")
 
-    # Round-trip
     tmp = Path("/tmp/_persona_test.json")
     save_personas(population, tmp)
     reloaded = load_personas(tmp)
@@ -403,7 +315,6 @@ if __name__ == "__main__":
     assert reloaded[0].archetype == population[0].archetype
     print(f"\n   round-trip JSON OK ({tmp}, {len(reloaded)} personas)")
 
-    # Sweep demo
     print("\n   uniformity sweep (dominant=herder):")
     for u in [0.0, 0.25, 0.5, 0.75, 1.0]:
         w = behavioral_uniformity_to_weights(u, "herder")

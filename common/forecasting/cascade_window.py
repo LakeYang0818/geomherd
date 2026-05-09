@@ -1,51 +1,11 @@
-"""
-common/forecasting/cascade_window.py — Cascade-window MAE evaluator.
-
-Paper 1 §4.3 headline metric. The standard MAE on the full token sequence
-is dominated by the calm pre-cascade regime (which is easy to predict —
-returns ~ N(0, σ_baseline)). To measure whether the conditioning channel
-provides predictive value *during* the cascade transition, we restrict
-the MAE evaluation window to the quarter-window centered on τ*.
-
-Definition
-----------
-Given a trajectory with cascade onset τ* and length T, the cascade
-window W* := [τ* - L/2, τ* + L/2] where L = T/4 (quarter of the full
-trajectory). Cascade-window MAE is the per-step MAE evaluated only in
-that window.
-
-Why a quarter rather than full
--------------------------------
-A full-trajectory MAE has signal-to-noise issues: the baseline +
-post-cascade calm regimes contribute lots of "easy" steps where every
-conditioning channel performs identically. The cascade window is exactly
-where the conditioning channels SHOULD differ — both sides of τ* show
-non-stationary dynamics that the conditioning information might help
-resolve.
-
-This is also the natural diagnostic-paper match: if a channel is
-informative about cascade onset, its forecasts should be most accurate
-near and just-after τ*.
-
-Reporting (with rliable for §4.3 Table 2)
-------------------------------------------
-For each conditioning channel, we report:
-  • cascade-window MAE per trajectory
-  • aggregated as IQM with stratified bootstrap 95% CI (rliable convention)
-  • performance profile across trajectories
-"""
+"""common/forecasting/cascade_window.py — Cascade-window MAE evaluator."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Optional, Sequence, Tuple
 
 import numpy as np
-
-
-# =============================================================================
-# Window construction
-# =============================================================================
 
 
 @dataclass
@@ -102,11 +62,6 @@ def cascade_window(T: int, tau_star: int, cfg: CascadeWindowConfig
     return lo, hi
 
 
-# =============================================================================
-# Per-trajectory and aggregate MAE
-# =============================================================================
-
-
 def cascade_window_mae(
     pred_returns: np.ndarray,
     target_returns: np.ndarray,
@@ -155,11 +110,6 @@ def cascade_window_mae(
         "window_hi": int(hi),
         "window_was_valid": True,
     }
-
-
-# =============================================================================
-# Aggregate (across trajectories) with rliable IQM + bootstrap CI
-# =============================================================================
 
 
 def iqm_bootstrap_ci(values: Sequence[float], n_boot: int = 5000,
@@ -252,11 +202,6 @@ def aggregate_cascade_window_mae(
     }
 
 
-# =============================================================================
-# Pairwise improvement: tests if condition A beats condition B
-# =============================================================================
-
-
 def paired_improvement_ci(
     mae_A: Sequence[float],
     mae_B: Sequence[float],
@@ -288,7 +233,7 @@ def paired_improvement_ci(
                 "ci_lower": float("nan"), "ci_upper": float("nan"),
                 "ci_excludes_zero": False, "n": 0}
 
-    diffs = B - A   # positive => A beats B (A has smaller MAE)
+    diffs = B - A
     rng = np.random.default_rng(seed)
     boots = np.array([
         np.median(diffs[rng.integers(0, n, size=n)])
@@ -307,23 +252,16 @@ def paired_improvement_ci(
     }
 
 
-# =============================================================================
-# Smoke test
-# =============================================================================
-
-
 if __name__ == "__main__":
     print("[cascade_window] smoke test")
     rng = np.random.default_rng(0)
     T = 1000
     tau_star = 600
 
-    # Synthetic trajectory: low noise pre-cascade, high noise post-cascade
     target = np.zeros(T)
     target[:tau_star] = rng.normal(0, 0.005, tau_star)
     target[tau_star:] = rng.normal(0, 0.025, T - tau_star)
 
-    # Two predictors:
     pred_good = target + rng.normal(0, 0.001, T)
     pred_bad = rng.normal(0, 0.005, T)
 
@@ -338,19 +276,17 @@ if __name__ == "__main__":
     print(f"   bad  predictor MAE in window:  {res_bad['mae']:.5f}")
     assert res_good["mae"] < res_bad["mae"]
 
-    # Test no-cascade case
     res_no = cascade_window_mae(pred_good, target, -1, cfg)
     print(f"   τ*=-1 result: window_was_valid = {res_no['window_was_valid']}")
     assert not res_no["window_was_valid"]
 
-    # Aggregate over multiple "trajectories"
     per_traj = []
     rng = np.random.default_rng(1)
     n_traj = 30
     for i in range(n_traj):
         tgt = rng.normal(0, 0.01, T)
-        prd_a = tgt + rng.normal(0, 0.001, T)  # condition A: better
-        prd_b = tgt + rng.normal(0, 0.005, T)  # condition B: worse
+        prd_a = tgt + rng.normal(0, 0.001, T)
+        prd_b = tgt + rng.normal(0, 0.005, T)
         ts = rng.integers(400, 800)
         per_traj.append({
             "A": cascade_window_mae(prd_a, tgt, ts, cfg),
@@ -365,7 +301,6 @@ if __name__ == "__main__":
     print(f"     condition B: IQM = {agg_B['mae_iqm']:.5f}  "
           f"CI=[{agg_B['mae_ci_lower']:.5f}, {agg_B['mae_ci_upper']:.5f}]")
 
-    # Paired improvement
     pi = paired_improvement_ci(
         [r["A"]["mae"] for r in per_traj],
         [r["B"]["mae"] for r in per_traj],

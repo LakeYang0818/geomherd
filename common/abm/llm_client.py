@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-# Lazy import boto3 so unit tests / smoke checks don't require AWS creds
 _boto3 = None
 _botocore = None
 
@@ -101,15 +100,8 @@ def _transient_retryable(exc: BaseException) -> bool:
     return False
 
 
-# =============================================================================
-# Default model registry
-# =============================================================================
-
 DEFAULT_MODEL = "us.anthropic.claude-opus-4-6-v1"
 
-# Per-1k-token pricing (USD) — used only for the cost ledger so we can see
-# spend without hitting Bedrock billing console. Updated 2026-04 from
-# Bedrock public pricing. Update if Anthropic adjusts.
 PRICING_PER_1K_TOKENS = {
     "us.anthropic.claude-opus-4-6-v1": {"input": 0.015, "output": 0.075},
     "us.anthropic.claude-opus-4-7-v1": {"input": 0.015, "output": 0.075},
@@ -118,53 +110,28 @@ PRICING_PER_1K_TOKENS = {
 }
 
 
-# =============================================================================
-# Config
-# =============================================================================
-
-
 @dataclass
 class LLMClientConfig:
     """Bedrock client configuration."""
 
     model_id: str = DEFAULT_MODEL
     region_name: str = "us-east-1"
-    # YAML convenience — ignored by Bedrock client (documents provider intent).
     provider: Optional[str] = None
-    # Shared-credentials profile (~/.aws/config); None = default chain.
     aws_profile: Optional[str] = None
-    # e.g. https://bedrock-runtime.us-east-1.vpce-xxxxx.amazonaws.com
     endpoint_url: Optional[str] = None
     max_tokens: int = 256
     temperature: float = 0.7
-    # Not passed to Converse together with temperature on Claude (mutual
-    # exclusion on some SKUs); kept for YAML compatibility only.
     top_p: float = 0.95
-    # Retry / throttling (each attempt may include botocore's own retries)
     max_retries: int = 12
     initial_backoff_s: float = 1.0
     max_backoff_s: float = 30.0
-    # Cache
     cache_dir: Optional[str] = "MAGeomHerd/cache/llm_responses"
     cache_enabled: bool = True
-    # When True with on_miss='skip', disk-cache misses do not call Bedrock
-    # (Sprint 2 replay — avoids throttling when prompts diverge from cache keys).
     cache_readonly: bool = False
-    # ``call`` | ``skip`` — if ``skip``, cache miss returns placeholder text.
     on_miss: str = "call"
-    # If True, skip the one-call Bedrock ping in LLMAgentSimulator.__init__.
-    # Use for replay runs where responses come from cache_dir (cache keys include
-    # model_id — mismatched model vs cache entries → misses → live API).
     skip_smoke_test: bool = False
-    # Cost ledger
     cost_ledger_path: Optional[str] = "MAGeomHerd/cache/llm_cost_ledger.jsonl"
-    # Parallelism
     max_workers: int = 8
-
-
-# =============================================================================
-# Client
-# =============================================================================
 
 
 class BedrockLLMClient:
@@ -204,7 +171,6 @@ class BedrockLLMClient:
             Path(self.cfg.cost_ledger_path).parent.mkdir(
                 parents=True, exist_ok=True)
 
-        # Stats counters (read by tests)
         self.n_cache_hits = 0
         self.n_cache_misses = 0
         self.n_invocations = 0
@@ -212,7 +178,6 @@ class BedrockLLMClient:
         self.cumulative_output_tokens = 0
         self.cumulative_cost_usd = 0.0
 
-    # ----- Cache machinery -------------------------------------------------
 
     def _cache_key(self, model_id: str, system: str,
                     messages: List[Dict], temperature: float,
@@ -251,10 +216,8 @@ class BedrockLLMClient:
             with open(p, "w") as f:
                 json.dump(response, f)
         except OSError:
-            # Cache write failure is non-fatal
             pass
 
-    # ----- Cost ledger -----------------------------------------------------
 
     def _log_cost(self, model_id: str, input_tokens: int,
                   output_tokens: int) -> float:
@@ -280,7 +243,6 @@ class BedrockLLMClient:
                 pass
         return cost
 
-    # ----- Single invocation ----------------------------------------------
 
     def invoke(self,
                system: str,
@@ -308,7 +270,6 @@ class BedrockLLMClient:
         T = temperature if temperature is not None else self.cfg.temperature
         max_t = max_tokens or self.cfg.max_tokens
 
-        # Cache lookup
         key = self._cache_key(m_id, system, messages, T, max_t)
         cached = self._load_cached(key)
         if cached is not None:
@@ -322,7 +283,6 @@ class BedrockLLMClient:
             and bool(getattr(self.cfg, "cache_readonly", False))
             and str(getattr(self.cfg, "on_miss", "call")).lower() == "skip"
         ):
-            # Deterministic fallback — parsed as HOLD by LLM-agent simulator.
             return "HOLD"
 
         converse_messages = _messages_for_converse(messages)
@@ -387,7 +347,6 @@ class BedrockLLMClient:
             max_tokens=max_tokens,
         )
 
-    # ----- Batched parallel invocation -------------------------------------
 
     def invoke_batch(
         self,
@@ -425,7 +384,6 @@ class BedrockLLMClient:
                 replies[i] = fut.result()
         return replies  # type: ignore[return-value]
 
-    # ----- Stats -----------------------------------------------------------
 
     def stats(self) -> Dict[str, Any]:
         return {
@@ -439,11 +397,6 @@ class BedrockLLMClient:
             "cumulative_output_tokens": self.cumulative_output_tokens,
             "cumulative_cost_usd": round(self.cumulative_cost_usd, 4),
         }
-
-
-# =============================================================================
-# Mock client (for tests / offline development)
-# =============================================================================
 
 
 class MockLLMClient:
@@ -468,7 +421,6 @@ class MockLLMClient:
     def invoke(self, system: str, messages: List[Dict[str, str]],
                 **kwargs) -> str:
         self.n_invocations += 1
-        # Deterministic but varied: hash of (system, messages) → which stub
         s = system + json.dumps(messages, sort_keys=True)
         h = int(hashlib.sha256(s.encode()).hexdigest()[:8], 16)
         action = self.stub_actions[h % len(self.stub_actions)]
@@ -492,11 +444,6 @@ class MockLLMClient:
         }
 
 
-# =============================================================================
-# Smoke test (uses Mock — safe to run anywhere)
-# =============================================================================
-
-
 if __name__ == "__main__":
     print("[llm_client] smoke test (using MockLLMClient)")
 
@@ -507,7 +454,6 @@ if __name__ == "__main__":
     print(f"   reply = {reply!r}")
     assert reply.split(":")[0] in ("BUY", "SELL", "HOLD")
 
-    # Batch
     requests = [
         {"system": system, "messages": [{"role": "user", "content": f"q{i}"}]}
         for i in range(5)
@@ -518,8 +464,6 @@ if __name__ == "__main__":
 
     print(f"   stats: {mock.stats()}")
 
-    # Optional: real Bedrock smoke test if AWS creds present and the
-    # environment variable is set
     if os.environ.get("RUN_BEDROCK_SMOKE", "0") == "1":
         print("\n   running REAL Bedrock smoke test (RUN_BEDROCK_SMOKE=1)")
         cfg = LLMClientConfig(

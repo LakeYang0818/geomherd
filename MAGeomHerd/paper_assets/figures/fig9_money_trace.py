@@ -1,40 +1,4 @@
-"""Fig 9 — Money-trace exemplar on a single CWS supercritical seed.
-
-§4.2 illustrative figure. Four panels in a $2\\times 2$ grid sharing the
-time axis (a,b top; c,d bottom):
-  (a) per-agent action heatmap, $N$ rows $\\times$ $T$ columns,
-      colour $\\in \\{-1, 0, +1\\}$ (sell / hold / buy);
-  (b) asset price $P(t)$;
-  (c) headline geometric scalar $\\bar\\kappa_{OR}^{+}(t)$ with the
-      one-sided CUSUM alarm $\\tau_{\\mathrm{sing}}$ marked;
-  (d) order parameter $V_a(t)$ with the herding event $\\tau^\\star$
-      marked at the $\\theta_{\\mathrm{event}}$ crossing.
-
-Vertical guides for $\\tau_{\\mathrm{sing}}$ and $\\tau^\\star$ run
-through every panel so the reader can read the lead time $\\Delta =
-\\tau^\\star - \\tau_{\\mathrm{sing}}$ off the figure directly.
-
-Data hook (optional, for REALIZED badge):
-    MAGeomHerd/paper_assets/data/fig9_money_trace.json
-schema:
-    {
-      "source": "computed",
-      "seed": <int>,
-      "kappa_over_kc": <float>,
-      "actions": [[a_{i,t}, ...], ...],     # shape (N, T), values in {-1, 0, 1}
-      "price":   [P_0, P_1, ...],           # length T+1
-      "kappa_pos_mean":  [k_0, k_1, ...],   # length T (NaN allowed pre-baseline)
-      "v_a":            [v_0, v_1, ...],    # length T
-      "tau_sing": <int>,                    # alarm step
-      "tau_star": <int>,                    # event step
-      "theta_geom": <float>,
-      "theta_event": <float>
-    }
-When the file is absent the script renders a schematic version that
-matches the dynamics described in §3 and §4.2 (binding badge).
-
-Output: paper/figures/fig9_money_trace.png
-"""
+"""Fig 9 — Money-trace exemplar on a single CWS supercritical seed."""
 from __future__ import annotations
 
 import json
@@ -51,10 +15,6 @@ from _common import (  # noqa: E402
     status_badges_enabled,
 )
 
-
-# ---------------------------------------------------------------------------
-# Data: optional real-trajectory load, otherwise schematic
-# ---------------------------------------------------------------------------
 
 def _load_optional_trace():
     path = PAPER_ASSETS_DATA / "fig9_money_trace.json"
@@ -181,41 +141,32 @@ def _schematic_trace(rng, N=66, T=1200,
 
     t = np.arange(T)
 
-    # Order parameter V_a(t): logistic ramp centred at tau_star
     width = 60.0
     v_signal = 1.0 / (1.0 + np.exp(-(t - tau_star) / width))
     v_a = 0.05 + (0.92 - 0.05) * v_signal
     v_a += rng.normal(0, 0.01, size=T)
     v_a = np.clip(v_a, 0.0, 1.0)
 
-    # κ̄⁺_OR(t): rises slightly earlier than V_a, more gradually,
-    # with ~ tau_sing - tau_star_geom_lead lead.
-    kappa_lead = (tau_star - tau_sing) + 100  # κ̄⁺ starts rising before alarm
+    kappa_lead = (tau_star - tau_sing) + 100
     kappa_signal = 1.0 / (1.0 + np.exp(-(t - (tau_star - kappa_lead)) / 90.0))
     kappa = 0.02 + (0.42 - 0.02) * kappa_signal
     kappa += rng.normal(0, 0.014, size=T)
-    # Pre-baseline window has too few edges for a stable mean; mark NaN
     kappa_full = kappa.copy()
     kappa_full[:baseline_T // 2] = np.nan
 
-    # Asset price P(t): geometric Brownian motion with herding-driven drift
     drift = 0.00005 + 0.0015 * v_signal
-    sigma_price = 0.012 * (1.0 + 1.8 * v_signal)  # vol clustering
+    sigma_price = 0.012 * (1.0 + 1.8 * v_signal)
     eps = rng.normal(0, 1.0, size=T)
     log_returns = drift + sigma_price * eps
     price = 100.0 * np.exp(np.cumsum(log_returns))
-    price = np.concatenate(([100.0], price))  # length T+1
+    price = np.concatenate(([100.0], price))
 
-    # Per-agent actions in {-1, 0, +1}: drift toward the dominant action
-    # following V_a; agents at baseline are uncorrelated.
-    p_align = v_a  # probability of aligning with the dominant direction
-    dominant = np.where(t > tau_star - width, +1, +1)  # buy-side cascade
+    p_align = v_a
+    dominant = np.where(t > tau_star - width, +1, +1)
     agent_actions = np.zeros((N, T), dtype=np.int8)
     for i in range(N):
         roll = rng.random(T)
-        # baseline: ~33% buy, ~33% sell, ~33% hold per agent (independent)
         baseline = rng.choice([-1, 0, +1], size=T, p=[0.33, 0.34, 0.33])
-        # cascade: aligned with dominant
         aligned = dominant
         agent_actions[i] = np.where(roll < p_align, aligned, baseline)
 
@@ -228,20 +179,15 @@ def _schematic_trace(rng, N=66, T=1200,
         "tau_star": int(tau_star),
         "theta_geom": float(theta_geom),
         "theta_event": float(theta_event),
-        "kappa_over_kc": 1.8,  # supercritical
+        "kappa_over_kc": 1.8,
     }
 
-
-# ---------------------------------------------------------------------------
-# Rendering
-# ---------------------------------------------------------------------------
 
 def main() -> int:
     plt = setup_mpl()
     import numpy as np
     from matplotlib.colors import ListedColormap, BoundaryNorm
 
-    # ---- Data ------------------------------------------------------------
     loaded = _load_optional_trace()
     if loaded is None:
         loaded = _try_load_v34d_trace_npz()
@@ -276,7 +222,6 @@ def main() -> int:
     t_axis = np.arange(T)
     delta = tau_star - tau_sing
 
-    # ---- Figure layout (2×2: halves stacked height vs. 4×1) --------------
     fig, axes = plt.subplots(
         2,
         2,
@@ -288,8 +233,7 @@ def main() -> int:
     ax_k, ax_v = axes[1, 0], axes[1, 1]
     axes_flat = axes.ravel()
 
-    # (a) Per-agent action heatmap ---------------------------------------
-    cmap_act = ListedColormap(["#c62828", "#eceff1", "#1565c0"])  # sell, hold, buy
+    cmap_act = ListedColormap(["#c62828", "#eceff1", "#1565c0"])
     norm_act = BoundaryNorm([-1.5, -0.5, 0.5, 1.5], cmap_act.N)
     ax_h.imshow(
         actions, aspect="auto", origin="lower",
@@ -302,8 +246,6 @@ def main() -> int:
         rf"(a) Per-agent action stream  ($N = {N}$ agents, "
         rf"$\kappa/\kappa_c = {kappa_over_kc}$)", loc="left", fontsize=9,
     )
-    # Inline legend strip in the lower-left of the heatmap, on a translucent
-    # background so it doesn't fight the title or the event guides.
     legend_handles = [
         plt.Rectangle((0, 0), 1, 1, fc="#c62828", ec="none"),
         plt.Rectangle((0, 0), 1, 1, fc="#eceff1", ec="#90a4ae", lw=0.4),
@@ -314,14 +256,12 @@ def main() -> int:
                 frameon=True, framealpha=0.85, edgecolor="#cfd8dc",
                 bbox_to_anchor=(0.0, 0.0))
 
-    # (b) Asset price ----------------------------------------------------
     ax_p.plot(np.arange(len(price)), price, color="#37474f", lw=1.0)
     ax_p.set_ylabel(r"$P(t)$")
     ax_p.set_title(r"(b) Asset price", loc="left", fontsize=9)
     ax_h.tick_params(labelbottom=False)
     ax_p.tick_params(labelbottom=False)
 
-    # (c) κ̄⁺_OR with alarm ----------------------------------------------
     ax_k.plot(t_axis, kappa, color="#1565c0", lw=1.2)
     ax_k.axhline(theta_geom, color="#b71c1c", lw=0.7, ls="--", alpha=0.7)
     ax_k.text(T - 5, theta_geom, rf"$\theta_{{\rm geom}}={theta_geom}$",
@@ -334,7 +274,6 @@ def main() -> int:
         ymax = float(np.nanmax(kappa))
         ax_k.set_ylim(-0.05, ymax * 1.15 + 0.05)
 
-    # (d) Order parameter V_a --------------------------------------------
     ax_v.plot(t_axis, v_a, color="#2e7d32", lw=1.2)
     ax_v.axhline(theta_event, color="#b71c1c", lw=0.7, ls="--", alpha=0.7)
     ax_v.text(T - 5, theta_event, rf"$\theta_{{\rm event}}={theta_event}$",
@@ -345,12 +284,10 @@ def main() -> int:
     ax_v.set_ylim(0.0, 1.0)
     ax_k.set_xlabel(r"simulator step $t$")
 
-    # ---- Vertical event guides through every panel ---------------------
     for ax in axes_flat:
         ax.axvline(tau_sing, color="#1565c0", lw=1.0, ls="-", alpha=0.85)
         ax.axvline(tau_star, color="#b71c1c", lw=1.0, ls="-", alpha=0.85)
 
-    # Event labels next to their vertical guides on the V_a panel.
     ax_v.text(tau_sing - 8, 0.92,
               rf"$\tau_{{\rm sing}} = {tau_sing}$",
               ha="right", va="top", fontsize=7, color="#1565c0",
@@ -362,7 +299,6 @@ def main() -> int:
               bbox=dict(boxstyle="round,pad=0.18", fc="#fafafa",
                         ec="#cfd8dc", lw=0.6))
 
-    # Lead-time annotation arrow on V_a panel
     ax_v.annotate(
         "", xy=(tau_star, 0.18), xytext=(tau_sing, 0.18),
         arrowprops=dict(arrowstyle="<->", color="#424242", lw=0.8),

@@ -1,28 +1,5 @@
 #!/usr/bin/env python3
-"""
-beta_minus_detector_v2.py — honest β_- evaluation that does NOT silently emit
-precision=1.00 when n_sub=0.
-
-What changed vs v1 (scripts/beta_minus_detector.py)
----------------------------------------------------
-1. When n_sub == 0, precision is reported as "n/a (no subcritical cache)" in
-   stdout, JSON, AND macros. The misleading 1.00 from `tp / (tp + fp_sub)`
-   when fp_sub is forced to zero is no longer emitted.
-2. FAR_sub is reported as "n/a" in the same case.
-3. New: per-sweep_value stratification (recall, lead, n) so reviewers can see
-   the κ-dependence of the detector instead of one pooled number.
-4. New: emits a `beta_minus_caveat.tex` snippet that the paper conclusion
-   §reads and a `\betaMinusCaveatActive` flag macro the paper can branch on.
-5. The script remains backward-compatible — same CLI, same input cache.
-
-Recommended invocation (after extending the cache to subcriticals via
-scripts/regenerate_v34d_subcritical.sh):
-
-    python scripts/beta_minus_detector_v2.py \
-        --cache-root MAGeomHerd/results/v34d_traces_cache \
-        --out-dir   MAGeomHerd/results/v34d_beta_minus \
-        --tex-out   paper/auto/beta_minus_macros.tex
-"""
+"""beta_minus_detector_v2.py — honest β_- evaluation that does NOT silently emit precision=1.00 when n_sub=0."""
 from __future__ import annotations
 
 import argparse
@@ -40,10 +17,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-
-# =============================================================================
-# Trace + alarm helpers (unchanged from v1)
-# =============================================================================
 
 def _compute_beta_minus_trace(
     actions: np.ndarray,
@@ -146,10 +119,6 @@ def _bootstrap_median(
     }
 
 
-# =============================================================================
-# Honest summary emission
-# =============================================================================
-
 def _emit_macros(
     tex_out: Path,
     *,
@@ -196,10 +165,6 @@ def _emit_macros(
     ]
     tex_out.write_text("\n".join(lines) + "\n")
 
-
-# =============================================================================
-# Main
-# =============================================================================
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -297,7 +262,6 @@ def main() -> int:
 
     recall = n_alarm_super_pre / max(n_super, 1)
 
-    # ---- HONEST precision / FAR ------------------------------------------
     if n_sub == 0:
         far_sub: Optional[float] = None
         precision_value: Optional[float] = None
@@ -313,7 +277,6 @@ def main() -> int:
     leads = [r["lead_t"] for r in super_rows if np.isfinite(r["lead_t"])]
     boot = _bootstrap_median(leads)
 
-    # ---- Per-sweep stratification ----------------------------------------
     by_sweep: Dict[float, Dict[str, Any]] = defaultdict(lambda: {
         "n": 0, "n_alarm_pre": 0, "leads": []
     })
@@ -382,7 +345,6 @@ def main() -> int:
             fh.write(",".join(str(r.get(c, "")) for c in cols) + "\n")
     print(f"  wrote {csv_path}")
 
-    # ---- HEADLINE printout ----
     print("\n  ===== HEADLINE =====")
     print(f"  Recall (super, pre-event):  {recall:.3f}  ({n_alarm_super_pre}/{n_super})")
     if n_sub == 0:

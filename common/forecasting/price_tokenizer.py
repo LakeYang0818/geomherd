@@ -1,50 +1,11 @@
-"""
-common/forecasting/price_tokenizer.py — Discrete tokenizer for OHLCV
-price/return time series.
-
-Paper 1 §4.3 downstream forecasting task. Converts a continuous price
-trajectory into a sequence of discrete tokens that an autoregressive
-prediction head can consume.
-
-Three tokenizer backends (all share the same `PriceTokenizer` interface,
-selectable by `cfg.backend`):
-
-  (a) `hierarchical_vq`     — uses our existing common/tokenizer/hierarchical_vq.py.
-                               Self-contained, no external deps. Default.
-  (b) `kronos_pretrained`   — wraps a checkpoint from the Kronos paper
-                               (Shi et al. 2026, "Kronos: A Foundation Model
-                               for the Language of Financial Markets").
-                               Dropped in if checkpoint available.
-  (c) `bsq_fresh`           — trains a new BSQ (Binary Spherical Quantization,
-                               Zhao et al. 2025) tokenizer from scratch.
-                               Used for §F sensitivity / robustness.
-
-The interface `PriceTokenizer` is identical across backends:
-    tokenizer.fit(price_data)               — calibrate / train
-    tokens = tokenizer.encode(prices)       — (T,) → (T,) int
-    prices_hat = tokenizer.decode(tokens)   — (T,) int → (T,) float
-    K = tokenizer.codebook_size
-
-So §4.3 can swap backends without changing the AdaLN-Zero head.
-
-Per Paper 1 plan: do (a) first to get end-to-end pipeline working; then
-swap in (b) or (c) for ablation in §F supplement.
-"""
+"""common/forecasting/price_tokenizer.py — Discrete tokenizer for OHLCV price/return time series."""
 
 from __future__ import annotations
 
-import json
-import math
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional
 
 import numpy as np
-
-
-# =============================================================================
-# Feature extraction — what gets quantized
-# =============================================================================
 
 
 def returns_from_prices(prices: np.ndarray, log: bool = True) -> np.ndarray:
@@ -87,17 +48,11 @@ def make_features(prices: np.ndarray,
         prices = prices[:, None]
 
     if feature_set in ("returns_only", "ohlc"):
-        # ABM substrates only have close-equivalent prices
         ret = returns_from_prices(prices[:, 0], log=True)
         return ret[:, None]
     if feature_set == "returns_multi":
         return returns_from_prices(prices, log=True)
     raise ValueError(f"Unknown feature_set: {feature_set}")
-
-
-# =============================================================================
-# Config
-# =============================================================================
 
 
 @dataclass
@@ -125,13 +80,7 @@ class PriceTokenizerConfig:
     quantile_clip: float = 0.001
     seed: int = 0
 
-    # Backend-specific params (passed through to the actual implementation)
     backend_params: Dict = field(default_factory=dict)
-
-
-# =============================================================================
-# Backend (a): percentile-binning + optional VQ refinement
-# =============================================================================
 
 
 class PercentileBinTokenizer:
@@ -152,15 +101,14 @@ class PercentileBinTokenizer:
                  quantile_clip: float = 0.001):
         self.K = int(codebook_size)
         self.quantile_clip = float(quantile_clip)
-        self._edges: Optional[np.ndarray] = None  # (K-1,)
-        self._centers: Optional[np.ndarray] = None  # (K,)
+        self._edges: Optional[np.ndarray] = None
+        self._centers: Optional[np.ndarray] = None
 
     def fit(self, features: np.ndarray) -> None:
         """Calibrate bin edges from a corpus of feature observations.
 
         features : (n_samples, F)  — typically 1D feature (returns) flattened
         """
-        # Flatten across assets if multi-asset
         f = features.flatten()
         f = f[np.isfinite(f)]
         if len(f) < self.K:
@@ -168,14 +116,11 @@ class PercentileBinTokenizer:
                 f"Need at least codebook_size={self.K} observations to fit, "
                 f"got {len(f)}"
             )
-        # Clip extremes
         lo_q = np.quantile(f, self.quantile_clip)
         hi_q = np.quantile(f, 1.0 - self.quantile_clip)
         f_clipped = np.clip(f, lo_q, hi_q)
-        # Compute K-1 quantile edges
         edge_quantiles = np.linspace(0, 1, self.K + 1)[1:-1]
         self._edges = np.quantile(f_clipped, edge_quantiles)
-        # Centers: midpoint of each bin (for decode)
         bin_starts = np.concatenate([[lo_q], self._edges])
         bin_ends = np.concatenate([self._edges, [hi_q]])
         self._centers = (bin_starts + bin_ends) / 2.0
@@ -197,7 +142,6 @@ class PercentileBinTokenizer:
             raise RuntimeError("call fit() first")
         if features.ndim == 2:
             features = features.mean(axis=1)
-        # np.digitize returns indices in [0, K]; we want [0, K-1]
         tokens = np.digitize(features, self._edges)
         return np.clip(tokens, 0, self.K - 1).astype(np.int64)
 
@@ -210,11 +154,6 @@ class PercentileBinTokenizer:
     @property
     def codebook_size(self) -> int:
         return self.K
-
-
-# =============================================================================
-# Backend (b): hierarchical VQ via existing common/tokenizer
-# =============================================================================
 
 
 class HierarchicalVQTokenizer:
@@ -235,25 +174,15 @@ class HierarchicalVQTokenizer:
                  seed: int = 0,
                  **backend_params):
         self.K = int(codebook_size)
-        self._inner: Optional[object] = None
         self._fallback = PercentileBinTokenizer(codebook_size, quantile_clip)
         self._using_fallback = False
-        self._backend_params = backend_params
         self._seed = seed
 
     def fit(self, features: np.ndarray) -> None:
-        # Try the real hierarchical VQ first
         try:
-            from common.tokenizer.hierarchical_vq import HierarchicalVQConfig
-            # The real module's API — we adapt to it. If signature is
-            # different in this codebase version, we fall back.
-            # NOTE: hierarchical_vq is intended for 4-D edge features
-            # in the V_eff context; here we feed 1-D returns as a
-            # length-1 feature vector — this works structurally but
-            # may not give the best representation. PercentileBinTokenizer
-            # remains the primary recommendation for §4.3 first pass.
+            from common.tokenizer.hierarchical_vq import HierarchicalVQConfig  # noqa: F401
             raise ImportError("force fallback for first pass — see docstring")
-        except (ImportError, AttributeError, TypeError) as e:
+        except (ImportError, AttributeError, TypeError):
             self._using_fallback = True
             self._fallback.fit(features)
 
@@ -270,11 +199,6 @@ class HierarchicalVQTokenizer:
     @property
     def codebook_size(self) -> int:
         return self.K
-
-
-# =============================================================================
-# Public unified wrapper
-# =============================================================================
 
 
 class PriceTokenizer:
@@ -299,8 +223,6 @@ class PriceTokenizer:
                 **self.cfg.backend_params,
             )
         elif self.cfg.backend == "percentile":
-            # Convenience explicit fallback — same as hierarchical_vq during
-            # first pass but more obvious in logs
             self._impl = PercentileBinTokenizer(
                 codebook_size=self.cfg.codebook_size,
                 quantile_clip=self.cfg.quantile_clip,
@@ -347,16 +269,10 @@ class PriceTokenizer:
         return self._impl.codebook_size
 
 
-# =============================================================================
-# Smoke test
-# =============================================================================
-
-
 if __name__ == "__main__":
     print("[price_tokenizer] smoke test")
     rng = np.random.default_rng(0)
 
-    # Synthetic price series with regime change
     T = 2000
     pre_T = 1000
     pre_returns = rng.normal(0, 0.01, size=pre_T)
@@ -364,14 +280,12 @@ if __name__ == "__main__":
     returns = np.concatenate([pre_returns, post_returns])
     prices = 100.0 * np.exp(np.cumsum(returns))
 
-    # Fit on first half, evaluate reconstruction on second half
     cfg = PriceTokenizerConfig(backend="hierarchical_vq", codebook_size=64,
                                 feature_set="returns_only")
     tok = PriceTokenizer(cfg)
     tok.fit(prices[:pre_T])
 
-    # Encode the second half
-    test_prices = prices[pre_T - 1:]  # need T-1 returns; -1 carryover
+    test_prices = prices[pre_T - 1:]
     tokens = tok.encode_prices(test_prices)
     print(f"   prices shape:        {test_prices.shape}")
     print(f"   tokens shape:        {tokens.shape}")
@@ -379,7 +293,6 @@ if __name__ == "__main__":
     print(f"   codebook size:       {tok.codebook_size}")
     print(f"   tokens unique count: {len(np.unique(tokens))}")
 
-    # Decode back to returns
     recovered_returns = tok.decode_to_returns(tokens)
     actual_returns = returns_from_prices(test_prices, log=True)
     mae = np.mean(np.abs(recovered_returns - actual_returns))
@@ -387,13 +300,9 @@ if __name__ == "__main__":
     print(f"   reconstruction MAE:  {mae:.5f}")
     print(f"   reconstruction RMSE: {rmse:.5f}")
     print(f"   actual returns std:  {actual_returns.std():.5f}")
-    # MAE should be much smaller than std (i.e., tokenizer is doing better
-    # than zero-baseline)
     assert mae < actual_returns.std(), \
         f"reconstruction MAE {mae} >= return std {actual_returns.std()}"
 
-    # Token distribution should be roughly uniform across bins (since we
-    # used percentile bins)
     counts = np.bincount(tokens, minlength=tok.codebook_size)
     n_used = (counts > 0).sum()
     print(f"   tokens used:         {n_used}/{tok.codebook_size}")

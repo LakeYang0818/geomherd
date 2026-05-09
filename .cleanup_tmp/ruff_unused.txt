@@ -1,0 +1,51 @@
+[1mMAGeomHerd/experiments/E1_lead_time_headtohead.py[0m[36m:[0m24[36m:[0m25[36m:[0m [1m[31mF401[0m [[36m*[0m] `dataclasses.asdict` imported but unused
+[1mMAGeomHerd/experiments/E3_forecasting.py[0m[36m:[0m9[36m:[0m20[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.Any` imported but unused
+[1mMAGeomHerd/experiments/E3_forecasting.py[0m[36m:[0m9[36m:[0m47[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.Tuple` imported but unused
+[1mMAGeomHerd/experiments/E3_forecasting.py[0m[36m:[0m22[36m:[0m34[36m:[0m [1m[31mF401[0m [[36m*[0m] `common.forecasting.conditioning.build_none_conditioning` imported but unused
+[1mMAGeomHerd/paper_assets/figures/fig_appF_appE.py[0m[36m:[0m12[36m:[0m5[36m:[0m [1m[31mF401[0m [[36m*[0m] `_common.tbd_placeholder_figure` imported but unused
+[1mMAGeomHerd/paper_assets/figures/fig_appF_appE.py[0m[36m:[0m138[36m:[0m21[36m:[0m [1m[31mF401[0m [[36m*[0m] `numpy` imported but unused
+[1mMAGeomHerd/paper_assets/tables/generate_tables.py[0m[36m:[0m12[36m:[0m31[36m:[0m [1m[31mF401[0m [[36m*[0m] `_common.tbd_placeholder_table` imported but unused
+[1mMAGeomHerd/precision_recall_aggregator.py[0m[36m:[0m9[36m:[0m31[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.Iterable` imported but unused
+[1mMAGeomHerd/tests/test_abm.py[0m[36m:[0m14[36m:[0m39[36m:[0m [1m[31mF401[0m [[36m*[0m] `common.abm.SP500_PARAMS` imported but unused
+[1mMAGeomHerd/tests/test_curvature.py[0m[36m:[0m12[36m:[0m8[36m:[0m [1m[31mF401[0m [[36m*[0m] `pytest` imported but unused
+[1mMAGeomHerd/tests/test_geomherd_patches.py[0m[36m:[0m12[36m:[0m5[36m:[0m [1m[31mF401[0m [[36m*[0m] `common.geometry.ollivier_ricci.RicciFlow` imported but unused
+[1mMAGeomHerd/tests/test_veff.py[0m[36m:[0m12[36m:[0m74[36m:[0m [1m[31mF401[0m [[36m*[0m] `common.tokenizer.TokenizerConfig` imported but unused
+[1mcommon/abm/chen2013.py[0m[36m:[0m6[36m:[0m36[36m:[0m [1m[31mF401[0m [[36m*[0m] `dataclasses.field` imported but unused
+[1mcommon/abm/chen2013.py[0m[36m:[0m230[36m:[0m9[36m:[0m [1m[31mF841[0m Local variable `p` is assigned to but never used
+[1mcommon/abm/llm_agent.py[0m[36m:[0m5[36m:[0m8[36m:[0m [1m[31mF401[0m [[36m*[0m] `hashlib` imported but unused
+[1mcommon/abm/llm_agent.py[0m[36m:[0m6[36m:[0m8[36m:[0m [1m[31mF401[0m [[36m*[0m] `json` imported but unused
+[1mcommon/abm/llm_agent.py[0m[36m:[0m10[36m:[0m21[36m:[0m [1m[31mF401[0m [[36m*[0m] `pathlib.Path` imported but unused
+[1mcommon/abm/persona.py[0m[36m:[0m259[36m:[0m5[36m:[0m [1m[31mF841[0m Local variable `base` is assigned to but never used
+[1mcommon/abm/vicsek.py[0m[36m:[0m5[36m:[0m36[36m:[0m [1m[31mF401[0m [[36m*[0m] `dataclasses.field` imported but unused
+[1mcommon/baselines/jiang2023.py[0m[36m:[0m5[36m:[0m30[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.Tuple` imported but unused
+[1mcommon/baselines/tessera2026.py[0m[36m:[0m19[36m:[0m5[36m:[0m [1m[31mF841[0m Local variable `K` is assigned to but never used
+[1mcommon/baselines/tessera2026.py[0m[36m:[0m20[36m:[0m5[36m:[0m [1m[31mF841[0m Local variable `n` is assigned to but never used
+[1mcommon/forecasting/adaln_head.py[0m[36m:[0m5[36m:[0m8[36m:[0m [1m[31mF401[0m [[36m*[0m] `math` imported but unused
+[1mcommon/forecasting/adaln_head.py[0m[36m:[0m6[36m:[0m36[36m:[0m [1m[31mF401[0m [[36m*[0m] `dataclasses.field` imported but unused
+[1mcommon/forecasting/adaln_head.py[0m[36m:[0m7[36m:[0m36[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.Tuple` imported but unused
+[1mcommon/forecasting/adaln_head.py[0m[36m:[0m429[36m:[0m12[36m:[0m [1m[31mF401[0m [[36m*[0m] `os` imported but unused
+[1mcommon/forecasting/adaln_head.py[0m[36m:[0m431[36m:[0m16[36m:[0m [1m[31mF401[0m `torch` imported but unused; consider using `importlib.util.find_spec` to test for availability
+[1mcommon/forecasting/cascade_window.py[0m[36m:[0m6[36m:[0m26[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.List` imported but unused
+[1mcommon/forecasting/conditioning.py[0m[36m:[0m5[36m:[0m25[36m:[0m [1m[31mF401[0m [[36m*[0m] `dataclasses.dataclass` imported but unused
+[1mcommon/forecasting/conditioning.py[0m[36m:[0m6[36m:[0m26[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.List` imported but unused
+[1mcommon/forecasting/conditioning.py[0m[36m:[0m6[36m:[0m42[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.Tuple` imported but unused
+[1mcommon/forecasting/price_tokenizer.py[0m[36m:[0m5[36m:[0m8[36m:[0m [1m[31mF401[0m [[36m*[0m] `json` imported but unused
+[1mcommon/forecasting/price_tokenizer.py[0m[36m:[0m6[36m:[0m8[36m:[0m [1m[31mF401[0m [[36m*[0m] `math` imported but unused
+[1mcommon/forecasting/price_tokenizer.py[0m[36m:[0m8[36m:[0m21[36m:[0m [1m[31mF401[0m [[36m*[0m] `pathlib.Path` imported but unused
+[1mcommon/forecasting/price_tokenizer.py[0m[36m:[0m9[36m:[0m26[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.List` imported but unused
+[1mcommon/forecasting/price_tokenizer.py[0m[36m:[0m9[36m:[0m42[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.Tuple` imported but unused
+[1mcommon/forecasting/price_tokenizer.py[0m[36m:[0m188[36m:[0m58[36m:[0m [1m[31mF401[0m `common.tokenizer.hierarchical_vq.HierarchicalVQConfig` imported but unused; consider using `importlib.util.find_spec` to test for availability
+[1mcommon/forecasting/price_tokenizer.py[0m[36m:[0m190[36m:[0m60[36m:[0m [1m[31mF841[0m [[36m*[0m] Local variable `e` is assigned to but never used
+[1mcommon/geometry/agent_graph.py[0m[36m:[0m6[36m:[0m42[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.Tuple` imported but unused
+[1mcommon/geometry/correlation_graph.py[0m[36m:[0m6[36m:[0m42[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.Tuple` imported but unused
+[1mcommon/geometry/correlation_graph.py[0m[36m:[0m13[36m:[0m5[36m:[0m [1m[31mF401[0m [[36m*[0m] `common.geometry.ollivier_ricci.RicciFlow` imported but unused
+[1mcommon/tokenizer/hierarchical_vq.py[0m[36m:[0m12[36m:[0m5[36m:[0m [1m[31mF401[0m [[36m*[0m] `common.tokenizer.fsq.DEFAULT_LEVELS` imported but unused
+[1mcommon/utils/statistics.py[0m[36m:[0m5[36m:[0m36[36m:[0m [1m[31mF401[0m [[36m*[0m] `typing.List` imported but unused
+[1mscripts/bridge_data_for_figures.py[0m[36m:[0m122[36m:[0m29[36m:[0m [1m[31mF401[0m [[36m*[0m] `numpy` imported but unused
+[1mscripts/build_v34d_publication_tables.py[0m[36m:[0m102[36m:[0m13[36m:[0m [1m[31mF841[0m Local variable `row_lead` is assigned to but never used
+[1mscripts/generate_ablation_configs.py[0m[36m:[0m8[36m:[0m38[36m:[0m [1m[31mF401[0m [[36m*[0m] `collections.abc.Sequence` imported but unused
+[1mscripts/preflight_check.py[0m[36m:[0m8[36m:[0m8[36m:[0m [1m[31mF401[0m [[36m*[0m] `sys` imported but unused
+[1mscripts/run_n_scaling.py[0m[36m:[0m235[36m:[0m29[36m:[0m [1m[31mF401[0m [[36m*[0m] `collections.defaultdict` imported but unused
+[1mscripts/vicsek_rescore.py[0m[36m:[0m7[36m:[0m8[36m:[0m [1m[31mF401[0m [[36m*[0m] `math` imported but unused
+Found 49 errors.
+[[36m*[0m] 42 fixable with the `--fix` option (5 hidden fixes can be enabled with the `--unsafe-fixes` option).

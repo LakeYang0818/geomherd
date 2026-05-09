@@ -1,23 +1,4 @@
-"""Fig — N-scaling sweep on the CWS substrate.
-
-Defangs the "N=66 is small" reviewer attack: the same head-to-head
-detection pipeline is rerun at $N \\in \\{66, 200, 500\\}$ with fixed
-$\\kappa/\\kappa_c = 1.8$ on 20 seeds per $N$. We plot the median lead
-time $\\Delta$ (with bootstrap CI) and the AUROC vs $N$.
-
-Data source
------------
-Reads the aggregated summary written by ``scripts/run_n_scaling.py
-aggregate`` at:
-    MAGeomHerd/paper_assets/data/n_scaling_summary.json
-
-Falls back to a schematic (with status badge "binding") when the summary
-is absent.
-
-Output
-------
-    paper/figures/figN_n_scaling.png
-"""
+"""Fig — N-scaling sweep on the CWS substrate."""
 from __future__ import annotations
 
 import argparse
@@ -93,7 +74,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         status = "binding"
 
     by_N = summary["by_N"]
-    # Sort by integer N
     pairs = []
     for k, v in by_N.items():
         if v.get("missing"):
@@ -104,7 +84,6 @@ def main(argv: Optional[List[str]] = None) -> int:
             continue
     pairs.sort(key=lambda kv: kv[0])
     if not pairs:
-        # all missing — fall back to schematic
         summary = _schematic_summary()
         pairs = sorted([(int(k), v) for k, v in summary["by_N"].items()],
                        key=lambda kv: kv[0])
@@ -130,7 +109,6 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     fig, (ax_d, ax_a) = plt.subplots(1, 2, figsize=(7.4, 3.4))
 
-    # ---- Δ vs N ----------------------------------------------------------
     ax_d.errorbar(
         Ns, d_med, yerr=[d_med - d_lo, d_hi - d_med],
         fmt="o-", color="#1565c0", lw=1.5, capsize=4,
@@ -146,7 +124,6 @@ def main(argv: Optional[List[str]] = None) -> int:
                    loc="left", fontsize=9)
     ax_d.grid(True, axis="y", alpha=0.3)
 
-    # Annotate seed counts
     for x, y, n in zip(Ns, d_hi, n_supers):
         if not np.isfinite(y):
             continue
@@ -155,7 +132,6 @@ def main(argv: Optional[List[str]] = None) -> int:
                       textcoords="offset points",
                       fontsize=7, ha="center", color="#546e7a")
 
-    # ---- AUROC vs N ------------------------------------------------------
     ax_a.errorbar(
         Ns, a_med, yerr=[a_med - a_lo, a_hi - a_med],
         fmt="o-", color="#2e7d32", lw=1.5, capsize=4,

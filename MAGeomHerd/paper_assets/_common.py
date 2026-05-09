@@ -1,17 +1,4 @@
-"""Shared utilities for figure and table generators.
-
-Every generator follows the same pattern:
-    from _common import load_summary, render_status_badge, save_figure, save_table
-
-Figures and tables are written next to the manuscript under paper/figures/
-and paper/tables/.
-
-Figure build modes
-------------------
-Pass ``--draft`` to any figure script to draw provenance corner badges
-(REALIZED / DATA_SHEET / PARTIAL / …).  Default (camera-ready / NeurIPS):
-no badges — omit the flag or pass ``--final`` explicitly.
-"""
+"""Shared utilities for figure and table generators."""
 from __future__ import annotations
 
 import json
@@ -56,11 +43,11 @@ def load_summary(sprint: str, task: str) -> Tuple[Optional[Dict[str, Any]], str]
 
 
 STATUS_COLORS = {
-    "realized": "#2e7d32",  # green (pill mode only)
-    "pseudo":   "#f57c00",  # amber
-    "tbd":      "#757575",  # grey
-    "partial":  "#455a64",  # blue-grey — some substrates pending
-    "binding":  "#1565c0",  # blue — manuscript-bound, replaces sprint pickle
+    "realized": "#2e7d32",
+    "pseudo":   "#f57c00",
+    "tbd":      "#757575",
+    "partial":  "#455a64",
+    "binding":  "#1565c0",
 }
 
 STATUS_LABELS = {
@@ -71,7 +58,6 @@ STATUS_LABELS = {
     "binding":  "DATA_SHEET",
 }
 
-# Muted ink colours for minimal badge (matches serif body text better than solid pills)
 STATUS_INK = {
     "realized": "#2e5d1f",
     "pseudo":   "#bf360c",

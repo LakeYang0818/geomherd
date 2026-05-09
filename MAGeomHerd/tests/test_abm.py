@@ -11,8 +11,7 @@ import numpy as np
 import pytest
 
 from common.abm import (
-    ChenAsymmetricABM, ChenABMParams, SP500_PARAMS,
-    OnVectorABM, OnVectorABMParams,
+    ChenAsymmetricABM, ChenABMParams, OnVectorABM, OnVectorABMParams,
     ContBouchaudModel, ContBouchaudParams,
     VicsekModel, VicsekParams,
 )
@@ -45,7 +44,6 @@ def test_on_vector_phase_transition_direction():
         return float(np.mean([x["m"] for x in mags[-3:]])) if mags else 0.0
     m_sub = magnetisation(0.4)
     m_sup = magnetisation(1.4)
-    # Allow noise: just require not strictly inverted
     assert m_sup >= m_sub * 0.5
 
 
@@ -57,7 +55,7 @@ def test_on_vector_step_count():
     with pytest.raises(RuntimeError):
         m.step()
     m.reset()
-    m.step()  # works again
+    m.step()
 
 
 def test_vicsek_runs_and_polarises():
@@ -66,7 +64,6 @@ def test_vicsek_runs_and_polarises():
     m = VicsekModel(p)
     res = m.simulate(snapshot_every=200)
     phi = res["polarization"]
-    # tail should be > 0.5 (well-aligned)
     assert phi[-50:].mean() > 0.4
 
 

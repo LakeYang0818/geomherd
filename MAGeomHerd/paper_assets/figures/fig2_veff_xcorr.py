@@ -1,12 +1,4 @@
-"""Fig 2 — Within-agent-graph cross-correlation: V_eff vs κ̄_OR.
-
-Peak lag is manuscript-bound when only a scalar is available; with a closed
-E1 run, prefer ``veff_kappa_xcorr.json`` from ``tools/compute_veff_kappa_xcorr.py``
-or the bridged file
-``MAGeomHerd/paper_assets/data/fig2_veff_kappa_or_xcorr.json``.
-
-Output: paper/figures/fig2_veff_xcorr.png
-"""
+"""Fig 2 — Within-agent-graph cross-correlation: V_eff vs κ̄_OR."""
 from __future__ import annotations
 
 import json
@@ -23,7 +15,6 @@ from _common import (  # noqa: E402
     setup_mpl,
 )
 
-# Tuned for manuscript RQ4 row (~one third text width per panel).
 _FS_TITLE = 12.0
 _FS_AXIS = 10.5
 _FS_TICK = 10.0
@@ -47,7 +38,6 @@ def _parse_curve_payload(data: Dict[str, Any]) -> Optional[Tuple[Any, Any, int, 
     """Return (lags, corr, peak_lag, status) or None."""
     import numpy as np
 
-    # Flat fig2 bridge schema
     lags = data.get("lags")
     xcorr = data.get("xcorr")
     if isinstance(lags, list) and isinstance(xcorr, list) and len(lags) == len(xcorr) and lags:
@@ -65,7 +55,6 @@ def _parse_curve_payload(data: Dict[str, Any]) -> Optional[Tuple[Any, Any, int, 
             status,
         )
 
-    # tools/compute_veff_kappa_xcorr.py aggregate (per substrate)
     for key in ("cws", "CWS"):
         block = data.get(key)
         if not isinstance(block, dict):

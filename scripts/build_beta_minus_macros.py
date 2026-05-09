@@ -1,20 +1,5 @@
 #!/usr/bin/env python3
-"""
-build_beta_minus_macros.py — emit paper/auto/beta_minus_macros.tex
-from MAGeomHerd/results/v34d_beta_minus/beta_minus_summary.json.
-
-DATA_SHEET §1.4 source. Run from repo root.
-
-Outputs the LaTeX macros consumed in main.tex:
-    \\betaMinusRecall, \\betaMinusLead, \\betaMinusLeadCI,
-    \\betaMinusNLead, \\betaMinusTauNeg, \\betaMinusNSuper,
-    \\betaMinusNSub, \\betaMinusFAR, \\betaMinusPrecision,
-    \\betaMinusCaveatActive
-
-When n_subcritical == 0 the FAR / Precision macros emit \\textit{n/a}
-and \\betaMinusCaveatActive=1; running scripts/regenerate_v34d_subcritical.sh
-+ this script flips them to real numbers + \\betaMinusCaveatActive=0.
-"""
+"""build_beta_minus_macros.py — emit paper/auto/beta_minus_macros.tex from MAGeomHerd/results/v34d_beta_minus/beta_minus_summary.json."""
 from __future__ import annotations
 
 import json

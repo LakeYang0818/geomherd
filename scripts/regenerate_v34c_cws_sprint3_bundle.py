@@ -1,34 +1,5 @@
 #!/usr/bin/env python3
-"""
-regenerate_v34c_cws_sprint3_bundle.py — EC2-friendly per-trajectory export for Sprint 3.
-
-E1's ``driver.run_single_trajectory`` strips prices/returns from ``raw_results.json``,
-so Sprint 3 tasks fall back to SYNTHETIC_SURROGATE unless we materialize, for each
-closed-run job (sweep_value, job_seed):
-
-    <e1_dir>/seed_<job_seed>_kappa_<sweep>/returns.npz
-    <e1_dir>/seed_<job_seed>_kappa_<sweep>/kappa_or.npz   # κ̄_OR snapshots + dense
-    <e1_dir>/seed_<job_seed>_kappa_<sweep>/graphs.npz
-    <e1_dir>/seed_<job_seed>_kappa_<sweep>/events.npz
-    <e1_dir>/seed_<job_seed>_kappa_<sweep>/veff.npz
-
-RNG matches ``MAGeomHerd/driver.py``::
-
-    rng_seed = job_seed * 1000 + int(round(sweep_value * 100))
-
-Usage (EC2, supercritical-only ≈ 3×80 jobs for v34c)::
-
-    export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-    python scripts/regenerate_v34c_cws_sprint3_bundle.py \\
-        --e1-dir MAGeomHerd/results/E1_v34c_cws_scale2 \\
-        --supercritical-only \\
-        --workers auto
-
-Re-run Sprint 3 + sync (from repo root)::
-
-    FORCE=1 bash sprint3/run_sprint3_all.sh
-    rsync -a results/sprint_3/ MAGeomHerd/results/sprint_3/
-"""
+"""regenerate_v34c_cws_sprint3_bundle.py — EC2-friendly per-trajectory export for Sprint 3."""
 from __future__ import annotations
 
 import argparse

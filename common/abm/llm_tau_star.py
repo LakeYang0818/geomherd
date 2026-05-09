@@ -1,33 +1,4 @@
-"""
-common/abm/llm_tau_star.py — Cascade-onset ground-truth annotation for
-the LLM-agent substrate (Paper 1 §2.1 + §6.2 limitations).
-
-Calibrated ABMs have an analytic phase boundary (CWS: |M(t)| = 1 -
-tanh(κ·M); CTZ: max_group_size cap), so τ* is a definitional output of
-the simulator. LLM-agent simulators have no analytic phase boundary —
-we have to define τ* via a combination of:
-
-  1. **Heuristic order-parameter threshold**: same shape as the ABM
-     definition, applied to the LLM-agent action stream. The heuristic
-     is calibrated against the ABM's analytic τ* on synthetic
-     trajectories. Reusable, automatic.
-
-  2. **Golden hand-labeled samples**: a small set of LLM-agent
-     trajectories with τ* annotated by humans inspecting the action
-     stream and price trajectory. Used to (a) validate the heuristic
-     and (b) provide an additional ground-truth source the heuristic
-     never sees during calibration.
-
-The two are concatenated for the final τ* set: heuristic-labeled
-trajectories + golden-labeled trajectories. We report results both ways
-in the paper (and in §6.2 acknowledge the heuristic dependency).
-
-This module exposes:
-  * `heuristic_tau_star`  — the automatic labeler
-  * `calibrate_heuristic_threshold` — fit threshold on ABM trajectories
-  * `load_golden_samples`  — read hand-labeled JSON
-  * `combined_tau_star`    — final τ* used by §4.1 evaluation
-"""
+"""common/abm/llm_tau_star.py — Cascade-onset ground-truth annotation for the LLM-agent substrate (Paper 1 §2.1 + §6.2 limitations)."""
 
 from __future__ import annotations
 
@@ -37,11 +8,6 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
-
-
-# =============================================================================
-# Heuristic order-parameter labeler
-# =============================================================================
 
 
 @dataclass
@@ -93,11 +59,8 @@ def compute_order_parameter(action_history: np.ndarray,
     T, N = action_history.shape
     if N == 0:
         return np.zeros(T)
-    # Compute rolling mean using cumulative sum trick
     a = action_history.astype(float)
-    # Per-step instantaneous mean
     inst_mean = a.mean(axis=1)
-    # Rolling window mean of the instantaneous-mean
     if window <= 1:
         return np.abs(inst_mean)
     cumsum = np.concatenate([[0.0], np.cumsum(inst_mean)])
@@ -119,24 +82,16 @@ def heuristic_tau_star(action_history: np.ndarray,
     cfg = cfg or HeuristicConfig()
     M_abs = compute_order_parameter(action_history, cfg.window)
 
-    # Find first run of length min_persist_steps where M_abs > threshold,
-    # starting from skip_initial.
     above = M_abs > cfg.threshold
     run_len = 0
     for t in range(cfg.skip_initial, len(M_abs)):
         if above[t]:
             run_len += 1
             if run_len >= cfg.min_persist_steps:
-                # τ* is the first t in the qualifying run
                 return int(t - cfg.min_persist_steps + 1)
         else:
             run_len = 0
     return -1
-
-
-# =============================================================================
-# Calibration: fit threshold on ABM trajectories
-# =============================================================================
 
 
 def calibrate_heuristic_threshold(
@@ -183,14 +138,10 @@ def calibrate_heuristic_threshold(
                 det_rate += 1
                 valid_pairs += 1
             elif tau_a >= 0 and tau_h < 0:
-                # Heuristic missed a real cascade — penalize heavily
                 errors.append(1000)
                 valid_pairs += 1
-            # tau_a < 0 (no cascade): we don't penalize the heuristic for
-            # also returning -1; it'd only hurt if it fires when nothing
-            # happened (false positive). Track separately:
             elif tau_a < 0 and tau_h >= 0:
-                errors.append(500)  # false positive penalty
+                errors.append(500)
                 valid_pairs += 1
         mae = float(np.mean(errors)) if errors else float("inf")
         results[float(thr)] = {
@@ -203,11 +154,6 @@ def calibrate_heuristic_threshold(
     return best_thr, {"per_threshold": results,
                        "best_threshold": best_thr,
                        "best_mae": results[best_thr]["mae"]}
-
-
-# =============================================================================
-# Golden hand-labeled samples
-# =============================================================================
 
 
 @dataclass
@@ -229,7 +175,7 @@ class GoldenSample:
     tau_star: int
     annotator: str
     annotation_notes: str = ""
-    confidence: str = "high"  # high / medium / low
+    confidence: str = "high"
 
 
 def load_golden_samples(path: Path) -> List[GoldenSample]:
@@ -243,13 +189,10 @@ def load_golden_samples(path: Path) -> List[GoldenSample]:
         records = json.load(f)
     valid: List[GoldenSample] = []
     for r in records:
-        # Skip schema-doc-only entries
         if all(k.startswith("_") for k in r.keys()):
             continue
-        # Skip template entries explicitly marked
         if r.get("annotator") == "TEMPLATE":
             continue
-        # Strip any underscore-prefixed metadata fields before constructing
         clean = {k: v for k, v in r.items() if not k.startswith("_")}
         valid.append(GoldenSample(**clean))
     return valid
@@ -260,11 +203,6 @@ def save_golden_samples(samples: List[GoldenSample], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:
         json.dump([s.__dict__ for s in samples], f, indent=2)
-
-
-# =============================================================================
-# Combined τ* (heuristic + golden)
-# =============================================================================
 
 
 @dataclass
@@ -280,7 +218,7 @@ class CombinedTauStarConfig:
     golden_path: str = "MAGeomHerd/golden/llm_cascades.json"
     golden_priority: bool = True
     flag_disagreement: bool = True
-    disagreement_window: int = 10  # heuristic vs golden disagree if |Δ| > this
+    disagreement_window: int = 10
 
 
 def _golden_match_key(sample: GoldenSample) -> Tuple[int, int, float]:
@@ -348,11 +286,6 @@ def combined_tau_star(
     }
 
 
-# =============================================================================
-# Smoke test
-# =============================================================================
-
-
 if __name__ == "__main__":
     print("[llm_tau_star] smoke test")
 
@@ -360,30 +293,23 @@ if __name__ == "__main__":
     T = 500
     N = 100
 
-    # Synthesize an action stream with a clear cascade onset at t=200:
-    # before — random ±1/0 with mostly zeros
-    # after — strongly biased toward +1
     actions = np.zeros((T, N), dtype=np.int8)
     for t in range(T):
         if t < 200:
             actions[t] = rng.choice([-1, 0, 1], size=N, p=[0.2, 0.6, 0.2])
         else:
-            # Cascade: 80% buyers, 10% sellers, 10% hold
             actions[t] = rng.choice([-1, 0, 1], size=N, p=[0.1, 0.1, 0.8])
 
-    # Run heuristic
     cfg = HeuristicConfig(window=50, threshold=0.6, min_persist_steps=3,
                            skip_initial=100)
     tau_h = heuristic_tau_star(actions, cfg)
     print(f"   synthetic cascade at t=200, heuristic τ* = {tau_h}")
     assert 195 < tau_h < 260, f"expected τ* close to 200, got {tau_h}"
 
-    # Verify pre-cascade |M(t)| stays low, post-cascade rises
     M = compute_order_parameter(actions, window=50)
     print(f"   |M(t=150)| = {M[150]:.3f}  (pre-cascade, should be < 0.3)")
     print(f"   |M(t=300)| = {M[300]:.3f}  (post-cascade, should be > 0.6)")
 
-    # Calibration smoke: pretend we have 3 ABM trajectories with known τ*
     abm_trajs = [{"actions": actions}]
     abm_tau_stars = [200]
     best_thr, diag = calibrate_heuristic_threshold(
@@ -393,7 +319,6 @@ if __name__ == "__main__":
     print(f"   calibration best_threshold = {best_thr:.2f}  "
           f"(MAE = {diag['best_mae']:.1f} steps)")
 
-    # Golden sample round-trip
     gs = GoldenSample(
         sample_id="test_001",
         description="synthetic cascade at t=200",
@@ -410,7 +335,6 @@ if __name__ == "__main__":
     assert len(reloaded) == 1 and reloaded[0].tau_star == 205
     print(f"   golden round-trip OK ({tmp}, {len(reloaded)} samples)")
 
-    # Combined τ*
     out = combined_tau_star(
         actions,
         population_seed=42, abm_seed=0, behavioral_uniformity=0.6,
@@ -421,7 +345,6 @@ if __name__ == "__main__":
           f"disagreement={out['disagreement']}")
     assert out["source"] == "golden" and out["tau_star"] == 205
 
-    # Try with no golden match
     out2 = combined_tau_star(
         actions,
         population_seed=999, abm_seed=999, behavioral_uniformity=0.0,

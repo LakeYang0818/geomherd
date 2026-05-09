@@ -1,36 +1,5 @@
 #!/usr/bin/env python3
-"""
-scheffer_triplet.py — Scheffer (2009) critical-slowing-down indicators
-on the regenerated v34d κ̄_OR(t) traces.
-
-Three rolling indicators on the κ̄_OR(t) signal:
-  1. Lag-1 autocorrelation — should rise toward 1 near a tipping point.
-  2. Variance               — should rise as the system loses resilience.
-  3. Skewness               — third moment, captures asymmetric responses.
-
-Per-trajectory protocol:
-  - Roll a window of length W (default 50 snapshots) along the κ̄_OR trace.
-  - For each window, compute (AC1, var, skew) of κ̄_OR.
-  - Pre-event slope = OLS slope of the indicator across windows BEFORE
-    event_t, normalized by its baseline std (so it reads as # of σ).
-  - "Co-fires with GeomHerd alarm" if the three slope-z scores exceed
-    +0.05σ in the same direction predicted by Scheffer 2009.
-
-Cross-trajectory: report fraction of supercritical trajectories where
-all three indicators co-fire. This is the §5.scheffer-sanity headline.
-
-Inputs : cache built by regenerate_v34d_traces.py.
-Outputs:
-    <out-dir>/per_traj_scheffer.csv
-    <out-dir>/summary.json
-    paper/auto/scheffer_macros.tex
-
-Usage:
-    python scripts/scheffer_triplet.py \\
-        --cache-root MAGeomHerd/results/v34d_traces_cache \\
-        --out-dir   MAGeomHerd/results/v34d_scheffer \\
-        --tex-out   paper/auto/scheffer_macros.tex
-"""
+"""scheffer_triplet.py — Scheffer (2009) critical-slowing-down indicators on the regenerated v34d κ̄_OR(t) traces."""
 from __future__ import annotations
 
 import argparse
@@ -101,7 +70,7 @@ def _ols_slope(y: np.ndarray) -> float:
 def _process_one(
     npz_path: Path, window: int, snap_every: int
 ) -> Optional[Dict[str, Any]]:
-    del snap_every  # reserved for future alignment checks
+    del snap_every
     try:
         with np.load(npz_path) as Z:
             kbar = np.asarray(Z["kappa_bar"], dtype=float)

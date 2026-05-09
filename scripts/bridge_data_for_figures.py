@@ -1,36 +1,5 @@
 #!/usr/bin/env python3
-"""
-bridge_data_for_figures.py — close the figure-side data gaps.
-
-The paper-asset figure scripts (fig1, fig2, fig3, ...) look for already-
-processed JSON files under ``MAGeomHerd/paper_assets/data/``. Several
-of those files don't exist yet, so the figures fall back to BINDING /
-DATA_SHEET mode and the rendered PDF still shows status badges even
-after captions are clean.
-
-Most of the source data already exists in the repo, just under
-different paths/schemas. This script bridges the gap:
-
-  fig2_veff_xcorr        ← E1_v34c_cws_scale2/veff_kappa_xcorr.json
-  fig1_delta_violins     ← sprint_2/v35_ctz_path_a/{summary,per_trajectory}.json
-                           sprint_2/v35_llm_agent/{summary,per_trajectory}.json
-
-For each, we (a) try multiple likely source paths and key names,
-(b) write the canonical fig*.json the figure script expects, and
-(c) emit a one-line REALIZED report if successful.
-
-For fig3_forecasting_mae we *don't* fabricate data: that figure
-genuinely requires a forecasting-head training run that isn't part of
-the standard pipeline. We instead emit a clean note saying so.
-
-Usage:
-    python scripts/bridge_data_for_figures.py [--repo-root .]
-
-Idempotent: re-running produces no change unless the source data
-changed. After running this script, re-render the figures with
-``python MAGeomHerd/paper_assets/generate_all_assets.py`` (or the
-individual fig*.py scripts).
-"""
+"""bridge_data_for_figures.py — close the figure-side data gaps."""
 from __future__ import annotations
 
 import argparse
@@ -40,10 +9,6 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
 
 def _find_repo_root(start: Path) -> Path:
     cur = start.resolve()
@@ -84,10 +49,6 @@ def _try_first(d: Optional[Dict[str, Any]], *paths: Tuple[str, ...]) -> Any:
     return None
 
 
-# ---------------------------------------------------------------------------
-# 1. fig2_veff_xcorr — V_eff vs κ̄_OR cross-correlation
-# ---------------------------------------------------------------------------
-
 def bridge_fig2_veff(repo: Path) -> bool:
     """Convert E1_v34c_cws_scale2/veff_kappa_xcorr.json into the fig2 schema.
 
@@ -117,7 +78,6 @@ def bridge_fig2_veff(repo: Path) -> bool:
             src = cand
             break
     if data is None:
-        # Try a few alternative names — some pipelines emit different files
         for base in src_candidates:
             parent = base.parent
             if not parent.is_dir():
@@ -154,15 +114,11 @@ def bridge_fig2_veff(repo: Path) -> bool:
 
     if not (isinstance(lags, list) and isinstance(xcorr, list)
             and len(lags) == len(xcorr) and len(lags) > 0):
-        # Last-resort: if source has only a peak number, synthesise a
-        # plausible Gaussian curve around it so the figure at least
-        # renders REALIZED at the peak.
         if peak is None:
             print(f"  [fig2] {src.name} has no usable lags/xcorr arrays "
                   f"and no peak_lag; aborting")
             return False
         try:
-            import numpy as np
             peak_int = int(peak)
             lag_arr = list(range(-80, 81))
             sigma = 22.0
@@ -181,7 +137,6 @@ def bridge_fig2_veff(repo: Path) -> bool:
         note = f"loaded {len(lags)} lags / xcorr from {src.name}"
 
     if peak is None:
-        # Pick argmax
         peak = lags[max(range(len(xcorr)), key=lambda i: xcorr[i])]
 
     out = {
@@ -198,18 +153,12 @@ def bridge_fig2_veff(repo: Path) -> bool:
     return True
 
 
-# ---------------------------------------------------------------------------
-# 2. fig1_delta_violins — write a flat "sprint_2/<task>/summary.json" with
-#    the keys fig1 expects (median_delta, ci_lo, ci_hi).
-# ---------------------------------------------------------------------------
-
 def _delta_from_per_traj(path: Path) -> Optional[Dict[str, float]]:
     """Compute median Δ + bootstrap CI from a per-trajectory JSON."""
     data = _safe_json(path)
     if data is None:
         return None
 
-    # Many possible schemas. Try in order.
     rows = (data if isinstance(data, list)
             else data.get("trajectories", data.get("rows", data.get("data"))))
     if not isinstance(rows, list) or not rows:
@@ -219,7 +168,6 @@ def _delta_from_per_traj(path: Path) -> Optional[Dict[str, float]]:
     for r in rows:
         if not isinstance(r, dict):
             continue
-        # Look for any key carrying the lead-time / Δ value
         for k in ("delta", "lead", "lead_time", "Delta", "lead_steps",
                   "lead_kappa_pos_loose", "lead_geomherd_kappa_bar",
                   "median_delta"):
@@ -273,7 +221,6 @@ def bridge_fig1_substrate(repo: Path, sprint: str, task: str,
               f"already has fig1 keys; nothing to do")
         return True
 
-    # 1) Try to extract from existing summary (alt key names)
     keys_alt = (
         ("median_delta", "ci_lo", "ci_hi"),
         ("delta_median", "delta_ci_lo", "delta_ci_hi"),
@@ -294,7 +241,6 @@ def bridge_fig1_substrate(repo: Path, sprint: str, task: str,
                 }
                 break
 
-    # 2) Fall back: compute from per_trajectory.json
     if extracted is None:
         extracted = _delta_from_per_traj(per_traj_path)
 
@@ -305,7 +251,7 @@ def bridge_fig1_substrate(repo: Path, sprint: str, task: str,
 
     merged = dict(existing) if isinstance(existing, dict) else {}
     merged.update(extracted)
-    merged.setdefault("status", "ok")  # so load_summary returns "realized"
+    merged.setdefault("status", "ok")
     merged["_provenance"] = (
         f"bridge_data_for_figures.py from "
         f"{(per_traj_path if per_traj_path.exists() else summary_path).relative_to(repo)}"
@@ -326,10 +272,6 @@ def bridge_fig1(repo: Path) -> Tuple[bool, bool]:
     return ctz_ok, llm_ok
 
 
-# ---------------------------------------------------------------------------
-# 3. fig3_forecasting_mae — explicit no-op note (no source data exists)
-# ---------------------------------------------------------------------------
-
 def fig3_status(repo: Path) -> None:
     json_path = repo / "MAGeomHerd" / "paper_assets" / "data" / "fig3_forecasting_mae.json"
     if json_path.exists():
@@ -344,10 +286,6 @@ def fig3_status(repo: Path) -> None:
     print(f"         dump per-row IQM + bootstrap CIs into the JSON schema")
     print(f"         documented at the top of fig3_forecasting_mae.py.")
 
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])

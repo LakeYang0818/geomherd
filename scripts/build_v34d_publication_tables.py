@@ -99,7 +99,7 @@ def build_table2(panel: Dict, lead: Dict, health: Dict, substrate: str) -> str:
         lines.append(rf"\multicolumn{{7}}{{l}}{{\textit{{{group_label}}}}} \\")
         for d in detectors:
             row = panel.get(d, {})
-            row_lead = _safe_get(lead, substrate, d, default={})
+            _safe_get(lead, substrate, d, default={})
             row_health = _safe_get(health, substrate, d, default={})
             label = DETECTOR_LABELS.get(d, d)
 
