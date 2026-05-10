@@ -29,8 +29,9 @@ env/
 
 # Local-only markdown scratch (handoff notes, todo lists, ad-hoc drafts).
 # Long-form docs under docs/*.md are not committed (maintainer local copies).
-# Root README.md and per-experiment READMEs remain tracked.
+# Per-experiment READMEs stay on disk but are not pushed (local maintainer copies).
 /docs/*.md
+/experiments/**/README.md
 HANDOFF*.md
 NOTES*.md
 TODO*.md

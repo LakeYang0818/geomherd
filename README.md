@@ -70,7 +70,7 @@ print(f"alarm at snapshot {alarm_idx} (t = {traj['snap_times'][alarm_idx]})")
 
 ## Documentation
 
-Long-form markdown under `docs/` is **not tracked in git** (see `.gitignore`); maintainers may keep local copies such as `docs/PROJECT_ARCHITECTURE_AND_RUNBOOK.md` and `docs/RESULTS_STATUS_AND_ROADMAP.md`. Per-experiment details live in `experiments/E*/README.md`.
+Long-form markdown under `docs/` and each `experiments/E*/README.md` are **not tracked in git** (see `.gitignore`); keep local copies for maintainer notes. The root `README.md` stays the public quickstart.
 
 ## Run everything (train + tests)
 
