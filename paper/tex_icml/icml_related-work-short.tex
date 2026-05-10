@@ -1,0 +1,8 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Discrete curvature on financial graphs.}
+Recent literature applies discrete Ricci curvature to financial graphs to detect systemic stress~\citep{SandhuRicciFlow2016,SamalRicci2021,WangZhao2023,SanchezGarcia2024,Akguller2025,Srinivasan2026}; Jiang~et~al.~\cite{Jiang2023} is closest to our contagion-side claim, showing on multivariate-Hawkes networks that more negative curvature predicts systemic risk earlier than CATFIN. We share the geometric machinery but differ on \emph{substrate} (agent graph vs.\ price-correlation or point-process graph) and \emph{framing} (sign-decomposed herding/contagion duality vs.\ a single global fragility scalar). To our knowledge, no prior curvature-on-finance work benchmarks against \emph{both} CSAD and LSV.
+
+\paragraph{LLM-driven multi-agent simulators and ML positioning.}
+LLM-driven multi-agent financial simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024} make agent-level action streams fully observable at every step, lifting the disclosure-constrained restriction that has historically confined herding measurement to downstream return aggregates. Discrete Ricci curvature has recently emerged as an analytical primitive in geometric deep learning, notably for over-squashing analysis and graph rewiring in graph neural networks; we apply it not as a GNN diagnostic but as a herding detector on the agent graph. We couple the geometric signal to a modern conditioned-generation forecasting head\textemdash an AdaLN-Zero predictor on a frozen Kronos-style price tokeniser\textemdash so that curvature becomes a feature for downstream forecasting tests, not only a detection statistic. An extended related-work review is in the supplementary appendix.

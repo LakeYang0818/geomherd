@@ -1,0 +1,66 @@
+\section{Experiments}
+\label{sec:results}
+
+We organise the study around four research questions: \textbf{(RQ1)} does agent-graph curvature anticipate herding earlier than detectors built on price-correlation graphs or trading-flow aggregates?
+\textbf{(RQ2)} does the sign decomposition $(\bar\kappa_{OR}^{+}, \beta_{-})$ deliver complementary herding/contagion alarms?
+\textbf{(RQ3)} is the agent-graph signal directionally consistent with classical CSAD/CCK and LSV (Prop.~\ref{prop:bridge})?
+\textbf{(RQ4)} does the signal generalise out-of-domain, and does it carry predictive content beyond detection?
+
+\paragraph{Substrate.}
+The Cividino--Sornette continuous-spin (CWS) substrate~\citep{CividinoWestphalSornette2023}\textemdash a physics-inspired financial agent-based model in the Ising / O($n$)-vector family\textemdash is our headline testbed. We instantiate $N{=}66$ agents and $n_a{=}4$ assets, sweep coupling $\kappa\!\in\!\{0.5,0.8,1.2,1.8,2.5\}$ at \seedsCWS{} seeds per level, yielding \nTrajectories{} trajectories (\nSupercritical{} super-, \nSubcritical{} sub-critical). Cross-substrate transfer uses the Vicsek self-driven-particle model~\citep{Vicsek1995}, a canonical physics model of flocking; an LLM-agent simulator built on Bedrock Claude Opus~4.6 instantiates the persona-conditioned setup of \S\ref{sec:intro}.
+
+\paragraph{Baselines and metrics.}
+Seven detectors: trade-flow LSV~\citep{LSV1992}; return-cross-section CSAD~\cite{ChangChengKhorana2000}; three price-correlation geometric methods~\citep{SandhuRicciFlow2016,HuangLapCSAD2023,Srinivasan2026}; the point-process detector of~\cite{Jiang2023}; and an action-agreement mutual-information probe adapted from~\cite{Tessera2026}. Following~\cite{TopologicalEWS2025,Bury2021}, we report precision, recall, FAR, AUROC, and conditional median lead time. Paired-bootstrap differences use $n_{\text{boot}}{=}5000$. We report two operating points for the upward CUSUM on $\bar\kappa_{OR}^{+}$: a \emph{recall-oriented} point at higher subcritical FAR (the abstract figure), and a \emph{precision-oriented} point used for paired contrasts in Table~\ref{tab:lead-time}, since head-to-head lead comparisons are only meaningful at FAR-controlled thresholds.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\columnwidth]{fig5_pedagogical.png}
+  \caption{Geometry leads herding: as agents imitate, the agent graph (a) contracts; the headline scalar $\bar\kappa_{OR}^{+}$ (b) crosses its alarm threshold $\theta_{\mathrm{geom}}=0.30$ before the order parameter $V_a$ (c) crosses the herding-event threshold $\theta_{\mathrm{event}}=0.5$.}
+  \label{fig:pedagogical}
+\end{figure}
+
+\subsection{Results}
+
+\paragraph{R1: GeomHerd anticipates herding (RQ1, RQ2).}
+\label{sec:rq1-2-result}
+On the CWS replay set, conditional on $\bar\kappa_{OR}^{+}$ firing, the median lead at the precision-oriented point is \leadKappaBarVd{} steps with 95\% CI~\leadKappaBarVdCI{} (Table~\ref{tab:lead-time}). Against the closest geometric correlation-graph detectors, the paired-bootstrap median advantage is positive at \diffSrinVd{}, \diffSandhuVd{}, and \diffGongVd{} steps respectively, with the Lap-CSAD row significant at $\alpha = 0.05$ ($p = \pGongVd$). The recall-oriented point delivers a longer pooled lead of \leadKappaBarLoose{} steps at higher subcritical FAR. The contagion-bridge detector $\beta_{-}$ recalls \betaMinusRecall{} of supercritical trajectories with median lead \betaMinusLead{} steps, accepting a high subcritical FAR (\betaMinusFAR) in exchange for early bridge alarm.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Paired-bootstrap lead-time difference (GeomHerd $\bar\kappa_{OR}^{+}$ at the precision-oriented point minus comparator) on co-firing CWS trajectories.}
+\label{tab:lead-time}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Comparator} & \textbf{Lead diff. (steps)} & \textbf{95\% CI} \\
+\midrule
+Srinivasan~2026                 & \diffSrinVd    & \diffSrinVdCI    \\
+Sandhu~2016                     & \diffSandhuVd  & \diffSandhuVdCI  \\
+Lap-CSAD~\cite{HuangLapCSAD2023} & \diffGongVd    & \diffGongVdCI    \\
+CSAD (CCK)                      & \diffCSADVd    & \diffCSADVdCI    \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{R2: Consistency with CSAD and LSV (RQ3).}
+\label{sec:rq3-result}
+\label{sec:cck-augmented}
+We estimate the augmented CCK regression
+{\small
+\begin{equation}
+\mathrm{CSAD}_t = \alpha + \gamma_1|R_{m,t}| + \gamma_2 R_{m,t}^2 + \gamma_3\bar\kappa_{OR}(t) + \varepsilon_t
+\label{eq:augmented-cck}
+\end{equation}}%
+per seed on CWS with HAC standard errors. The cross-seed median of $\hat\gamma_3$ is \gammaThreeMedian{} with bootstrap CI~\gammaThreeCI{} (sign-consistent with Prop.~\ref{prop:bridge} at the cross-seed level), and the median CCK quadratic shifts from \betaTwoBaseMedian{} to \betaTwoAugMedian{}\textemdash an absolute median change of \betaTwoAbsShrinkPct\% in $|\beta_2|$\textemdash once $\bar\kappa_{OR}$ enters the regression, indicating that part of the return-dispersion nonlinearity is explained by agent-graph curvature. \label{sec:lsv-anchor}On co-firing trajectories, $\bar\kappa_{OR}^{+}$ precedes LSV in time, since the agent-graph clique is detectable in the action stream before buy/sell imbalance accumulates to threshold.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\columnwidth]{fig3_forecasting_mae.png}
+  \caption{Cascade-window forecasting MAE on CWS (log-return scale; lower is better). The GeomHerd-conditioned head attains the lowest IQM MAE among all methods, beating six herding-detector baselines and a price-only autoregressive baseline; \texttt{rliable}~\citep{Agarwal2021} IQM bars.}
+  \label{fig:forecasting-mae}
+\end{figure}
+
+\paragraph{R3: Out-of-domain transfer and predictive content (RQ4).}
+\emph{Vicsek.} Sweeping angular noise $\eta\in\{0.5,1.0,1.6,2.0,2.5\}$ at 20 seeds per level, $\bar\kappa_{OR}(\tau^\star)$ separates ordered from disordered regimes with AUROC~\VicsekAUROC{} (95\% CI $[\VicsekAUROClo,\VicsekAUROChi]$), and per-$\eta$ medians are monotone ($+0.08\!\to\!-0.26$).
+\emph{Forecasting head.} A frozen Kronos-style discrete price tokeniser feeds a transformer that consumes the GeomHerd triplet $(\bar\kappa_{OR},\tau_{\text{sing}},V_{\text{eff}})$ via AdaLN-Zero conditioning. On the cascade-window forecasting task (Fig.~\ref{fig:forecasting-mae}), the GeomHerd-conditioned head attains the lowest IQM MAE among all methods, beating both detector-conditioned baselines and a price-only autoregressive baseline.
+\emph{Behavioural homogenisation.} $V_{\text{eff}}$ co-moves with $\bar\kappa_{OR}$ across the cascade window and leads it by $\approx\!15$ steps in cross-correlation, supporting the claim that herding is also a behavioural-homogenisation process.

@@ -1,0 +1,189 @@
+\documentclass{article}
+\usepackage{neurips_2026}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{nicefrac}
+\usepackage{lineno}
+\usepackage{placeins}
+\usepackage{float}
+\linenumbers
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newtheorem{definition}{Definition}
+
+\usepackage{microtype}
+\DisableLigatures{encoding = *, family = *}
+\microtypesetup{expansion=false}
+
+\usepackage{xcolor}
+\usepackage{xspace}
+\usepackage{graphicx}
+\usepackage{wrapfig}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{multirow}
+\usepackage[most]{tcolorbox}
+
+\graphicspath{{figures/}}
+
+\newcommand{\dataMdSync}{2026-05-05}
+
+\IfFileExists{auto/v34d_macros.tex}{\input{auto/v34d_macros.tex}}{%
+  \newcommand{\diffSrinVd}{191.7\xspace}
+  \newcommand{\diffSrinVdCI}{[-35.0,\,393.3]\xspace}
+  \newcommand{\diffSrinVdNPairs}{6\xspace}
+  \newcommand{\pSrinVd}{0.1135\xspace}
+  \newcommand{\diffSandhuVd}{74.4\xspace}
+  \newcommand{\diffSandhuVdCI}{[-36.7,\,195.6]\xspace}
+  \newcommand{\diffSandhuVdNPairs}{9\xspace}
+  \newcommand{\pSandhuVd}{0.203\xspace}
+  \newcommand{\diffGongVd}{153.8\xspace}
+  \newcommand{\diffGongVdCI}{[28.7,\,297.5]\xspace}
+  \newcommand{\diffGongVdNPairs}{8\xspace}
+  \newcommand{\pGongVd}{0.03\xspace}
+  \newcommand{\diffCSADVd}{-42.8\xspace}
+  \newcommand{\diffCSADVdCI}{[-211.6,\,106.9]\xspace}
+  \newcommand{\diffCSADVdNPairs}{9\xspace}
+  \newcommand{\pCSADVd}{0.624\xspace}
+  \newcommand{\leadKappaBarVd}{178\xspace}
+  \newcommand{\leadKappaBarVdCI}{[71,\,407]\xspace}
+  \newcommand{\recallKappaBarVd}{0.037\xspace}
+  \newcommand{\nKappaBarVd}{9\xspace}
+  \newcommand{\recallKappaBarPctSuperVd}{3.8\%\xspace}
+  \newcommand{\precisionKappaBarVd}{0.45\xspace}
+  \newcommand{\aurocKappaBarVd}{0.48\xspace}
+  \newcommand{\farKappaBarVd}{0.011\xspace}
+  \newcommand{\diffLSVVd}{-198.2\xspace}
+  \newcommand{\diffLSVVdCI}{[-346.0,\,-39.2]\xspace}
+  \newcommand{\diffLSVVdNPairs}{9\xspace}
+  \newcommand{\pLSVVd}{0.013\xspace}
+  \newcommand{\diffJiangVd}{-129.2\xspace}
+  \newcommand{\diffJiangVdCI}{[-264.8,\,32.6]\xspace}
+  \newcommand{\diffJiangVdNPairs}{9\xspace}
+  \newcommand{\pJiangVd}{0.0895\xspace}
+  \newcommand{\leadKappaBarLoose}{272\xspace}
+  \newcommand{\recallKappaBarLoose}{0.52\xspace}
+  \newcommand{\farKappaBarLoose}{0.76\xspace}
+}
+\providecommand{\nDegTessera}{400}
+\providecommand{\nTotalTessera}{400}
+
+\IfFileExists{auto/beta_minus_macros.tex}{\input{auto/beta_minus_macros.tex}}{%
+  \providecommand{\betaMinusPrecision}{0.55\xspace}%
+  \providecommand{\betaMinusRecall}{0.65\xspace}%
+  \providecommand{\betaMinusFAR}{0.81\xspace}%
+  \providecommand{\betaMinusLead}{318\xspace}%
+  \providecommand{\betaMinusLeadCI}{[272,\,344]\xspace}%
+  \providecommand{\betaMinusNLead}{156\xspace}%
+  \providecommand{\betaMinusTauNeg}{-0.4\xspace}%
+  \providecommand{\betaMinusNSuper}{240\xspace}%
+  \providecommand{\betaMinusNSub}{160\xspace}%
+}
+\IfFileExists{auto/beta_minus_extras.tex}{\input{auto/beta_minus_extras.tex}}{%
+  \providecommand{\betaMinusAUROC}{n/a\xspace}%
+  \providecommand{\betaMinusAUROCCI}{[n/a,\,n/a]\xspace}%
+}
+\IfFileExists{auto/cck_augmented_macros.tex}{\input{auto/cck_augmented_macros.tex}}{%
+  \providecommand{\gammaThreeMedian}{-0.0072\xspace}%
+  \providecommand{\gammaThreeCI}{[-0.00769,\,-0.00602]\xspace}%
+  \providecommand{\gammaThreeNSeeds}{240\xspace}%
+  \providecommand{\gammaThreeFracSig}{0\xspace}%
+  \providecommand{\betaTwoBaseMedian}{-1.15\xspace}%
+  \providecommand{\betaTwoAugMedian}{-1.24\xspace}%
+  \providecommand{\betaTwoAbsShrinkPct}{8\xspace}%
+}
+\IfFileExists{auto/scheffer_macros.tex}{\input{auto/scheffer_macros.tex}}{%
+  \providecommand{\schefferAcOneSlope}{0.028\xspace}%
+  \providecommand{\schefferVarSlope}{-0.044\xspace}%
+  \providecommand{\schefferSkewSlope}{-0.041\xspace}%
+  \providecommand{\schefferAllThreeRate}{0.00\xspace}%
+  \providecommand{\schefferAnyRate}{0.37\xspace}%
+  \providecommand{\schefferNSuper}{240\xspace}%
+}
+
+\providecommand{\VicsekAUROC}{0.99}%
+\providecommand{\VicsekAUROClo}{0.98}%
+\providecommand{\VicsekAUROChi}{1.00}%
+\IfFileExists{auto/vicsek_rescore_macros.tex}{\input{auto/vicsek_rescore_macros.tex}}{}
+
+\IfFileExists{auto/stylized_facts_macros.tex}{\input{auto/stylized_facts_macros.tex}}{%
+  \providecommand{\styFactAlpha}{TBD\xspace}%
+  \providecommand{\styFactAlphaCI}{[TBD,\,TBD]\xspace}%
+  \providecommand{\styFactAlphaPos}{TBD\xspace}%
+  \providecommand{\styFactAlphaNeg}{TBD\xspace}%
+  \providecommand{\styFactBeta}{TBD\xspace}%
+  \providecommand{\styFactBetaCI}{[TBD,\,TBD]\xspace}%
+  \providecommand{\styFactKurt}{TBD\xspace}%
+  \providecommand{\styFactNumSeeds}{TBD\xspace}%
+  \providecommand{\styFactSweepVals}{TBD\xspace}%
+}
+
+\providecommand{\leadKappaBarLoose}{272\xspace}
+\providecommand{\recallKappaBarLoose}{0.52\xspace}
+\providecommand{\farKappaBarLoose}{0.76\xspace}
+
+\IfFileExists{auto/agent_vs_price_lag_macros.tex}{\input{auto/agent_vs_price_lag_macros.tex}}{%
+  \providecommand{\agentLeadPriceSteps}{40\xspace}%
+  \providecommand{\agentLeadPriceCI}{[18,\,68]\xspace}%
+}
+
+\newcommand{\seedsCWS}{80}
+\newcommand{\kappaLevels}{5}
+\newcommand{\nTrajectories}{400}
+\newcommand{\nSupercritical}{240}
+\newcommand{\nSubcritical}{160}
+
+\newcommand{\windowTw}{100}
+\newcommand{\snapEvery}{10}
+\newcommand{\thresholdW}{0.5}
+\newcommand{\alphaLazy}{0.5}
+\newcommand{\fsqK}{64}
+\newcommand{\fsqLevels}{4}
+\newcommand{\thetaGeom}{0.30}
+\newcommand{\thetaEvent}{0.50}
+
+% BEGIN SPRINT_2_REALIZED_MACROS
+\newcommand{\CTZDeltaSrinivasan}{nan}
+\newcommand{\CTZDeltaSrinivasanCIlo}{nan}
+\newcommand{\CTZDeltaSrinivasanCIhi}{nan}
+\newcommand{\CTZNpaired}{0}
+\newcommand{\LLMDeltaSrinivasan}{nan}
+\newcommand{\LLMDeltaSrinivasanCIlo}{nan}
+\newcommand{\LLMDeltaSrinivasanCIhi}{nan}
+\newcommand{\LLMNpaired}{0}
+
+\usepackage{wrapfig}
+
+
+\title{GeomHerd: A Forward-looking Herding Quantification via Ricci Flow
+Geometry on Agent Interactive Simulations}
+
+\begin{document}
+
+\maketitle
+
+\input{tex/nips_abstract}
+\input{tex/nips_introduction}
+\input{tex/nips_method}
+\input{tex/nips_empirical-study}
+\input{tex/nips_related-work-short}
+\input{tex/nips_conclusion}
+
+\bibliographystyle{unsrt}
+\bibliography{refs}
+
+\appendix
+\input{tex/nips_appendix}
+\input{check-list}
+
+\end{document}

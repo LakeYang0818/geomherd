@@ -109,7 +109,6 @@ condensed_py_sh_yaml.txt
 /archive/
 /cloud/
 /golden/
-/paper/
 /.env.example
 
 # Internal-only ops scripts (EC2 launch, smoke-pack, verify, legacy migration).

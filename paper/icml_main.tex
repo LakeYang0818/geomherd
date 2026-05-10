@@ -1,0 +1,140 @@
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{icml2026}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{nicefrac}
+\usepackage{xcolor}
+\usepackage{xspace}
+\usepackage{wrapfig}
+\usepackage{caption}
+\usepackage{multirow}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{enumitem}
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[proposition]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[proposition]{Remark}
+
+\providecommand{\dataMdSync}{2026-05-05}
+\providecommand{\seedsCWS}{80}
+\providecommand{\kappaLevels}{5}
+\providecommand{\nTrajectories}{400}
+\providecommand{\nSupercritical}{240}
+\providecommand{\nSubcritical}{160}
+\providecommand{\windowTw}{100}
+\providecommand{\snapEvery}{10}
+\providecommand{\thresholdW}{0.5}
+\providecommand{\alphaLazy}{0.5}
+\providecommand{\fsqK}{64}
+
+\providecommand{\leadKappaBarVd}{178\xspace}
+\providecommand{\leadKappaBarVdCI}{[71,\,407]\xspace}
+\providecommand{\leadKappaBarLoose}{272\xspace}
+\providecommand{\recallKappaBarLoose}{0.52\xspace}
+\providecommand{\farKappaBarLoose}{0.76\xspace}
+\providecommand{\precisionKappaBarVd}{0.45\xspace}
+\providecommand{\aurocKappaBarVd}{0.48\xspace}
+\providecommand{\recallKappaBarVd}{0.037\xspace}
+
+\providecommand{\diffSrinVd}{191.7\xspace}
+\providecommand{\diffSrinVdCI}{[-35.0,\,393.3]\xspace}
+\providecommand{\pSrinVd}{0.1135\xspace}
+\providecommand{\diffSandhuVd}{74.4\xspace}
+\providecommand{\diffSandhuVdCI}{[-36.7,\,195.6]\xspace}
+\providecommand{\pSandhuVd}{0.203\xspace}
+\providecommand{\diffGongVd}{153.8\xspace}
+\providecommand{\diffGongVdCI}{[28.7,\,297.5]\xspace}
+\providecommand{\pGongVd}{0.03\xspace}
+\providecommand{\diffCSADVd}{-42.8\xspace}
+\providecommand{\diffCSADVdCI}{[-211.6,\,106.9]\xspace}
+\providecommand{\pCSADVd}{0.624\xspace}
+
+\providecommand{\betaMinusPrecision}{0.55\xspace}
+\providecommand{\betaMinusRecall}{0.65\xspace}
+\providecommand{\betaMinusFAR}{0.81\xspace}
+\providecommand{\betaMinusLead}{318\xspace}
+\providecommand{\betaMinusLeadCI}{[272,\,344]\xspace}
+\providecommand{\betaMinusAUROC}{0.80\xspace}
+\providecommand{\betaMinusAUROCCI}{[0.76,\,0.83]\xspace}
+
+\providecommand{\gammaThreeMedian}{-0.0072\xspace}
+\providecommand{\gammaThreeCI}{[-0.00769,\,-0.00602]\xspace}
+\providecommand{\gammaThreeNSeeds}{240\xspace}
+\providecommand{\betaTwoBaseMedian}{-1.15\xspace}
+\providecommand{\betaTwoAugMedian}{-1.24\xspace}
+\providecommand{\betaTwoAbsShrinkPct}{8\xspace}
+
+\providecommand{\VicsekAUROC}{0.99}
+\providecommand{\VicsekAUROClo}{0.98}
+\providecommand{\VicsekAUROChi}{1.00}
+
+\providecommand{\agentLeadPriceSteps}{40\xspace}
+\providecommand{\agentLeadPriceCI}{[18,\,68]\xspace}
+
+\providecommand{\styFactAlpha}{5.75}
+\providecommand{\styFactBeta}{0.27}
+
+\graphicspath{{figures/}}
+
+\icmltitlerunning{GeomHerd: Forward-looking Geometric Quantification of Herding}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{GeomHerd: A Forward-looking Herding Quantification\\
+    via Ricci Flow Geometry on Agent Interactive Simulations}
+
+  \icmlsetsymbol{equal}{*}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Lake Yang}{}
+    \icmlauthor{Junwei Su}{ustc}
+    \icmlauthor{Jingfeng Zeng}{mq}
+    \icmlauthor{Wenhao Lu}{hku}
+    \icmlauthor{Xingzhi Qian}{ucl}
+    \icmlauthor{Weitong Zhang}{mq}
+    \icmlauthor{Chuan Wu}{hku}
+    \icmlauthor{Dunhong Jin}{hku}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{ustc}{University of Science and Technology of China, Hefei, China}
+  \icmlaffiliation{mq}{MaxQuant}
+  \icmlaffiliation{hku}{The University of Hong Kong, Hong Kong, China}
+  \icmlaffiliation{ucl}{University College London, London, UK}
+
+  \icmlcorrespondingauthor{Lake Yang}{l.yang1@imperial.ac.uk}
+
+  \icmlkeywords{Herding, Ricci curvature, agent-based modelling, LLM agents, early warning, forecasting}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\input{tex/abstract}
+\input{tex/introduction}
+\input{tex/method}
+\input{tex/empirical-study}
+\input{tex/related-work-short}
+\input{tex/conclusion}
+
+\bibliographystyle{icml2026}
+\bibliography{refs}
+
+\newpage
+\appendix
+\onecolumn
+\input{tex/appendix}
+
+\end{document}

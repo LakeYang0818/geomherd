@@ -1,0 +1,506 @@
+\section{Related Work (Extended)}
+\label{appsec:RelatedWorkFull}
+
+This appendix gives the full version of the related-work review
+summarised in \S\ref{sec:related}.
+
+\paragraph{Classical herding measurement.}
+\label{sec:related-finance}
+The herding-measurement literature has two pillars. The
+trading-flow track originates with the LSV~\cite{LSV1992}
+cross-sectional buy/sell imbalance statistic, with extensions
+to mutual-fund flows~\citep{Wermers1999}, momentum-decomposed
+sequential-trade correlations~\citep{Sias2004}, and
+finite-sample bias corrections~\citep{FreyHerbstWalter2007}; all
+are computed from disclosed positions and are post-hoc by
+construction. The return-cross-section track replaces flows with
+dispersion: the cross-sectional standard deviation
+of Christie and Huang~\cite{ChristieHuang1995}, the cross-sectional
+absolute deviation regression of CCK~\cite{ChangChengKhorana2000}, and
+the state-space variant of Hwang and Salmon~\cite{HwangSalmon2004}. We adopt LSV
+and CSAD as the two classical anchors against which GeomHerd is
+consistency-checked
+(Prop.~\ref{prop:bridge}, \S\ref{sec:cck-augmented},
+\S\ref{sec:lsv-anchor}); to our knowledge, prior
+curvature-on-finance work benchmarks against at most one of the two.
+
+\paragraph{Mechanisms of contagion.}
+A structurally distinct line concerns how localized shocks
+propagate once herding has formed. Foundational results establish
+that interbank network topology determines whether shocks
+dissipate or amplify~\citep{AllenGale2000,AcemogluOzdaglar2015},
+that cross-holding cascades are non-monotone in
+diversification~\citep{ElliottGolubJackson2014}, and that
+liquidity spirals propagate margin shocks across
+funds~\citep{BrunnermeierPedersen2009}. The shared structural
+prediction - shocks travel along a sparse set of inter-cluster
+edges - is what our negative-curvature detector $\beta_{-}$
+targets, with the Sia--Ni~\cite{Sia2019,Ni2019} community-bridge
+interpretation supplying the mathematical reading.
+
+\paragraph{Discrete curvature on financial graphs.}
+\label{sec:related-curvature}
+Discrete Ricci curvature~\citep{Ollivier2009} has been applied to
+financial graphs to detect systemic
+stress~\citep{SandhuRicciFlow2016, SamalRicci2021, WangZhao2023,
+SanchezGarcia2024, Akguller2025, Srinivasan2026};
+Jiang et al.~\cite{Jiang2023} is closest to our contagion-side claim, showing
+on multivariate-Hawkes point-process networks that more negative
+curvature predicts systemic risk earlier than CATFIN and the
+absorption ratio. We share the geometric machinery but differ on
+\emph{substrate} (agent graph vs.\ price-correlation or
+point-process graph) and \emph{framing} (sign-decomposed
+herding/contagion duality vs.\ a single global fragility scalar);
+Table~\ref{tab:positioning} summarises the comparison.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Positioning vs.\ prior discrete-curvature financial work
+plus the closest same-substrate information-theoretic
+baseline~\citep{Tessera2026}, along five axes. PCG = price-correlation
+graph; AG = agent graph; PP = point-process network.}
+\label{tab:positioning}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}p{0.18\linewidth}p{0.07\linewidth}p{0.16\linewidth}p{0.16\linewidth}p{0.22\linewidth}p{0.10\linewidth}@{}}
+\toprule
+\textbf{Method} & \textbf{Subs.} & \textbf{Scalar} & \textbf{Detector} & \textbf{Evaluation} & \textbf{OOD} \\
+\midrule
+Sandhu 2016~\cite{SandhuRicciFlow2016} & PCG & ORC mean (global) & descriptive & VIX-corr (1 metric) & -- \\
+Samal 2021~\cite{SamalRicci2021} & PCG & ORC vs.\ F-Ricci & VIX-corr only & VIX-corr (1 metric) & -- \\
+Wang 2023~\cite{WangZhao2023} & PCG & F-Ricci & descriptive & descriptive only & -- \\
+S\'anchez 2024~\cite{SanchezGarcia2024} & PCG & ORC & post-hoc & post-hoc only & -- \\
+Akg\"uller 2025~\cite{Akguller2025} & PCG (MI) & F-Ricci, sliding & descriptive & sectoral & -- \\
+Srinivasan 2026~\cite{Srinivasan2026} & PCG & ORC + neckpinch & clustering & cluster quality & -- \\
+Jiang 2023~\cite{Jiang2023} & PP-net & ORC mean (neg.\ only) & ranking & precision, lead vs.\ CATFIN & -- \\
+Tessera 2026~\cite{Tessera2026} & AG & AA-MI (info-th.) & $k_\sigma$ on AA-MI & MARL benchmarks & -- \\
+\midrule
+\textbf{GeomHerd (ours)} & \textbf{AG} & \textbf{ORC sign-decomp.} & \textbf{CUSUM + Kendall-$\tau$} & \textbf{multi-axis (8+ metrics)} & \textbf{\checkmark{} Vicsek} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Early-warning signals and LLM-agent simulators.}
+\label{sec:related-ews}
+\label{sec:related-llm}
+Classical critical-slowing-down work establishes generic precursors
+of tipping points~\citep{Scheffer2009}, recently extended to
+learned classifiers~\citep{Bury2021,Bury2023} and
+persistence-homology detectors~\citep{TopologicalEWS2025}; we adopt
+the same multi-axis evaluation philosophy and use Scheffer et al.~\cite{Scheffer2009}
+as a sanity check (\S\ref{sec:rq1-2-result}). On the detector side,
+Page's~\cite{Page1954} CUSUM motivates our alarm rule
+(\S\ref{sec:detection}). LLM-driven multi-agent financial
+simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024}
+provide the heterogeneous, fully-observable action stream on which
+the agent-graph substrate becomes testable.
+
+\subsection{Graph design axes}\label{app:design-axes}
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{The five graph-design axes of GeomHerd, with the choice
+adopted in this paper and the layer of the three-layer logic that
+drives it.}
+\label{tab:design-axes}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll}
+\toprule
+\textbf{Axis} & \textbf{Adopted choice} & \textbf{Driven by} \\
+\midrule
+Nodes              & individual agents                                        & substrate (finest layer the ABM exposes) \\
+Edge semantics     & windowed action agreement                                & herding semantics (BHW-1992 definition) \\
+Edge weights       & binary frequency in $[0,1]$ (Eq.~\ref{eq:edge-weight})   & substrate (no extra design freedom) \\
+Sparsification     & threshold $w_0 = \thresholdW$                            & geometry (suppress chance co-occurrence) \\
+Snapshot frequency & every $\Delta t = \snapEvery$ steps, $T_w = \windowTw$   & substrate / herding semantics \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Outline of Proposition~\ref{prop:bridge} and notation alignment}
+\label{app:proof}
+
+This appendix expands the four-step outline of
+\S\ref{sec:csad-bridge}. The argument is presented as a
+dominant-order scaling derivation rather than a fully rigorous
+proof; in particular, Step~2 invokes a closed-form $W_1$ that
+follows from mean-field concentration but whose remainder bound
+we do not establish here. A complete proof would require
+propagating mean-field convergence through the bipartite
+optimal-transport plan, which we leave to follow-on work.
+
+\paragraph{Setting and assumptions.}
+$N$ is the agent count and $t$ a fixed simulator step.
+\begin{itemize}[itemsep=2pt,topsep=2pt,leftmargin=1.6em]
+\item[\textbf{A1}] (Agent graph.) Agents $i\in V$, $|V|=N$, take
+  discrete actions $a_i(t)\in\mathcal{A}$. The graph
+  $G_t=(V,E_t,w_t)$ has edge weights given by
+  Eq.~\eqref{eq:edge-weight} and edges retained above a
+  sparsification threshold.
+\item[\textbf{A2}] (Lazy walk and curvature.) Each node carries
+  the lazy-walk kernel
+  $\mu_i^t(j)=\alpha\,\delta_{ij}+(1-\alpha)\,w_t(i,j)/\sum_k w_t(i,k)$
+  with $\alpha=\alphaLazy$, distance $d_t(i,j)=w_t(i,j)$, and
+  curvature $\kappa_{OR}(i,j;t)=1-W_1(\mu_i^t,\mu_j^t)/d_t(i,j)$;
+  $\bar\kappa_{OR}(t)$ denotes the mean over $E_t$.
+\item[\textbf{A3}] (Mean-field concentration.) There exists a
+  one-dimensional order parameter $M(t)=\mathbb{E}_i[a_i(t)]$ such
+  that pairwise action correlations
+  $\mathbb{E}[\mathbf{1}\{a_i(s)=a_j(s)\}]$ concentrate around a
+  function $f(M(t))$ at rate $\mathcal{O}(N^{-1/2})$, uniformly
+  over the window of width $T_w$.
+\item[\textbf{A4}] (Linear price impact.) Per-asset returns
+  satisfy $r_{i,t}=\beta_i\,M(t)+\xi_{i,t}$ with i.i.d.\ noise
+  $\xi_{i,t}\sim(0,\sigma_\xi^2)$ and $\mathbb{E}_i[\beta_i]=1$ wlog.
+\item[\textbf{A5}] (CSAD estimand.) The
+  CCK~\cite{ChangChengKhorana2000} convention
+  $\mathrm{CSAD}_t=\mathbb{E}_i\bigl[|r_{i,t}-\bar r_t|\bigr]$ with
+  $\bar r_t = \mathbb{E}_i[r_{i,t}]$.
+\end{itemize}
+
+\begin{proof}[Sketch of Proposition~\ref{prop:bridge}]
+Under A3, agent action correlations collapse onto $M(t)$ and
+$w_t(i,j)$ concentrates around a function of $M(t)$. The lazy-walk
+transport between two nodes whose neighborhoods both concentrate
+around the same mean-field measure satisfies
+$1 - \kappa_{OR}(i, j; t) \propto 1 - M(t)^2$ at dominant order.
+Under A4, the half-normal expectation reduces $\mathrm{CSAD}_t$ to
+$\sigma_\xi\sqrt{2/\pi}\,(1-M(t)^2)^{1/2}$ plus
+$\mathcal{O}(N^{-1/2})$ corrections. Substituting the curvature
+scaling gives Eq.~\eqref{eq:bridge}. The full step-by-step
+derivation appears below.
+\end{proof}
+
+\begin{remark}[Failure modes]
+\label{rem:failure-modes}
+Eq.~\eqref{eq:bridge} breaks in three regimes.
+(i)~\emph{Mean-field breakdown}: persistent multi-modal clustering
+violates A3, so $1-\bar\kappa_{OR}(t)$ no longer collapses onto
+$1-M(t)^2$.
+(ii)~\emph{Nonlinear price impact} (A4 fails): the half-normal
+reduction breaks and the $\sqrt{2/\pi}$ prefactor acquires a
+moment-dependent correction.
+(iii)~\emph{Boundary regime} $|M(t)| \to 1$: the
+$\mathcal{O}(N^{-1/2})$ remainder bound becomes loose. Empirically,
+these are exactly the regimes in which the headline
+$\bar\kappa_{OR}^{+}$ detector either saturates (i, iii) or fires
+on a distorted signal (ii); the failure modes characterise
+precisely the regimes in which a geometric-vs-CSAD comparison is
+informative.
+\end{remark}
+
+\begin{remark}[Identification of $\hat\gamma_3$]
+\label{rem:identification}
+The augmented-CCK regression in \S\ref{sec:rq3-result} estimates
+$\gamma_3$ on simulated trajectories. Three caveats apply.
+\emph{First}, $\bar\kappa_{OR}(t)$ and $\mathrm{CSAD}_t$ are both
+deterministic functions of $M(t)$ in the mean-field limit, so the
+regression measures partial correlation rather than identifying an
+independent channel; $\hat\gamma_3<0$ is consistent with
+Eq.~\eqref{eq:bridge} but does not by itself distinguish the
+bridge from any other $M(t)$-mediated relationship.
+\emph{Second}, $\bar\kappa_{OR}(t)$ inherits the
+$\mathcal{O}(N^{-1/2})$ measurement error of A3, attenuating
+$\hat\gamma_3$ toward zero.
+\emph{Third}, the bridge predicts a $(1-\bar\kappa_{OR}(t))^{1/2}$
+functional form rather than the linear specification used; the
+linear form is a local approximation. We frame $\hat\gamma_3$ as a
+sign-consistency check of Proposition~\ref{prop:bridge}, not a
+hypothesis test of the bridge against alternatives.
+\end{remark}
+
+\paragraph{Notation alignment with the CSAD/CCK literature.}
+Table~\ref{tab:csad-symbols} reconciles the symbols used in
+Proposition~\ref{prop:bridge} with those used by
+Christie and Huang~\cite{ChristieHuang1995} and CCK~\cite{ChangChengKhorana2000}
+(``CCK''). Where two papers use different letters for the same
+quantity, we adopt the form used in the paper body. The point of
+the table is to defend against the technical objection that our
+$\mathrm{CSAD}_t$ might be a different estimand from CCK's; it is
+the same.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Symbol alignment between Proposition~\ref{prop:bridge}
+and the classical CSAD/CCK regression literature.}
+\label{tab:csad-symbols}
+\begin{tabular}{lll}
+\toprule
+\textbf{Quantity} & \textbf{This paper (\S\ref{sec:csad-bridge})} & \textbf{CCK / Christie--Huang} \\
+\midrule
+Cross-sectional return dispersion & $\mathrm{CSAD}_t = \mathbb{E}_i[|r_{i,t}-\bar r_t|]$ & $\mathrm{CSAD}_t$ (CCK eq.~3); $\mathrm{CSSD}_t$ (CH eq.~1) \\
+Per-agent / per-asset return       & $r_{i,t}$                                              & $R_{i,t}$ \\
+Cross-sectional mean return        & $\bar r_t = \mathbb{E}_i[r_{i,t}]$                     & $\bar R_{m,t}$ (market) \\
+Order parameter / market trend     & $M(t)$                                                 & $R_{m,t}$ (market return) \\
+Per-agent loading                  & $\beta_i$                                              & $\beta_i$ \\
+Idiosyncratic noise                & $\xi_{i,t} \sim (0,\sigma_\xi^2)$ i.i.d.               & $\varepsilon_{i,t}$ \\
+Number of agents / assets          & $N$                                                    & $N$ \\
+Quadratic-term coefficient         & $\beta_2$ in Eq.~\eqref{eq:augmented-cck}              & $\gamma_2$ (CCK), often $\beta_2$ \\
+Geometric augmentation coeff.      & $\gamma_3$ in Eq.~\eqref{eq:augmented-cck}             & (not in CCK) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The augmented regression Eq.~\eqref{eq:augmented-cck} adds the
+third regressor $\bar\kappa_{OR}(t)$ to the CCK specification
+without changing the estimand $\mathrm{CSAD}_t$ or the quadratic
+regressor $R_{m,t}^2$ that defines CCK herding;
+$\hat\gamma_3$ measures the partial association between
+$\mathrm{CSAD}_t$ and the agent-graph curvature after
+controlling for the linear and quadratic market-return terms.
+
+\paragraph{Derivation (scaling argument).}
+We expand the four-step outline from \S\ref{sec:csad-bridge}.
+Each step is a dominant-order scaling claim rather than a
+fully-bounded inequality; we flag the missing remainder bound
+explicitly at the point it would be required.
+
+\textbf{Step 1: mean-field collapse of agent-graph weights.}
+Under A3, agent action correlations
+$\mathbb{E}[\mathbf{1}\{a_i(s)=a_j(s)\}]$ collapse onto a
+one-dimensional order parameter $M(t) = \mathbb{E}_i[a_i(t)]$,
+with concentration at rate $\mathcal{O}(N^{-1/2})$. The windowed
+agreement frequency~\eqref{eq:edge-weight} concentrates around
+$w_t(i, j) \to f(M(t))$ where $f$ is determined by the action
+distribution conditional on $M$. We do not prove uniform
+concentration over the full window of width $T_w$ here; the
+argument is an LLN under A3 conditional on $M(\cdot)$ over the
+window.
+
+\textbf{Step 2: closed-form Wasserstein in the mean field.} Once
+$w_t$ concentrates around $f(M(t))$ at every node, the lazy-walk
+kernels $\mu_i^t$ and $\mu_j^t$ both concentrate around the same
+mean-field measure on a single asymptotic neighbourhood. We
+\emph{argue} that the optimal transport between two such
+near-degenerate kernels admits a closed-form $W_1$ proportional
+to the deviation of the underlying weights from saturation,
+yielding $1 - \kappa_{OR}(i, j; t) \propto 1 - M(t)^2$ on edges
+and the same scaling for the mean over edges $\bar\kappa_{OR}(t)$.
+A rigorous derivation requires bounding the bipartite transport
+between two near-uniform measures on the asymptotic neighbourhood,
+and we do not give that bound here; this is the step we identify
+as requiring follow-on work in the conclusion.
+
+\textbf{Step 3: substituting linear impact into CSAD.} Under A4,
+the CSAD definition
+$\mathrm{CSAD}_t = \mathbb{E}_i[|r_{i,t} - \bar r_t|]$ reduces,
+via the half-normal expectation of $|\xi_{i,t}|$, to
+$\mathrm{CSAD}_t = \sigma_\xi \sqrt{2/\pi} + \mathcal{O}(N^{-1/2})$
+when $M(t) = 0$, and shrinks as $|M(t)| \to 1$ because the
+$\beta_i M(t)$ component of $r_{i,t}$ is exactly the
+cross-sectional mean $\bar r_t$ at $\mathbb{E}_i[\beta_i] = 1$
+and so cancels from $|r_{i,t} - \bar r_t|$ at leading order.
+
+\textbf{Step 4: combining.} Substituting the mean-field scaling
+$1 - \bar\kappa_{OR}(t) \propto 1 - M(t)^2$ from Step~2 into the
+CSAD-impact identity from Step~3 yields \eqref{eq:bridge}. The
+$\mathcal{O}(N^{-1/2})$ remainder tracks the rate of mean-field
+collapse in A3.
+
+\section{Headline-table source data and reproducibility}
+\label{app:headline}
+\label{app:repro}
+
+The headline run uses \seedsCWS{} seeds across \kappaLevels{}
+values of the control parameter $\kappa$ (Cividino--Sornette
+$s_\text{base} = 0.6$,
+$s_\text{post} = 1.6 \times \text{sweep\_value}/1.3$), giving
+\nSupercritical{} supercritical trajectories for pooled
+statistics. Configuration, seeds, and output hashes are archived
+with the code release; numeric refresh date \dataMdSync. The
+geometric pipeline uses POT~\citep{flamary2021pot} for exact
+$W_1$ via linear programming, SciPy CSR-graph Dijkstra for
+all-pairs shortest paths, and a fixed FSQ codebook with
+$K = \fsqK$. Detection thresholds are calibrated from a
+pre-stress baseline window (\S\ref{sec:detection}); we hold
+$(k_\pm, h_\pm, \tau_{\text{thresh}}, W_\tau)$ fixed across
+substrates and report sensitivity in Appendix~\ref{app:calibration}.
+
+\subsection{Recall-oriented operating point}
+\label{app:headline-recall}
+
+The abstract's headline figure of \leadKappaBarLoose{} steps
+median lead corresponds to the recall-oriented CUSUM operating
+point $(k_\sigma, h_\sigma) = (0.50, 4.0)$ in the calibration
+sweep of Table~\ref{tab:app-calibration-sweep}: at this point the
+detector recalls \recallKappaBarLoose{} of supercritical
+trajectories at the cost of a higher subcritical FAR
+(\farKappaBarLoose). The two operating points correspond to two
+distinct deployment use-cases. The recall-oriented point
+prioritises early aggregate alarm at the cost of more
+false-positives on subcritical regimes; it is the right choice
+when the downside of missing a herding cascade dominates the cost
+of acting on a normal regime. The precision-oriented point
+$(k_\sigma, h_\sigma) = (2.0, 4.0)$, used for the head-to-head
+paired contrasts in Table~\ref{tab:lead-time}, prioritises
+low-FAR regime discrimination; head-to-head lead comparisons are
+only meaningful at FAR-controlled thresholds, so the body's
+paired contrasts use this point rather than the recall-oriented
+one.
+
+\section{Calibration sweep, full table}
+\label{app:calibration}
+
+Operating-point sweep for the rolling-baseline CUSUM on
+$\kappa_{\text{pos}}$ (mean curvature over positive edges),
+direction up, with CUSUM baseline window $W = 35$ \emph{samples}
+along the subsampled curvature trace (the first $W$ successive
+$\kappa$ observations in each replay; not raw ABM steps-under
+the headline snapshot stride $\Delta t = \snapEvery{}$ this spans
+$W \cdot \Delta t$ simulator steps),
+over a $5 \times 5$ grid of $(k_\sigma, h_\sigma)$ on the
+binary-edge replay set (\nTrajectories{} trajectories). The two
+operating points highlighted in the body are:
+$(k_\sigma, h_\sigma) = (0.50, 4.0)$ (recall-oriented; abstract
+headline of \leadKappaBarLoose{} steps) and
+$(k_\sigma, h_\sigma) = (2.0, 4.0)$ (precision-oriented; FAR
+control, paired-contrast headline of \leadKappaBarVd{} steps).
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{CUSUM operating-point sweep on
+$\kappa_{\text{pos}}$ (up), binary-edge replay set.}
+\label{tab:app-calibration-sweep}
+\input{auto/calibration_sweep_table.tex}
+\end{table}
+
+\section{Auxiliary benchmark: stylised drift on scalar controls}
+\label{app:cusum-zscore-stylized}
+
+This appendix does \emph{not} advance a competing headline about chart
+taxonomy. The paper's core object is the agent-graph curvature trajectory
+$\bar\kappa_{OR}^{+}(t)$ built from binary edges and discrete actions;
+the replay evidence above shows that object carries leading information.
+What follows isolates a textbook scalar scenario-Gaussian noise with a
+linear mean drift after an artificial change point-only to document how
+two standard one-sided alarm maps behave under matched empirical false-alarm
+rates on stationary paths. It is a reproducibility footnote, not a substitute
+for the ABM geometry results.
+
+\IfFileExists{auto/cusum_vs_zscore_stylized.tex}{%
+\input{auto/cusum_vs_zscore_stylized.tex}%
+}{%
+\newcommand{\StylizedCusumFarTarget}{0.10}%
+\newcommand{\StylizedDriftMedianDelayCUSUM}{\mbox{-}}%
+\newcommand{\StylizedDriftMedianDelayZ}{\mbox{-}}%
+\newcommand{\StylizedDriftDelayRatioZMdivCUSUM}{\mbox{-}}%
+\newcommand{\StylizedDriftPcDetectCUSUM}{\mbox{-}}%
+\newcommand{\StylizedDriftPcDetectZ}{\mbox{-}}%
+}
+
+With empirical FAR $\approx \StylizedCusumFarTarget$ on null paths
+(\path{GeomHerd/experiments/diagnostics/cusum_vs_zscore_stylized_evidence.py}), one-sided Page CUSUM
+vs.\ a calibrated Shewhart rule on the linear-drift alternative yields median
+delays \StylizedDriftMedianDelayCUSUM{} vs.\ \StylizedDriftMedianDelayZ{}
+steps (ratio \StylizedDriftDelayRatioZMdivCUSUM{}); horizon detection rates
+\StylizedDriftPcDetectCUSUM{} vs.\ \StylizedDriftPcDetectZ{}. Readers should
+treat these numbers as sanity checks on the scalar alarm layer, not as the
+paper's main empirical conclusion.
+
+\section{Cosine-edge ablation}
+\label{app:cosine-ablation}
+
+The headline configuration uses binary action-agreement edges
+($w_t(i, j) = 1$ if windowed action match exceeds $w_0$, else
+$0$). A natural alternative keeps $w_t$ continuous via cosine
+similarity on a one-hot lifting of the action sequences. We
+replay the headline pipeline with this variant and report the
+result below.
+
+Cosine edges \emph{remove} the herding-side signal: the upward
+detector on $\bar\kappa_{OR}$ fires on $0/90$ supercritical
+trajectories (versus $11/90$ for binary edges at the same
+operating point). The mean cosine similarity in the supercritical
+pool concentrates in a narrow band around its baseline, so the
+rolling-baseline CUSUM never accumulates enough deviation to
+trip. This is a positive ablation result for binary edges:
+thresholding at $w_0 = \thresholdW$ amplifies the regime change
+from sub-population coordination to clique formation that the
+curvature signal relies on. The cosine-edge variant remains in
+the codebase as the sensitivity test, but its empirical role is
+to validate the binary-edge design rather than to substitute for
+it.
+
+\section{Out-of-domain transfer: Vicsek self-driven particles}
+\label{app:vicsek}
+\label{app:vicsek-details}
+
+For each $\eta \in \{0.5, 1.0, 1.6, 2.0, 2.5\}$ we run 20 seeds
+for $T = 1000$ steps, downsample to one snapshot every 50 steps,
+and build the agent graph from $k$-NN ($k = 10$) on the heading
+sequence with binary edge weights as in the financial substrate.
+The order-parameter event $\tau^\star$ is the first step at
+which the rolling polarisation
+$V_a(t) = N^{-1} \|\sum_i \hat v_i(t)\|$ exceeds $0.5$ for three
+consecutive steps after a $50$-step warm-up.
+
+The geometric signal $\bar\kappa_{OR}(\tau^\star)$ separates
+ordered from disordered trajectories with AUROC~\VicsekAUROC{}
+(95\% CI $[\VicsekAUROClo,\,\VicsekAUROChi]$), evaluated on the
+95 of 100 trajectories that produce a valid polarisation event
+$\tau^\star$ before~$T$; the remaining 5 lack a polarisation
+event under our event criterion and are excluded from the
+at-event score. Per-$\eta$
+medians of $\bar\kappa_{OR}(\tau^\star)$ are monotone in $\eta$:
+$+0.08$ ($\eta = 0.5$), $-0.06$ ($\eta = 1.0$), $-0.19$
+($\eta = 1.6$), $-0.22$ ($\eta = 2.0$), $-0.26$ ($\eta = 2.5$);
+the gap between the two flanking values of $\eta_c = 1.6$ is
+$\approx 0.13$, which the bootstrap CI excludes from zero.
+
+\paragraph{Sensitivity: alternative scoring rules.}
+Scoring each trajectory by $\max_t \bar\kappa_{OR}(t)$ yields
+AUROC $\approx 0.64$ (95\% CI excludes $0.5$); tail and
+final-snapshot means give AUROC $\geq 0.99$. Full rule-by-rule
+breakdown is reported in this appendix.
+
+\paragraph{Lead-time pipeline note.}
+The CUSUM upward detector calibrated on the financial substrate
+($\sigma$-baseline window $= 100$ steps, $k_\sigma = 2.0$,
+skip-initial $= 50$) does not fire on any of the 100 Vicsek
+trajectories. The cause is timescale mismatch: the financial
+substrate's herding cascade develops over $200$--$300$ steps,
+while Vicsek's alignment transient establishes within
+$\approx 50$ steps. A Vicsek-specific recalibration
+(baseline-window $= 20$, skip-initial $= 5$) restores
+non-trivial alarm rates; quantitative lead-time numbers are
+deferred. The AUROC headline does not depend on the alarm
+calibration-it operates directly on the curvature value at
+the event.
+
+\section{Additional ablation rows}
+\label{app:ablations}
+
+The decomposed ablation in Table~\ref{tab:ablation} covers four
+families of variations: detector swaps (z-score, standalone CUSUM
+configuration, EWMA, Kendall-$\tau$ slope-only), geometry choices
+(cosine edges, window length, Sinkhorn transport, optional sign
+pooling), and a triplet ablation removing $\tau_{\text{sing}}$. A
+dedicated $V_{\text{eff}}$ drop-out row is left for a follow-on
+sweep. The cosine-edge row (A01) is populated from the matched
+replay run described in Appendix~\ref{app:cosine-ablation}.
+
+\section{13F retrospective: substrate-pivot template under disclosure constraint}
+\label{app:realdata}
+
+The 13F retrospective is the natural deployment template for the
+substrate-pivot (\S\ref{sec:lsv-anchor}) when agent actions are
+not fully observable. We build a funds-as-agents graph from
+quarterly 13F holdings disclosures, with edges given by Jaccard
+overlap between two funds' position sets and a sliding window of
+width $W = 4$ quarters; we then compute $\bar\kappa_{OR}(t)$ and
+$\beta_{-}(t)$ on the resulting sparse graph. The construction
+recovers documented stress periods (2008Q4, 2011Q3, 2020Q1,
+2022Q1) qualitatively; quantitative head-to-head against
+LSV~/~CATFIN~/~absorption ratio is deferred. We make no
+quantitative claim from this retrospective in the body; its
+purpose is to establish that the substrate-pivot construction
+reads cleanly off disclosure-constrained data.
+
+\section{Additional Discussion}
+
+\paragraph{Limitations.} At the precision-oriented threshold, extreme signal sparsity limits the statistical power of paired-difference claims. Furthermore, subcritical false-alarm rates lack strict held-out validation, and the CWS substrate is heavily stylized, though \S\ref{sec:lsv-anchor} bridges this gap to real-world disclosed-flow constraints.
+
+\paragraph{Future Work \& Broader Impact.} Future research will focus on (i) fusing geometric features with learned classifiers like EWSNet~\citep{Bury2021}, (ii) real-market deployments via 13F fund-overlap graphs, and (iii) formalizing Proposition~\ref{prop:bridge} with uniform optimal-transport bounds. While early-warning signals could be exploited by sophisticated traders, the systemic stability benefits for regulators dominate. We open-source our geometric analysis pipeline but intentionally withhold LLM prompt corpora to mitigate trivial adversarial replication.
