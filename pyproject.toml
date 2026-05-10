@@ -38,23 +38,21 @@ ml = [
 docs = ["markdown>=3.5", "pymupdf>=1.24"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["geom_herd"]
+packages = ["GeomHerd"]
 
 [tool.ruff]
 target-version = "py310"
 line-length = 100
-src = ["geom_herd", "tests"]
+src = ["GeomHerd"]
 
 [tool.ruff.lint]
-# Research codebase (imported tarball): keep lint focused on correctness (F, E9).
 select = ["E9", "F"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["geom_herd"]
+known-first-party = ["GeomHerd"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-# Coverage flags are for CI / dev installs with pytest-cov; plain `pytest` must work without it.
+testpaths = ["GeomHerd/tests"]
 addopts = "-q --strict-markers"
 markers = [
   "slow: optional tests that need large downloads or long runs",
@@ -62,7 +60,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = ["geom_herd"]
+source = ["GeomHerd"]
 
 [tool.coverage.report]
 exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:"]
@@ -72,7 +70,6 @@ python_version = "3.10"
 warn_return_any = true
 warn_unused_ignores = true
 disallow_untyped_defs = true
-# Typed surface for CI; full package is gradually typed (imported research code).
-files = ["geom_herd/__init__.py"]
+files = ["GeomHerd/__init__.py"]
 
 

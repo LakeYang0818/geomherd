@@ -1,89 +1,86 @@
-# GeomHerd — Manuscript repository
+# GeomHerd
 
-Compact two-column manuscript (REVTeX 4-1 / AIP) plus companion docs.
+Research code for **geometric quantification of herding** in multi-agent market simulations: discrete curvature on **agent graphs**, stylized-fact baselines, and head-to-head lead-time experiments (see `GeomHerd/experiments/`).
 
-## Files
+- **License:** MIT ([`pyproject.toml`](pyproject.toml))
+- **Python:** 3.10+
 
-| File              | Purpose                                                   |
-|-------------------|-----------------------------------------------------------|
-| `main.tex`        | Manuscript source. REVTeX 4-1, `aip,reprint` two-column.  |
-| `refs.bib`        | Bibliography (36 entries).                                |
-| `figures/`        | Placeholder PNGs (replace with the rendered plots).       |
-| `TASKS.md`        | Task plan — paper writing, modelling, experiments.        |
-| `DOCS_EN.md`      | Research framing notes, English.                          |
-| `DOCS_ZH.md`      | Research framing notes, Chinese.                          |
-| `README.md`       | This file.                                                |
+## Repository layout
 
-## Compile
+| Path | Role |
+|------|------|
+| [`GeomHerd/common/`](GeomHerd/common/) | Shared geometry (Ollivier–Ricci), diagnostics, ABM helpers, baselines, forecasting utilities |
+| [`GeomHerd/experiments/`](GeomHerd/experiments/) | Everything that **runs the model and conducts training**: E1/E3 drivers, sprint 2/3/4 runners, calibration, diagnostics, ablations, scaling, tools |
+| [`GeomHerd/paper_assets/`](GeomHerd/paper_assets/) | Everything that **generates paper resources** from experiment results: figures, tables, macros, audits, preflight |
+| [`GeomHerd/configs/`](GeomHerd/configs/) | YAML experiment configs |
+| [`GeomHerd/tests/`](GeomHerd/tests/) | pytest suite |
+| [`GeomHerd/data/`](GeomHerd/data/) | **Directory skeleton only** (`.gitkeep`); populate locally |
+| [`GeomHerd/results/`](GeomHerd/results/) | Per-experiment artefacts (gitignored) |
+| [`cloud/`](cloud/) | EC2 launch / sync / teardown helpers |
+| [`paper/`](paper/) | LaTeX manuscript |
+| [`run_local.sh`](run_local.sh) | Local launcher: pytest gate → E1 + Sprint 2/3/4 |
+| [`run_ec2.sh`](run_ec2.sh) | EC2 launcher: pytest gate → sync → launch via `cloud/laptop/*` |
 
-### Overleaf (recommended)
+## Setup
 
-1. Upload the entire folder as a new project.
-2. Set the main document to `main.tex`.
-3. Set the compiler to **pdfLaTeX**.
-4. Compile.
-
-REVTeX 4-1, `aip4-1.rtx`, and `aipnum4-1.bst` are present in Overleaf's
-default TeX Live distribution; no external `.sty` upload is required.
-
-### Local (any TeX Live with `texlive-publishers`)
+From the repository root:
 
 ```bash
-pdflatex main.tex
-bibtex   main
-pdflatex main.tex
-pdflatex main.tex
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -U pip
+pip install -r requirements.txt
 ```
 
-## Switching submission modes
+Heavy ML / Ricci / JAX stacks are optional extras (see [`pyproject.toml`](pyproject.toml)):
 
-The `\documentclass` line at the top of `main.tex` controls layout. The
-default is two-column reprint:
-
-```latex
-\documentclass[aip,amsmath,amssymb,reprint,floatfix]{revtex4-1}
+```bash
+pip install ".[ml]"    # large dependency set
+pip install ".[docs]" # README → PDF helpers
 ```
 
-For a single-column preprint (e.g.\ for arXiv) replace `reprint` with
-`preprint`:
+Run experiments and tests **from the repo root** so imports resolve (`GeomHerd.common`, `GeomHerd.experiments`, …).
 
-```latex
-\documentclass[aip,amsmath,amssymb,preprint,floatfix]{revtex4-1}
+## Quick start
+
+Headline E1 (short smoke):
+
+```bash
+python -m GeomHerd.experiments.e1.E1_lead_time_headtohead --quick
 ```
 
-## Replacing the figure placeholders
+With an explicit config:
 
-The `figures/` directory currently contains 1-pixel placeholder PNGs so
-that local validation compiles cleanly. The actual plots are produced by
-the experiments listed in `TASKS.md`:
+```bash
+python -m GeomHerd.experiments.e1.E1_lead_time_headtohead \
+  --config GeomHerd/configs/E1_headtohead_v34c_cws_scale2.yaml \
+  --quick --n-seeds-per-value 5
+```
 
-| Filename                       | Producing experiment | Status                 |
-|--------------------------------|----------------------|------------------------|
-| `agent_graph_curvature.png`    | E2                   | Done (panels exist)    |
-| `curvature_validation.png`     | E2                   | Done                   |
-| `csad_curvature_bridge.png`    | E4                   | Done (5 panels)        |
-| `veff_collapse.png`            | E3                   | Done                   |
-| `pinch_point_evolution.png`    | E6                   | In progress (50-seed)  |
-| `chen2013_validation.png`      | E1                   | Done                   |
-| `on_critical.png`              | E2 / E3              | Done                   |
-| `proof_of_concept.png`         | E7                   | Done (single seed)     |
-| `end_to_end_pipeline.png`      | E7 / E8              | In progress (multi-seed) |
+Full local pipeline (pytest gate → E1 → Sprint 2/3/4):
 
-## Cross-references between the manuscript and the task plan
+```bash
+bash run_local.sh
+```
 
-`main.tex` mentions `Task M5` once (Section VIII, Discussion), referring
-to the open cross-asset replication item in `TASKS.md`. This is the only
-explicit pointer; the rest of the consistency is implicit through the
-E1–E8 numbering shared between the paper and the plan.
+EC2 pipeline (pytest gate → sync → launch instance):
 
-## Style notes
+```bash
+bash run_ec2.sh
+```
 
-- Two-column AIP layout, numerical superscript citations.
-- No em-dash flourishes used as parenthetical asides anywhere in the
-  manuscript or docs. Comma, parenthesis, or full stop only.
-- No front-loaded numbered contribution list; the contributions appear
-  inline as part of the introduction's argument flow.
-- Tables 1 and B (notation) consolidate every numeric and symbolic
-  claim used in the paper.
-- Honest scope statement in Section VIII separates solid claims from
-  preliminary ones; preliminary entries in Table 1 marked with `†`.
+See the docstring in [`GeomHerd/experiments/e1/E1_lead_time_headtohead.py`](GeomHerd/experiments/e1/E1_lead_time_headtohead.py) for flags and output layout.
+
+## Tests
+
+```bash
+pytest GeomHerd/tests -q
+```
+
+## Configuration
+
+YAML experiment configs live under [`GeomHerd/configs/`](GeomHerd/configs/). Copy or edit a config to point `output_dir` and substrate knobs to your environment.
+
+## Citation
+
+If you use this code in academic work, cite the accompanying paper when available and reference this repository URL.

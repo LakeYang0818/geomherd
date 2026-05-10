@@ -1,0 +1,72 @@
+{
+  "kappa": 1.8,
+  "variant": "binary",
+  "by_N": {
+    "66": {
+      "n_seeds": 20,
+      "n_super": 20,
+      "delta": {
+        "n": 11,
+        "median": 214.0,
+        "mean": 187.45454545454547,
+        "std": 142.81543310820544,
+        "ci95_lo": 82.0,
+        "ci95_hi": 314.0
+      },
+      "auroc": {
+        "n": 0,
+        "median": null,
+        "mean": null,
+        "std": null,
+        "ci95_lo": null,
+        "ci95_hi": null
+      },
+      "frac_event_fired": 1.0,
+      "frac_alarm_fired": 0.55
+    },
+    "200": {
+      "n_seeds": 20,
+      "n_super": 20,
+      "delta": {
+        "n": 0,
+        "median": null,
+        "mean": null,
+        "std": null,
+        "ci95_lo": null,
+        "ci95_hi": null
+      },
+      "auroc": {
+        "n": 0,
+        "median": null,
+        "mean": null,
+        "std": null,
+        "ci95_lo": null,
+        "ci95_hi": null
+      },
+      "frac_event_fired": 1.0,
+      "frac_alarm_fired": 0.0
+    },
+    "500": {
+      "n_seeds": 20,
+      "n_super": 20,
+      "delta": {
+        "n": 0,
+        "median": null,
+        "mean": null,
+        "std": null,
+        "ci95_lo": null,
+        "ci95_hi": null
+      },
+      "auroc": {
+        "n": 0,
+        "median": null,
+        "mean": null,
+        "std": null,
+        "ci95_lo": null,
+        "ci95_hi": null
+      },
+      "frac_event_fired": 1.0,
+      "frac_alarm_fired": 0.0
+    }
+  }
+}

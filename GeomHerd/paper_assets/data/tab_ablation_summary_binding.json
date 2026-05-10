@@ -1,0 +1,23 @@
+{
+  "baseline": {
+    "type": "manual",
+    "label": "Path A (continuous spins) [baseline]",
+    "delta_tex": "$\\Delta = 260$ [40, 380]",
+    "status": "REALIZED"
+  },
+  "variants": [
+    {
+      "label": "Binary edges only",
+      "type": "paired_bootstrap",
+      "path": "GeomHerd/results/E1_v34d_cws_binary/paired_bootstrap.json",
+      "substrate": "cws",
+      "comparator": "srinivasan2026"
+    },
+    {
+      "label": "AFR-3 instead of ORC",
+      "type": "afr3_row_hybrid",
+      "paired_bootstrap_path": "",
+      "t3_5_summary_path": "GeomHerd/results/sprint_3/T3_5_afr3_vs_orc/summary.json"
+    }
+  ]
+}

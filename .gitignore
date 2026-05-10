@@ -14,8 +14,8 @@ dist/
 .coverage.*
 htmlcov/
 
-# Environments
-.venv/
+# Environments (dot-venv variants: .venv, .venv-patchtest, …)
+.venv*/
 venv/
 env/
 .env
@@ -25,17 +25,55 @@ env/
 # IDE
 .vscode/
 .idea/
+.cursorignore
 *.swp
 *.swo
 .DS_Store
 
+# LLM kickstart / snapshot dumps (not build artefacts)
+code_directory_files.txt
+condensed_geomherd_code.txt
+
+
+
+# One-off PDF build (fpdf2 vendor dir)
+golden/_pdfdeps/
+
 # Project artifacts
 results/
+GeomHerd/results/
+# GeomHerd/data: keep directory layout only (populate locally / download separately)
+GeomHerd/data/**
+!GeomHerd/data/**/
+!GeomHerd/data/**/.gitkeep
+GeomHerd/cache/
 data/abm_corpus.npz
 data/*.npz
 data/*.parquet
 .cache/
 *.log
+
+# Local paper snapshot (not the canonical paper/ tree)
+paper backup/
+
+# One-off cleanup / migration scratch space
+.cleanup_tmp/
+
+# LaTeX build outputs (compile paper/main.tex locally; regenerated every build)
+paper/*.aux
+paper/*.out
+paper/*.toc
+paper/*.lof
+paper/*.lot
+paper/*.bbl
+paper/*.blg
+paper/*.synctex.gz
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.bcf
+paper/*.run.xml
+paper/main.pdf
+
 wandb/
 checkpoints/
 *.pt
@@ -49,3 +87,21 @@ checkpoints/
 # Distribution
 *.tar.gz
 *.zip
+
+# Generated source bundle (python condense_sources.py)
+condensed_py_sh_yaml.txt
+
+# -----------------------------------------------------------------------------
+# public branch: keep Git tracking scoped (avoid re-adding local-only trees)
+# -----------------------------------------------------------------------------
+/archive/
+/cloud/
+/golden/
+/paper/
+/GeomHerd/experiments/sprint2/
+/GeomHerd/experiments/sprint3/
+/GeomHerd/experiments/sprint4/
+/GeomHerd/experiments/tools/
+/DATA_SHEET.md
+/LICENSE
+/.env.example
