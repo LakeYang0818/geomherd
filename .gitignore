@@ -27,9 +27,16 @@ env/
 .idea/
 .cursorignore
 
-# Markdown: only root README.md is tracked; other .md stay local
-*.md
-!README.md
+# Local-only markdown scratch (handoff notes, todo lists, ad-hoc drafts).
+# Long-form docs under docs/*.md are not committed (maintainer local copies).
+# Per-experiment READMEs stay on disk but are not pushed (local maintainer copies).
+/docs/*.md
+/experiments/**/README.md
+HANDOFF*.md
+NOTES*.md
+TODO*.md
+*.local.md
+full_*.txt
 *.swp
 *.swo
 .DS_Store
@@ -43,17 +50,13 @@ condensed_geomherd_code.txt
 # One-off PDF build (fpdf2 vendor dir)
 golden/_pdfdeps/
 
-# Project artifacts
-results/
-GeomHerd/results/
-# GeomHerd/data: keep directory layout only (populate locally / download separately)
-GeomHerd/data/**
-!GeomHerd/data/**/
-!GeomHerd/data/**/.gitkeep
-GeomHerd/cache/
-data/abm_corpus.npz
-data/*.npz
-data/*.parquet
+# Project artifacts (v34d layout)
+/results/
+/cache/
+/data/abm_corpus.npz
+/data/*.npz
+/data/*.parquet
+
 .cache/
 *.log
 
@@ -98,14 +101,26 @@ condensed_py_sh_yaml.txt
 # -----------------------------------------------------------------------------
 # public branch: keep Git tracking scoped (avoid re-adding local-only trees)
 # -----------------------------------------------------------------------------
+# Big or local-only top-level trees (still browseable on disk; just not pushed).
+# NOTE: The legacy capital-G `GeomHerd/` tree was archived under
+# archive/legacy_GeomHerd/ during the v34d refactor; do NOT re-add a
+# `/GeomHerd/` rule here -- on case-insensitive filesystems (macOS APFS) it
+# would also ignore the new lowercase `geomherd/` package.
 /archive/
 /cloud/
 /golden/
 /paper/
-/GeomHerd/experiments/sprint2/
-/GeomHerd/experiments/sprint3/
-/GeomHerd/experiments/sprint4/
-/GeomHerd/experiments/tools/
-/DATA_SHEET.md
-/LICENSE
 /.env.example
+
+# Internal-only ops scripts (EC2 launch, smoke-pack, verify, legacy migration).
+# The public-facing entry point is the top-level run.sh; orchestration/ is
+# kept locally for maintainers but never pushed.
+/orchestration/
+
+# Per-experiment generated artefacts
+/experiments/**/results/
+/experiments/**/_logs_*/
+/experiments/**/cache/
+
+# Per-experiment acceptance stubs (local / CI-generated; do not push)
+/experiments/**/expected_results.json

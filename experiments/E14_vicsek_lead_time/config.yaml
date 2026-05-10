@@ -1,0 +1,66 @@
+experiment_id: E14
+description: 'REBUTTAL: Vicsek lead-time with Vicsek-specific CUSUM calibration.'
+substrate:
+  name: vicsek
+  n_agents: 600
+  n_assets: 1
+  horizon: 1200
+  sweep_param: kappa_ratio
+  sweep_values:
+  - 0.05
+  - 0.1
+  - 0.2
+  - 0.3
+  - 0.4
+  n_seeds: 20
+  extra: {}
+alarm_rule:
+  snap_every: 50
+  agent_graph:
+    edge_semantic: action_corr
+    edge_weight: binary
+    window: 100
+    sparsification: threshold
+    threshold: 0.5
+    knn_k: 20
+    top_pct: 0.1
+  corr_graph:
+    window: 100
+    threshold: 0.3
+    weight_fn: abs
+    use_returns: true
+  curvature:
+    method: lp
+    alpha: 0.5
+    sinkhorn_reg: 0.1
+    sinkhorn_max_iter: 200
+  sign_decomposition:
+    kappa_plus: 0.1
+    kappa_minus: -0.1
+  cusum:
+    direction: up
+    baseline_window: 20
+    k_sigma: 2.0
+    h_sigma: 4.0
+  kendall_tau:
+    direction: up
+    baseline_window: 20
+    tau_window: 30
+    tau_thresh: 0.5
+baselines:
+  csad_cck: true
+  lsv: false
+  sandhu: true
+  srinivasan: true
+  lap_csad: true
+  jiang: false
+  aa_mi: false
+seed_policy:
+  master_seed: 42
+  numpy_thread_limit: 1
+  cache_mode: readonly_strict
+  cache_on_miss: error
+statistics:
+  n_bootstrap: 10000
+  paired_horizon: 50
+  co_firing_only: true
