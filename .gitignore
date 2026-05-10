@@ -121,3 +121,6 @@ condensed_py_sh_yaml.txt
 /experiments/**/results/
 /experiments/**/_logs_*/
 /experiments/**/cache/
+
+# Per-experiment acceptance stubs (local / CI-generated; do not push)
+/experiments/**/expected_results.json

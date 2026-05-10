@@ -1,7 +1,0 @@
-{
-  "comment": "Acceptance ranges from the v34d/precision-oriented bundle. The full re-run should land within these bounds; tighter check via verify/against_legacy.py.",
-  "median_lead_range": [60, 290],
-  "recall_range": [0.02, 0.08],
-  "far_range": [0.0, 0.05],
-  "n_co_fired_minimum": 6
-}
