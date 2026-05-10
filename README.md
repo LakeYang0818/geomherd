@@ -1,127 +1,103 @@
 # GeomHerd
 
-[Python 3.10+](https://www.python.org/)  
-[License: MIT](LICENSE)  
-[Package](pyproject.toml)
+Forward-looking herding quantification via Ricci flow geometry on agent
+interaction graphs in multi-agent financial simulators.
 
----
+## What is this
 
-```
-                         ┌──────────────────────────────────────────────────────────────┐
-                         │                      GeomHerd                                │
-                         │                                                              │
-   YAML configs          │   ┌──────────┐   ┌─────────────┐   ┌──────────┐   ┌────────┐ │
-   + local data          │   │  ABM /   │   │  Agent graph│   │ Curvature│   │  E1 /  │ │
-   ──────────────────────►│  │ LLM sim  ├──►│  +orderparam├──►│ + pinch  ├──►│  E3 /  │ │
-                         │   │ (step)   │   │  +stylized  │   │  metrics │   │ sprints│ │
-                         │   └──────────┘   └─────────────┘   └──────────┘   └────────┘ │
-                         │        ▼                 ▼                ▼             ▼    │
-                         │   trajectories      NetworkX /        κ, τ_sing    summaries,│
-                         │   (gitignored)      diagnostics       detectors     bundles  │
-                         └──────────────────────────────────────────────────────────────┘
-                                              │
-                                              ▼
-                                    paper/  +  GeomHerd/paper_assets/
-```
+GeomHerd is the geometric early-warning pipeline behind the paper
+*"GeomHerd: A Forward-looking Herding Quantification via Ricci Flow Geometry
+on Agent Interactive Simulations."* The library:
 
-## Quick start
+- builds dynamic agent-interaction graphs from action streams produced by
+  agent-based models (CWS Cividino-Sornette, Vicsek, LLM-driven), or from
+  real-world disclosure data (13F-style fund holdings);
+- computes discrete Ollivier-Ricci curvature with exact 1-Wasserstein via
+  linear programming, plus a Sinkhorn fallback for very large graphs;
+- decomposes the curvature into a herding-side scalar `kappa_pos_mean` and
+  a contagion-side scalar `beta_minus`, each fed into a one-sided CUSUM
+  detector OR-combined with a Kendall-tau slope test;
+- evaluates the resulting alarms against a slate of seven price-graph and
+  trading-flow baselines (CSAD, LSV, Sandhu, Srinivasan, Lap-CSAD, Jiang,
+  AA-MI), with paired-bootstrap lead-time differences on co-firing
+  trajectories.
 
-### 1. Environment
-
-From the **repository root** (imports assume `GeomHerd` on `PYTHONPATH`):
+## Install
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -U pip
-pip install -r requirements.txt    # core stack (numpy, torch, networkx, …)
-pip install -e .                   # editable `geom-herd` package
+git clone https://github.com/geomherd-contributors/geomherd.git
+cd geomherd
+pip install -e ".[dev,figures]"
 ```
 
-Optional extras
+For the optional substrates and forecasting head:
 
 ```bash
-pip install ".[ml]"     # JAX, GraphRicciCurvature, SB3, wandb, … (large)
-pip install ".[docs]"   # README → PDF helpers (markdown, pymupdf)
+pip install -e ".[dev,figures,forecasting,substrates_llm]"
 ```
 
-### 2. Environment variables (LLM / cloud)
+The hard dependencies install fine on Linux and macOS. The `forecasting`
+extra pulls PyTorch; the `substrates_llm` extra pulls boto3 for AWS Bedrock
+access.
 
-Copy `[.env.example](.env.example)` to `.env` and fill keys as needed. For cheap local runs, `GEOMHERD_LLM_MODE=mock` avoids live LLM calls.
+## Quickstart
 
-### 3. Smoke the headline experiment
+```python
+import numpy as np
+from geomherd.geometry import AgentGraphConfig, agent_graph_trajectory
+from geomherd.detectors import OneSidedCUSUM
 
-```bash
-python -m GeomHerd.experiments.e1.E1_lead_time_headtohead --quick
+rng = np.random.default_rng(42)
+T, N = 600, 30
+actions = rng.choice([-1, 0, 1], size=(T, N))
+
+traj = agent_graph_trajectory(
+    actions,
+    snap_every=10,
+    cfg=AgentGraphConfig(edge_semantic="action_corr",
+                         edge_weight="binary",
+                         window=100,
+                         sparsification="threshold",
+                         threshold=0.5),
+)
+
+detector = OneSidedCUSUM(direction="up", baseline_window=20,
+                         k_sigma=2.0, h_sigma=4.0)
+detector.fit_baseline(traj["kappa_pos_mean"])
+alarm_idx = detector.detect(traj["kappa_pos_mean"])
+print(f"alarm at snapshot {alarm_idx} (t = {traj['snap_times'][alarm_idx]})")
 ```
 
-With an explicit config:
+## Documentation
 
-```bash
-python -m GeomHerd.experiments.e1.E1_lead_time_headtohead \
-  --config GeomHerd/configs/E1_headtohead_v34c_cws_scale2.yaml \
-  --quick --n-seeds-per-value 5
-```
-
-CLI flags and output layout are documented in the module docstring:
-
-`[GeomHerd/experiments/e1/E1_lead_time_headtohead.py](GeomHerd/experiments/e1/E1_lead_time_headtohead.py)`.
-
-### 4. Full local pipeline (tests → E1 → sprints)
-
-```bash
-bash run_local.sh
-```
-
-Environment knobs (see script header): `SKIP_TESTS`, `RUN_E1`, `RUN_SPRINT2`, `RUN_SPRINT3`, `RUN_SPRINT4`, `FOREGROUND`, `PYTHON`.
-
-EC2 variant:
-
-```bash
-bash run_ec2.sh
-```
-
-## Repository layout
-
-
-| Path                                               | Role                                                                                                                                    |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `[GeomHerd/common/](GeomHerd/common/)`             | Geometry (Ollivier–Ricci), ABM helpers, baselines, forecasting utilities, statistics                                                    |
-| `[GeomHerd/experiments/](GeomHerd/experiments/)`   | **Drivers**: E1/E3, sprint 2–4 runners, calibration, diagnostics, ablations, scaling                                                    |
-| `[GeomHerd/paper_assets/](GeomHerd/paper_assets/)` | Figures, tables, macros, audits, preflight — **paper-facing** outputs                                                                   |
-| `[GeomHerd/configs/](GeomHerd/configs/)`           | YAML experiment configs (`llm_agent.yaml`, E1 variants, Vicsek, …)                                                                      |
-| `[GeomHerd/tests/](GeomHerd/tests/)`               | `pytest` suite (~40 tests)                                                                                                              |
-| `[GeomHerd/data/](GeomHerd/data/)`                 | **Skeleton only** (`.gitkeep`); populate locally or via your ingest pipeline                                                            |
-| `[GeomHerd/results/](GeomHerd/results/)`           | Per-run artefacts (**gitignored**)                                                                                                      |
-| `[GeomHerd/golden/](GeomHerd/golden/)`             | Optional human **τ** labels for LLM cascade onset (`llm_cascades.json`; reserved for `combined_tau_star`, not wired into E1 by default) |
-| `[cloud/](cloud/)`                                 | EC2 launch / sync / teardown helpers                                                                                                    |
-| `[paper/](paper/)`                                 | LaTeX manuscript                                                                                                                        |
-
-
-Sprint-oriented notes:
-
-- `[GeomHerd/experiments/sprint2/sprint2_README.md](GeomHerd/experiments/sprint2/sprint2_README.md)`
-- `[GeomHerd/experiments/sprint3/README.md](GeomHerd/experiments/sprint3/README.md)`
-- `[GeomHerd/experiments/sprint4/README.md](GeomHerd/experiments/sprint4/README.md)`
+- [`docs/GUIDE.md`](docs/GUIDE.md) — full library guide
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module-by-module description
+- [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md) — experiment cards E01–E20
+- [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md) — seed and cache policy
+- [`docs/COMPUTE.md`](docs/COMPUTE.md) — wall-clock estimates
+- [`docs/PAPER_CROSSREF.md`](docs/PAPER_CROSSREF.md) — macro-to-experiment table
 
 ## Tests
 
 ```bash
-pytest GeomHerd/tests -q --strict-markers
+pytest                              # full unit suite
+pytest tests/data_integrity         # placeholder-leak guards
+pytest -m "not slow"                # skip slow tests
+pytest --cov=geomherd               # coverage
 ```
 
-Optional coverage:
+## Reproducing the paper
+
+After running the migration script (`orchestration/migrate_legacy_results.sh`)
+to relocate any prior results into the new layout:
 
 ```bash
-pytest GeomHerd/tests -q --cov=GeomHerd --cov-report=term-missing
+python -m geomherd.verify.against_legacy --experiment E01
 ```
 
-Some tests exercise heavier numerics (e.g. ORC performance); ensure the same `requirements.txt` stack is installed before reporting failures.
-
-## Paper & citation
-
-- If you use this code in academic work, cite the accompanying paper when available and include this repository URL.
+This re-emits the v34d macros from the new code reading the migrated bundle
+and diffs against the committed `paper/auto/v34d_macros.tex`.
 
 ## License
 
-[MIT](LICENSE) — see `[pyproject.toml](pyproject.toml)` for package metadata and optional dependency groups.
+MIT. See `LICENSE`.

@@ -43,17 +43,20 @@ condensed_geomherd_code.txt
 # One-off PDF build (fpdf2 vendor dir)
 golden/_pdfdeps/
 
-# Project artifacts
-results/
+# Project artifacts (new v34d layout)
+/results/
+/cache/
+/data/abm_corpus.npz
+/data/*.npz
+/data/*.parquet
+
+# Legacy GeomHerd/ artifacts (pre-v34d; archived under archive/legacy_GeomHerd/)
 GeomHerd/results/
-# GeomHerd/data: keep directory layout only (populate locally / download separately)
+GeomHerd/cache/
 GeomHerd/data/**
 !GeomHerd/data/**/
 !GeomHerd/data/**/.gitkeep
-GeomHerd/cache/
-data/abm_corpus.npz
-data/*.npz
-data/*.parquet
+
 .cache/
 *.log
 
@@ -102,10 +105,15 @@ condensed_py_sh_yaml.txt
 /cloud/
 /golden/
 /paper/
-/GeomHerd/experiments/sprint2/
-/GeomHerd/experiments/sprint3/
-/GeomHerd/experiments/sprint4/
-/GeomHerd/experiments/tools/
+# Legacy GeomHerd/ tree is fully ignored; everything has been moved under
+# archive/legacy_GeomHerd/ by the v34d refactor.
+/GeomHerd/
 /DATA_SHEET.md
 /LICENSE
 /.env.example
+
+# v34d new pack: keep tests/docs/orchestration/experiments tracked, but
+# ignore generated artefacts under each experiment dir
+/experiments/**/results/
+/experiments/**/_logs_*/
+/experiments/**/cache/
