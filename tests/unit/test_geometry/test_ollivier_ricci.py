@@ -46,7 +46,6 @@ class TestOllivierRicciCurvature:
 
     @pytest.mark.skipif(not has_pot(), reason="POT not installed")
     def test_complete_graph_curvature_is_positive(self) -> None:
-        """A clique has highly positive ORC: every neighborhood is the same."""
         G = nx.complete_graph(8)
         for u, v in G.edges():
             G[u][v]["weight"] = 1.0
@@ -59,10 +58,6 @@ class TestOllivierRicciCurvature:
 
     @pytest.mark.skipif(not has_pot(), reason="POT not installed")
     def test_barbell_bridge_edge_has_strong_negative_curvature(self) -> None:
-        """The bridge edge of a barbell graph (two K4's joined by an edge)
-        is the canonical negative-curvature example. The edge that connects
-        the two communities should have substantially negative kappa relative
-        to the within-community edges."""
         G = nx.barbell_graph(4, 0)
         for u, v in G.edges():
             G[u][v]["weight"] = 1.0

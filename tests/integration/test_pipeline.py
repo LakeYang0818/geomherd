@@ -1,9 +1,4 @@
-"""End-to-end pipeline integration tests.
-
-These tests exercise the full pipeline at a tiny scale: 2 seeds,
-T=400, N=20. Total runtime ~30 seconds. Marked ``integration`` so
-they can be excluded from fast unit runs.
-"""
+"""End-to-end pipeline integration tests."""
 
 from __future__ import annotations
 
@@ -124,7 +119,5 @@ class TestRunExperiment:
 
 
 def _dump_yaml(cfg: ExperimentConfig) -> str:
-    """Tiny YAML serializer for the test config to avoid needing yaml.safe_dump
-    for the nested Pydantic structure (Pydantic-2 preserves OK on round-trip)."""
     import yaml
     return yaml.safe_dump(cfg.model_dump(), sort_keys=False)

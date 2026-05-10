@@ -70,14 +70,24 @@ print(f"alarm at snapshot {alarm_idx} (t = {traj['snap_times'][alarm_idx]})")
 
 ## Documentation
 
-- [`docs/GUIDE.md`](docs/GUIDE.md) — full library guide
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module-by-module description
-- [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md) — experiment cards E01–E20
-- [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md) — seed and cache policy
-- [`docs/COMPUTE.md`](docs/COMPUTE.md) — wall-clock estimates
-- [`docs/PAPER_CROSSREF.md`](docs/PAPER_CROSSREF.md) — macro-to-experiment table
+- [`docs/PROJECT_ARCHITECTURE_AND_RUNBOOK.md`](docs/PROJECT_ARCHITECTURE_AND_RUNBOOK.md) — architecture, modules, experiments E01–E20, how to run, reproducibility, compute, macro map
+- [`docs/RESULTS_STATUS_AND_ROADMAP.md`](docs/RESULTS_STATUS_AND_ROADMAP.md) — experimental results status, gaps, Sprint gates, producer wiring todos, roadmap
 
-## Tests
+## Run everything (train + tests)
+
+The single end-to-end driver is `run.sh` at the repo root. Each section in
+the script is fenced by a banner comment and can be skipped via env vars or
+by commenting out the block:
+
+```bash
+bash run.sh                       # default: install + tests + smoke E01-E20 + verify
+QUICK=0 bash run.sh               # full-scale (slow; multi-hour)
+N_WORKERS=8 bash run.sh           # parallelism for the experiment loop
+ONLY="E01 E04 E15" bash run.sh    # subset of experiments
+SKIP_INSTALL=1 SKIP_TESTS=1 bash run.sh   # only run experiments + verify
+```
+
+## Tests only
 
 ```bash
 pytest                              # full unit suite
@@ -88,15 +98,14 @@ pytest --cov=geomherd               # coverage
 
 ## Reproducing the paper
 
-After running the migration script (`orchestration/migrate_legacy_results.sh`)
-to relocate any prior results into the new layout:
+After re-running the experiments (via `run.sh` above), every macro under
+`paper/auto/*.tex` will have a sibling `.provenance.json` recording the seeds,
+config hash, and code commit. To diff a regenerated macro against a
+committed legacy bundle:
 
 ```bash
 python -m geomherd.verify.against_legacy --experiment E01
 ```
-
-This re-emits the v34d macros from the new code reading the migrated bundle
-and diffs against the committed `paper/auto/v34d_macros.tex`.
 
 ## License
 

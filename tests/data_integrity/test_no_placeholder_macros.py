@@ -1,9 +1,4 @@
-"""Data integrity tests guarding against placeholder/fake-data leaks.
-
-These tests are NON-OPTIONAL — they run on every commit. They protect
-the public release from accidentally embedding hardcoded "magic numbers"
-that look like real results but were never produced by an experiment.
-"""
+"""Data integrity tests guarding against placeholder/fake-data leaks."""
 
 from __future__ import annotations
 
@@ -15,11 +10,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_no_hardcoded_results_in_source() -> None:
-    """The Sandhu-Forman fallback table from the legacy
-    `G1_realdata_retrospective.py` (lines 28186-28191 of the legacy code
-    dump) must not appear anywhere in the new source. Same for the
-    submitted-paper placeholder `\\providecommand{\\agentLeadPriceSteps}{40}`.
-    """
     forbidden_strings = [
         '"2008Q4": -2.85',
         "'2008Q4': -2.85",
@@ -45,9 +35,6 @@ def test_no_hardcoded_results_in_source() -> None:
 
 
 def test_no_placeholder_macros_in_paper_auto() -> None:
-    """Every ``\\providecommand`` line in ``paper/auto/*.tex`` must have
-    a sibling ``.provenance.json``.
-    """
     paper_auto = REPO_ROOT / "paper" / "auto"
     if not paper_auto.exists():
         pytest.skip("paper/auto/ not present (pre-experiment run)")
@@ -64,9 +51,6 @@ def test_no_placeholder_macros_in_paper_auto() -> None:
 
 
 def test_no_synthetic_provenance_in_results() -> None:
-    """Provenance manifests in ``results/`` must not declare
-    ``data_provenance: synthetic`` -- that value is reserved for unit-test
-    fixtures."""
     results = REPO_ROOT / "results"
     if not results.exists():
         pytest.skip("results/ not present (pre-experiment run)")

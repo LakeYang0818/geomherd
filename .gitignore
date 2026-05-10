@@ -27,9 +27,14 @@ env/
 .idea/
 .cursorignore
 
-# Markdown: only root README.md is tracked; other .md stay local
-*.md
-!README.md
+# Local-only markdown scratch (handoff notes, todo lists, ad-hoc drafts).
+# Public docs under docs/, CHANGELOG.md, root README.md, and per-experiment
+# READMEs are tracked.
+HANDOFF*.md
+NOTES*.md
+TODO*.md
+*.local.md
+full_*.txt
 *.swp
 *.swo
 .DS_Store
@@ -43,19 +48,12 @@ condensed_geomherd_code.txt
 # One-off PDF build (fpdf2 vendor dir)
 golden/_pdfdeps/
 
-# Project artifacts (new v34d layout)
+# Project artifacts (v34d layout)
 /results/
 /cache/
 /data/abm_corpus.npz
 /data/*.npz
 /data/*.parquet
-
-# Legacy GeomHerd/ artifacts (pre-v34d; archived under archive/legacy_GeomHerd/)
-GeomHerd/results/
-GeomHerd/cache/
-GeomHerd/data/**
-!GeomHerd/data/**/
-!GeomHerd/data/**/.gitkeep
 
 .cache/
 *.log
@@ -101,19 +99,23 @@ condensed_py_sh_yaml.txt
 # -----------------------------------------------------------------------------
 # public branch: keep Git tracking scoped (avoid re-adding local-only trees)
 # -----------------------------------------------------------------------------
+# Big or local-only top-level trees (still browseable on disk; just not pushed).
+# NOTE: The legacy capital-G `GeomHerd/` tree was archived under
+# archive/legacy_GeomHerd/ during the v34d refactor; do NOT re-add a
+# `/GeomHerd/` rule here -- on case-insensitive filesystems (macOS APFS) it
+# would also ignore the new lowercase `geomherd/` package.
 /archive/
 /cloud/
 /golden/
 /paper/
-# Legacy GeomHerd/ tree is fully ignored; everything has been moved under
-# archive/legacy_GeomHerd/ by the v34d refactor.
-/GeomHerd/
-/DATA_SHEET.md
-/LICENSE
 /.env.example
 
-# v34d new pack: keep tests/docs/orchestration/experiments tracked, but
-# ignore generated artefacts under each experiment dir
+# Internal-only ops scripts (EC2 launch, smoke-pack, verify, legacy migration).
+# The public-facing entry point is the top-level run.sh; orchestration/ is
+# kept locally for maintainers but never pushed.
+/orchestration/
+
+# Per-experiment generated artefacts
 /experiments/**/results/
 /experiments/**/_logs_*/
 /experiments/**/cache/
