@@ -26,6 +26,10 @@ env/
 .vscode/
 .idea/
 .cursorignore
+
+# Markdown: only root README.md is tracked; other .md stay local
+*.md
+!README.md
 *.swp
 *.swo
 .DS_Store
