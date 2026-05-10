@@ -1,5 +1,0 @@
-# Python caches — keep out of Cursor search, @-mentions, and agent context
-__pycache__/
-*.py[cod]
-*$py.class
-

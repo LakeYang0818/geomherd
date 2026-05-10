@@ -25,6 +25,7 @@ env/
 # IDE
 .vscode/
 .idea/
+.cursorignore
 *.swp
 *.swo
 .DS_Store
