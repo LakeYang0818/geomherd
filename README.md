@@ -70,8 +70,7 @@ print(f"alarm at snapshot {alarm_idx} (t = {traj['snap_times'][alarm_idx]})")
 
 ## Documentation
 
-- [`docs/PROJECT_ARCHITECTURE_AND_RUNBOOK.md`](docs/PROJECT_ARCHITECTURE_AND_RUNBOOK.md) — architecture, modules, experiments E01–E20, how to run, reproducibility, compute, macro map
-- [`docs/RESULTS_STATUS_AND_ROADMAP.md`](docs/RESULTS_STATUS_AND_ROADMAP.md) — experimental results status, gaps, Sprint gates, producer wiring todos, roadmap
+Long-form markdown under `docs/` is **not tracked in git** (see `.gitignore`); maintainers may keep local copies such as `docs/PROJECT_ARCHITECTURE_AND_RUNBOOK.md` and `docs/RESULTS_STATUS_AND_ROADMAP.md`. Per-experiment details live in `experiments/E*/README.md`.
 
 ## Run everything (train + tests)
 

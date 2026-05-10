@@ -28,8 +28,9 @@ env/
 .cursorignore
 
 # Local-only markdown scratch (handoff notes, todo lists, ad-hoc drafts).
-# Public docs under docs/, CHANGELOG.md, root README.md, and per-experiment
-# READMEs are tracked.
+# Long-form docs under docs/*.md are not committed (maintainer local copies).
+# Root README.md and per-experiment READMEs remain tracked.
+/docs/*.md
 HANDOFF*.md
 NOTES*.md
 TODO*.md
