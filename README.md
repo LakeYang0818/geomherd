@@ -1,49 +1,55 @@
 # GeomHerd
 
-Research code for **geometric quantification of herding** in multi-agent market simulations: discrete curvature on **agent graphs**, stylized-fact baselines, and head-to-head lead-time experiments (see `GeomHerd/experiments/`).
+[Python 3.10+](https://www.python.org/)  
+[License: MIT](LICENSE)  
+[Package](pyproject.toml)
 
-- **License:** MIT ([`pyproject.toml`](pyproject.toml))
-- **Python:** 3.10+
+---
 
-## Repository layout
-
-| Path | Role |
-|------|------|
-| [`GeomHerd/common/`](GeomHerd/common/) | Shared geometry (Ollivier–Ricci), diagnostics, ABM helpers, baselines, forecasting utilities |
-| [`GeomHerd/experiments/`](GeomHerd/experiments/) | Everything that **runs the model and conducts training**: E1/E3 drivers, sprint 2/3/4 runners, calibration, diagnostics, ablations, scaling, tools |
-| [`GeomHerd/paper_assets/`](GeomHerd/paper_assets/) | Everything that **generates paper resources** from experiment results: figures, tables, macros, audits, preflight |
-| [`GeomHerd/configs/`](GeomHerd/configs/) | YAML experiment configs |
-| [`GeomHerd/tests/`](GeomHerd/tests/) | pytest suite |
-| [`GeomHerd/data/`](GeomHerd/data/) | **Directory skeleton only** (`.gitkeep`); populate locally |
-| [`GeomHerd/results/`](GeomHerd/results/) | Per-experiment artefacts (gitignored) |
-| [`cloud/`](cloud/) | EC2 launch / sync / teardown helpers |
-| [`paper/`](paper/) | LaTeX manuscript |
-| [`run_local.sh`](run_local.sh) | Local launcher: pytest gate → E1 + Sprint 2/3/4 |
-| [`run_ec2.sh`](run_ec2.sh) | EC2 launcher: pytest gate → sync → launch via `cloud/laptop/*` |
-
-## Setup
-
-From the repository root:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -U pip
-pip install -r requirements.txt
 ```
-
-Heavy ML / Ricci / JAX stacks are optional extras (see [`pyproject.toml`](pyproject.toml)):
-
-```bash
-pip install ".[ml]"    # large dependency set
-pip install ".[docs]" # README → PDF helpers
+                         ┌──────────────────────────────────────────────────────────────┐
+                         │                      GeomHerd                                │
+                         │                                                              │
+   YAML configs          │   ┌──────────┐   ┌─────────────┐   ┌──────────┐   ┌────────┐ │
+   + local data          │   │  ABM /   │   │  Agent graph│   │ Curvature│   │  E1 /  │ │
+   ──────────────────────►│  │ LLM sim  ├──►│  +orderparam├──►│ + pinch  ├──►│  E3 /  │ │
+                         │   │ (step)   │   │  +stylized  │   │  metrics │   │ sprints│ │
+                         │   └──────────┘   └─────────────┘   └──────────┘   └────────┘ │
+                         │        ▼                 ▼                ▼             ▼    │
+                         │   trajectories      NetworkX /        κ, τ_sing    summaries,│
+                         │   (gitignored)      diagnostics       detectors     bundles  │
+                         └──────────────────────────────────────────────────────────────┘
+                                              │
+                                              ▼
+                                    paper/  +  GeomHerd/paper_assets/
 ```
-
-Run experiments and tests **from the repo root** so imports resolve (`GeomHerd.common`, `GeomHerd.experiments`, …).
 
 ## Quick start
 
-Headline E1 (short smoke):
+### 1. Environment
+
+From the **repository root** (imports assume `GeomHerd` on `PYTHONPATH`):
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -U pip
+pip install -r requirements.txt    # core stack (numpy, torch, networkx, …)
+pip install -e .                   # editable `geom-herd` package
+```
+
+Optional extras
+
+```bash
+pip install ".[ml]"     # JAX, GraphRicciCurvature, SB3, wandb, … (large)
+pip install ".[docs]"   # README → PDF helpers (markdown, pymupdf)
+```
+
+### 2. Environment variables (LLM / cloud)
+
+Copy `[.env.example](.env.example)` to `.env` and fill keys as needed. For cheap local runs, `GEOMHERD_LLM_MODE=mock` avoids live LLM calls.
+
+### 3. Smoke the headline experiment
 
 ```bash
 python -m GeomHerd.experiments.e1.E1_lead_time_headtohead --quick
@@ -57,30 +63,65 @@ python -m GeomHerd.experiments.e1.E1_lead_time_headtohead \
   --quick --n-seeds-per-value 5
 ```
 
-Full local pipeline (pytest gate → E1 → Sprint 2/3/4):
+CLI flags and output layout are documented in the module docstring:
+
+`[GeomHerd/experiments/e1/E1_lead_time_headtohead.py](GeomHerd/experiments/e1/E1_lead_time_headtohead.py)`.
+
+### 4. Full local pipeline (tests → E1 → sprints)
 
 ```bash
 bash run_local.sh
 ```
 
-EC2 pipeline (pytest gate → sync → launch instance):
+Environment knobs (see script header): `SKIP_TESTS`, `RUN_E1`, `RUN_SPRINT2`, `RUN_SPRINT3`, `RUN_SPRINT4`, `FOREGROUND`, `PYTHON`.
+
+EC2 variant:
 
 ```bash
 bash run_ec2.sh
 ```
 
-See the docstring in [`GeomHerd/experiments/e1/E1_lead_time_headtohead.py`](GeomHerd/experiments/e1/E1_lead_time_headtohead.py) for flags and output layout.
+## Repository layout
+
+
+| Path                                               | Role                                                                                                                                    |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `[GeomHerd/common/](GeomHerd/common/)`             | Geometry (Ollivier–Ricci), ABM helpers, baselines, forecasting utilities, statistics                                                    |
+| `[GeomHerd/experiments/](GeomHerd/experiments/)`   | **Drivers**: E1/E3, sprint 2–4 runners, calibration, diagnostics, ablations, scaling                                                    |
+| `[GeomHerd/paper_assets/](GeomHerd/paper_assets/)` | Figures, tables, macros, audits, preflight — **paper-facing** outputs                                                                   |
+| `[GeomHerd/configs/](GeomHerd/configs/)`           | YAML experiment configs (`llm_agent.yaml`, E1 variants, Vicsek, …)                                                                      |
+| `[GeomHerd/tests/](GeomHerd/tests/)`               | `pytest` suite (~40 tests)                                                                                                              |
+| `[GeomHerd/data/](GeomHerd/data/)`                 | **Skeleton only** (`.gitkeep`); populate locally or via your ingest pipeline                                                            |
+| `[GeomHerd/results/](GeomHerd/results/)`           | Per-run artefacts (**gitignored**)                                                                                                      |
+| `[GeomHerd/golden/](GeomHerd/golden/)`             | Optional human **τ** labels for LLM cascade onset (`llm_cascades.json`; reserved for `combined_tau_star`, not wired into E1 by default) |
+| `[cloud/](cloud/)`                                 | EC2 launch / sync / teardown helpers                                                                                                    |
+| `[paper/](paper/)`                                 | LaTeX manuscript                                                                                                                        |
+
+
+Sprint-oriented notes:
+
+- `[GeomHerd/experiments/sprint2/sprint2_README.md](GeomHerd/experiments/sprint2/sprint2_README.md)`
+- `[GeomHerd/experiments/sprint3/README.md](GeomHerd/experiments/sprint3/README.md)`
+- `[GeomHerd/experiments/sprint4/README.md](GeomHerd/experiments/sprint4/README.md)`
 
 ## Tests
 
 ```bash
-pytest GeomHerd/tests -q
+pytest GeomHerd/tests -q --strict-markers
 ```
 
-## Configuration
+Optional coverage:
 
-YAML experiment configs live under [`GeomHerd/configs/`](GeomHerd/configs/). Copy or edit a config to point `output_dir` and substrate knobs to your environment.
+```bash
+pytest GeomHerd/tests -q --cov=GeomHerd --cov-report=term-missing
+```
 
-## Citation
+Some tests exercise heavier numerics (e.g. ORC performance); ensure the same `requirements.txt` stack is installed before reporting failures.
 
-If you use this code in academic work, cite the accompanying paper when available and reference this repository URL.
+## Paper & citation
+
+- If you use this code in academic work, cite the accompanying paper when available and include this repository URL.
+
+## License
+
+[MIT](LICENSE) — see `[pyproject.toml](pyproject.toml)` for package metadata and optional dependency groups.
