@@ -1,27 +1,20 @@
-"""Pydantic configuration schema for experiments."""
+"""Experiment configuration.
+
+Plain dataclasses rather than pydantic: one less dependency, and the validation
+these configs need is a handful of explicit checks that are easier to read than
+a schema.
+"""
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import yaml
 
 
-class SubstrateConfig(BaseModel):
-
-    model_config = ConfigDict(extra="forbid")
-
-    name: str
-    n_agents: int = 66
-    n_assets: int = 1
-    horizon: int = 1200
-    sweep_param: str = "kappa_ratio"
-    sweep_values: list[float] = Field(default_factory=lambda: [0.6, 1.2, 1.5, 1.8, 2.4])
-    n_seeds: int = 80
-    extra: dict[str, float | int | str | bool] = Field(default_factory=dict)
-
-
-class AgentGraphRuleConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+@dataclass
+class AgentGraphCfg:
     edge_semantic: str = "action_corr"
     edge_weight: str = "binary"
     window: int = 100
@@ -31,109 +24,169 @@ class AgentGraphRuleConfig(BaseModel):
     top_pct: float = 0.10
 
 
-class CorrelationGraphRuleConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+@dataclass
+class CorrGraphCfg:
     window: int = 100
     threshold: float = 0.3
     weight_fn: str = "abs"
     use_returns: bool = True
 
 
-class CurvatureRuleConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+@dataclass
+class CurvatureCfg:
     method: str = "lp"
     alpha: float = 0.5
     sinkhorn_reg: float = 0.1
     sinkhorn_max_iter: int = 200
 
 
-class SignDecompositionRuleConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+@dataclass
+class SignCfg:
     kappa_plus: float = 0.1
     kappa_minus: float = -0.1
 
 
-class CusumRuleConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+@dataclass
+class CusumCfg:
     direction: str = "up"
     baseline_window: int = 20
     k_sigma: float = 2.0
     h_sigma: float = 4.0
 
 
-class KendallTauRuleConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+@dataclass
+class KendallCfg:
     direction: str = "up"
     baseline_window: int = 20
     tau_window: int = 30
     tau_thresh: float = 0.5
 
 
-class AlarmRuleConfig(BaseModel):
-
-    model_config = ConfigDict(extra="forbid")
-
-    snap_every: int = 50
-    agent_graph: AgentGraphRuleConfig = Field(default_factory=AgentGraphRuleConfig)
-    corr_graph: CorrelationGraphRuleConfig = Field(default_factory=CorrelationGraphRuleConfig)
-    curvature: CurvatureRuleConfig = Field(default_factory=CurvatureRuleConfig)
-    sign_decomposition: SignDecompositionRuleConfig = Field(default_factory=SignDecompositionRuleConfig)
-    cusum: CusumRuleConfig = Field(default_factory=CusumRuleConfig)
-    kendall_tau: KendallTauRuleConfig = Field(default_factory=KendallTauRuleConfig)
+@dataclass
+class AlarmRule:
+    snap_every: int = 10
+    agent_graph: AgentGraphCfg = field(default_factory=AgentGraphCfg)
+    corr_graph: CorrGraphCfg = field(default_factory=CorrGraphCfg)
+    curvature: CurvatureCfg = field(default_factory=CurvatureCfg)
+    sign_decomposition: SignCfg = field(default_factory=SignCfg)
+    cusum: CusumCfg = field(default_factory=CusumCfg)
+    kendall_tau: KendallCfg = field(default_factory=KendallCfg)
 
 
-class BaselineSlate(BaseModel):
+@dataclass
+class SubstrateCfg:
+    name: str = "cws"
+    n_agents: int = 66
+    n_assets: int = 4
+    horizon: int = 1200
+    sweep_param: str = "kappa_ratio"
+    sweep_values: list = field(default_factory=lambda: [0.6, 0.8, 1.2, 1.8, 2.4])
+    n_seeds: int = 80
+    theta_event: float = 0.5
+    extra: dict = field(default_factory=dict)
 
-    model_config = ConfigDict(extra="forbid")
 
-    csad_cck: bool = True
-    lsv: bool = False
-    sandhu: bool = True
-    srinivasan: bool = True
-    lap_csad: bool = True
-    jiang: bool = False
-    aa_mi: bool = False
-
-
-class SeedPolicyConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+@dataclass
+class SeedPolicy:
     master_seed: int = 42
     numpy_thread_limit: int = 1
-    cache_mode: str = "readonly_strict"
-    cache_on_miss: str = "error"
+    cache_mode: str = "readwrite"
+    cache_on_miss: str = "compute"
 
 
-class StatisticsConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    n_bootstrap: int = 10_000
+@dataclass
+class StatsCfg:
+    n_bootstrap: int = 10000
     paired_horizon: int = 50
     co_firing_only: bool = True
+    alpha: float = 0.05
+    permutation_statistic: str = "mean"
 
 
-class ExperimentConfig(BaseModel):
-
-    model_config = ConfigDict(extra="forbid")
-
-    experiment_id: str
+@dataclass
+class ExperimentConfig:
+    experiment_id: str = "E00"
     description: str = ""
-    substrate: SubstrateConfig
-    alarm_rule: AlarmRuleConfig = Field(default_factory=AlarmRuleConfig)
-    baselines: BaselineSlate = Field(default_factory=BaselineSlate)
-    seed_policy: SeedPolicyConfig = Field(default_factory=SeedPolicyConfig)
-    statistics: StatisticsConfig = Field(default_factory=StatisticsConfig)
+    substrate: SubstrateCfg = field(default_factory=SubstrateCfg)
+    alarm_rule: AlarmRule = field(default_factory=AlarmRule)
+    baselines: dict = field(default_factory=lambda: {
+        "csad_cck": True, "lsv": True, "sandhu": True, "srinivasan": True,
+        "lap_csad": True, "jiang": True, "aa_mi": True, "scheffer": True})
+    seed_policy: SeedPolicy = field(default_factory=SeedPolicy)
+    statistics: StatsCfg = field(default_factory=StatsCfg)
 
+    @property
+    def enabled_baselines(self) -> list[str]:
+        return [k for k, v in self.baselines.items() if v]
 
-def load_experiment_config(yaml_path: str) -> ExperimentConfig:
-    import yaml
-    from pathlib import Path
+    def geometry_payload(self) -> dict:
+        """Everything the cached geometry depends on -- and nothing else.
 
-    text = Path(yaml_path).read_text()
-    raw = yaml.safe_load(text)
-    return ExperimentConfig.model_validate(raw)
+        Detector settings are deliberately excluded: re-running detectors over a
+        fixed trace without recomputing geometry is the point of the cache.
+        """
+        s, a = self.substrate, self.alarm_rule
+        return {
+            "substrate": {"name": s.name, "n_agents": s.n_agents, "n_assets": s.n_assets,
+                          "horizon": s.horizon, "sweep_param": s.sweep_param,
+                          "theta_event": s.theta_event, "extra": s.extra},
+            "snap_every": a.snap_every,
+            "agent_graph": asdict(a.agent_graph),
+            "corr_graph": asdict(a.corr_graph),
+            "curvature": asdict(a.curvature),
+            "sign": asdict(a.sign_decomposition),
+            "baselines": sorted(self.enabled_baselines),
+            "master_seed": self.seed_policy.master_seed,
+        }
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @staticmethod
+    def from_dict(d: dict) -> "ExperimentConfig":
+        d = dict(d or {})
+        ar = dict(d.get("alarm_rule", {}) or {})
+        alarm = AlarmRule(
+            snap_every=int(ar.get("snap_every", 10)),
+            agent_graph=AgentGraphCfg(**(ar.get("agent_graph", {}) or {})),
+            corr_graph=CorrGraphCfg(**(ar.get("corr_graph", {}) or {})),
+            curvature=CurvatureCfg(**(ar.get("curvature", {}) or {})),
+            sign_decomposition=SignCfg(**(ar.get("sign_decomposition", {}) or {})),
+            cusum=CusumCfg(**(ar.get("cusum", {}) or {})),
+            kendall_tau=KendallCfg(**(ar.get("kendall_tau", {}) or {})),
+        )
+        return ExperimentConfig(
+            experiment_id=str(d.get("experiment_id", "E00")),
+            description=str(d.get("description", "")),
+            substrate=SubstrateCfg(**(d.get("substrate", {}) or {})),
+            alarm_rule=alarm,
+            baselines=dict(d.get("baselines", {}) or {}),
+            seed_policy=SeedPolicy(**(d.get("seed_policy", {}) or {})),
+            statistics=StatsCfg(**(d.get("statistics", {}) or {})),
+        )
+
+    @staticmethod
+    def load(path: str | Path) -> "ExperimentConfig":
+        with open(path) as f:
+            return ExperimentConfig.from_dict(yaml.safe_load(f))
+
+    def save(self, path: str | Path) -> None:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w") as f:
+            yaml.safe_dump(self.to_dict(), f, sort_keys=False)
+
+    def validate(self) -> list[str]:
+        errs = []
+        s, a = self.substrate, self.alarm_rule
+        if a.agent_graph.window >= s.horizon:
+            errs.append("agent_graph.window must be shorter than the horizon")
+        n_snaps = max(0, (s.horizon - a.agent_graph.window) // a.snap_every + 1)
+        if n_snaps - a.cusum.baseline_window < 10:
+            errs.append(
+                f"only {n_snaps} snapshots but baseline_window={a.cusum.baseline_window}: "
+                "no room left to detect. Lower snap_every or baseline_window.")
+        if not self.substrate.sweep_values:
+            errs.append("sweep_values is empty")
+        if not 0 <= a.curvature.alpha < 1:
+            errs.append("curvature.alpha must be in [0,1)")
+        return errs

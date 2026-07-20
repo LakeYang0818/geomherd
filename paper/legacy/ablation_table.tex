@@ -1,0 +1,24 @@
+\begin{tabular}{lccccc}
+\toprule
+Configuration & Precision & Recall & AUROC & Med.\ lead & 95\% CI \\
+\midrule
+\textbf{Headline} ($\bar{\kappa}_{\mathrm{OR}}^{+}$, $w_t$=binary, LP $W_1$, CUSUM, 80 seeds) & 0.45 & 0.04 & 0.48 & 178 & [71, 407] \\
+\midrule
+\multicolumn{6}{l}{\textit{Detector ablations}} \\
+$\to$ z-score (current production default) & 0.36 & 0.13 & 0.40 & 232 & [-47, 394] \\
+$\to$ CUSUM (Page 1954) & 0.00 & 0.00 & 0.49 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
+$\to$ EWMA (exponentially weighted) & 0.34 & 0.11 & 0.40 & 283 & [77, 424] \\
+$\to$ Kendall-$\tau$ slope-only & 0.00 & 0.00 & 0.48 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
+\addlinespace
+\multicolumn{6}{l}{\textit{Geometry ablations}} \\
+$\to$ $w_t$ cosine (vs binary) & 0.00 & 0.00 & 0.49 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
+$\to$ $T_w$=50 (vs 100) & \textit{n/a} & 0.00 & 0.50 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
+$\to$ $T_w$=200 (vs 100) & 0.48 & 0.22 & 0.42 & 204 & [120, 274] \\
+$\to$ Sinkhorn $W_1$ (vs LP) & 0.00 & 0.00 & 0.49 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
+$\to$ no sign decomposition (abs upward+downward) & 0.00 & 0.00 & 0.49 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
+\addlinespace
+\multicolumn{6}{l}{\textit{Triplet ablations}} \\
+$\to$ remove $\tau_{\text{sing}}$ from triplet & 0.00 & 0.00 & 0.49 & \textit{n/a} & [\textit{n/a}, \textit{n/a}] \\
+\addlinespace
+\bottomrule
+\end{tabular}

@@ -1,125 +1,86 @@
-"""Vicsek (1995) self-propelled particles substrate."""
+"""Vicsek self-propelled particles -- the out-of-domain substrate.
+
+There are no prices here at all, which is the point: the price-graph
+comparators cannot be run on this substrate, so transfer is a *capability*
+claim rather than an accuracy claim.
+
+The alignment/disorder transition in 2D at density ~1 sits near eta ~ 2.9 rad,
+so ``eta_ratio = eta / (2 pi)`` spans it over roughly [0.15, 0.75].
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
+from scipy.spatial import cKDTree
+
+from geomherd.substrates.base import SubstrateOutput
 
 
 @dataclass
 class VicsekParams:
+    n_agents: int = 600
+    horizon: int = 1200
+    eta_ratio: float = 0.15
+    speed: float = 0.15
+    radius: float = 1.0
+    density: float = 1.0
+    n_heading_bins: int = 8
+    eta_critical_ratio: float = 0.38
+    seed: int = 0
 
-    N: int = 600
-    L: float = 24.5
-    v0: float = 0.5
-    r: float = 1.0
-    eta: float = 2.0
-    T: int = 1200
-    dt: float = 1.0
-    n_action_bins: int = 8
-    seed: int | None = None
+    @property
+    def eta(self) -> float:
+        return float(self.eta_ratio * 2.0 * np.pi)
+
+    @property
+    def box(self) -> float:
+        return float(np.sqrt(self.n_agents / self.density))
 
 
 class VicsekSimulator:
+    def __init__(self, params: VicsekParams):
+        self.p = params
 
-    def __init__(self, params: VicsekParams | None = None):
-        self.params = params or VicsekParams()
-        self.rng = np.random.default_rng(self.params.seed)
-        self._init_state()
+    def simulate(self) -> SubstrateOutput:
+        p = self.p
+        rng = np.random.default_rng(p.seed)
+        N, T, L = p.n_agents, p.horizon, p.box
+        pos = rng.uniform(0, L, size=(N, 2))
+        theta = rng.uniform(-np.pi, np.pi, size=N)
 
-    def _init_state(self) -> None:
-        p = self.params
-        self.positions = self.rng.uniform(0.0, p.L, size=(p.N, 2))
-        self.theta = self.rng.uniform(-np.pi, np.pi, size=p.N)
-        self._update_velocities()
-        self._t = 0
-        self._n_cells = max(1, int(np.floor(p.L / p.r)))
-        self._cell_size = p.L / self._n_cells
-        self.theta_history = np.zeros((p.T, p.N), dtype=np.float64)
-        self.position_history = np.zeros((p.T + 1, p.N, 2), dtype=np.float64)
-        self.position_history[0] = self.positions
-        self.polarization_history = np.zeros(p.T, dtype=np.float64)
-        self.action_history = np.zeros((p.T, p.N), dtype=np.int8)
+        actions = np.zeros((T, N), dtype=np.int16)
+        order = np.zeros(T)
+        prev_bin = ((theta + np.pi) / (2 * np.pi) * p.n_heading_bins).astype(np.int16)
 
-    def _update_velocities(self) -> None:
-        self.velocities = self.params.v0 * np.column_stack(
-            [np.cos(self.theta), np.sin(self.theta)],
+        for t in range(T):
+            tree = cKDTree(pos, boxsize=L)
+            pairs = tree.query_pairs(p.radius, output_type="ndarray")
+            sx, sy = np.cos(theta), np.sin(theta)
+            ax, ay = sx.copy(), sy.copy()
+            if pairs.size:
+                i, j = pairs[:, 0], pairs[:, 1]
+                np.add.at(ax, i, sx[j]); np.add.at(ay, i, sy[j])
+                np.add.at(ax, j, sx[i]); np.add.at(ay, j, sy[i])
+            theta = np.arctan2(ay, ax) + p.eta * (rng.random(N) - 0.5)
+            pos = (pos + p.speed * np.column_stack([np.cos(theta), np.sin(theta)])) % L
+
+            b = (((theta + np.pi) / (2 * np.pi) * p.n_heading_bins).astype(int)
+                 % p.n_heading_bins).astype(np.int16)
+            # An action is a *change* of heading sector, so a static flock emits
+            # no actions and cannot manufacture agreement by standing still.
+            actions[t] = np.where(b != prev_bin, b + 1, 0)
+            prev_bin = b
+            order[t] = float(np.hypot(np.cos(theta).mean(), np.sin(theta).mean()))
+
+        return SubstrateOutput(
+            actions=actions,
+            order_parameter=order,
+            prices=None,
+            returns=None,
+            trades=None,
+            meta={"substrate": "vicsek", "eta_ratio": p.eta_ratio, "eta": p.eta,
+                  "seed": p.seed,
+                  "supercritical": bool(p.eta_ratio < p.eta_critical_ratio)},
         )
-
-    def _build_cell_list(self) -> dict[tuple[int, int], list[int]]:
-        coords = (self.positions / self._cell_size).astype(int)
-        coords = np.mod(coords, self._n_cells)
-        cells: dict[tuple[int, int], list[int]] = {}
-        for i, (cx, cy) in enumerate(coords):
-            cells.setdefault((int(cx), int(cy)), []).append(i)
-        return cells
-
-    def _neighbour_indices(
-        self,
-        cells: dict[tuple[int, int], list[int]],
-    ) -> list[np.ndarray]:
-        p = self.params
-        N = p.N
-        coords = (self.positions / self._cell_size).astype(int)
-        coords = np.mod(coords, self._n_cells)
-        nbrs: list[np.ndarray] = [np.array([], dtype=int)] * N
-        for i in range(N):
-            cx, cy = int(coords[i, 0]), int(coords[i, 1])
-            candidates: list[int] = []
-            for dx in (-1, 0, 1):
-                for dy in (-1, 0, 1):
-                    key = ((cx + dx) % self._n_cells, (cy + dy) % self._n_cells)
-                    if key in cells:
-                        candidates.extend(cells[key])
-            if not candidates:
-                nbrs[i] = np.array([i], dtype=int)
-                continue
-            cand_arr = np.asarray(candidates, dtype=int)
-            d = self.positions[cand_arr] - self.positions[i]
-            d -= p.L * np.round(d / p.L)
-            mask = np.einsum("ij,ij->i", d, d) <= p.r * p.r
-            nbrs[i] = cand_arr[mask]
-        return nbrs
-
-    def _heading_to_action(self, theta: np.ndarray) -> np.ndarray:
-        n_bins = self.params.n_action_bins
-        bin_idx = np.floor((theta + np.pi) / (2 * np.pi) * n_bins).astype(np.int64)
-        bin_idx = np.clip(bin_idx, 0, n_bins - 1)
-        return bin_idx.astype(np.int8) - (n_bins // 2)
-
-    def _step_timestep(self, t: int) -> None:
-        p = self.params
-        cells = self._build_cell_list()
-        nbrs = self._neighbour_indices(cells)
-        new_theta = np.zeros_like(self.theta)
-        for i in range(p.N):
-            ix = nbrs[i]
-            if len(ix) == 0:
-                new_theta[i] = self.theta[i]
-                continue
-            mean_sin = float(np.sin(self.theta[ix]).mean())
-            mean_cos = float(np.cos(self.theta[ix]).mean())
-            new_theta[i] = np.arctan2(mean_sin, mean_cos)
-        noise = self.rng.uniform(-p.eta / 2.0, p.eta / 2.0, size=p.N)
-        self.theta = (new_theta + noise + np.pi) % (2 * np.pi) - np.pi
-
-        self._update_velocities()
-        self.positions = (self.positions + self.velocities * p.dt) % p.L
-        phi = float(np.linalg.norm(self.velocities.sum(axis=0)) / (p.N * p.v0))
-
-        self.theta_history[t] = self.theta
-        self.position_history[t + 1] = self.positions
-        self.polarization_history[t] = phi
-        self.action_history[t] = self._heading_to_action(self.theta)
-
-    def simulate(self) -> dict[str, Any]:
-        for t in range(self.params.T):
-            self._step_timestep(t)
-        return {
-            "actions": self.action_history,
-            "positions": self.position_history,
-            "polarization": self.polarization_history,
-            "theta_history": self.theta_history,
-        }

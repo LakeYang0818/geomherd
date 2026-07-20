@@ -1,32 +1,28 @@
-"""E02 -- lead time on CWS, recall-oriented operating point (NEW rebuttal)."""
+#!/usr/bin/env python3
+"""Lead time on CWS at the recall-oriented operating point (0.5, 2.0). This is the power fix for the paired comparison.
 
-from __future__ import annotations
-
+Claim served: C1 C5
+"""
 import argparse
 import sys
 from pathlib import Path
 
-from geomherd.pipelines import run_experiment
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from geomherd.experiments.common import add_common_args, load_config
+from geomherd.experiments import lead_time as impl
+
+HERE = Path(__file__).resolve().parent
 
 
-def main(argv: list[str] | None = None) -> int:
+def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--config", type=Path,
-                    default=Path(__file__).parent / "config.yaml")
-    ap.add_argument("--output", type=Path,
-                    default=Path("results/E02_lead_time_cws_recall"))
-    ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--n-workers", type=int, default=None)
-    ap.add_argument("--macros-dir", type=Path, default=Path("paper/auto"))
-    args = ap.parse_args(argv)
-    return run_experiment(
-        config_path=args.config,
-        output_dir=args.output,
-        smoke=args.smoke,
-        n_workers=args.n_workers,
-        macros_dir=args.macros_dir,
-    )
+    add_common_args(ap)
+
+    args = ap.parse_args()
+    cfg = load_config(args, str(HERE / "config.yaml"))
+    impl.run_recall(cfg, args, exp_id="E02_lead_time_cws_recall")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

@@ -1,66 +1,53 @@
-"""Abstract base for change-point detectors."""
+"""Sequential detectors.
+
+A detector is causal: its decision at snapshot t depends only on the signal up
+to t. That is what makes a measured lead an anticipation claim rather than a
+coincidence claim.
+"""
 
 from __future__ import annotations
 
 import abc
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
 
 @dataclass
 class DetectorResult:
-
     alarm_idx: int | None
-    statistic_trace: np.ndarray | None = None
-    threshold: float | None = None
-    note: str | None = None
+    statistic_trace: np.ndarray
+    threshold: float = float("nan")
+    baseline_mean: float = float("nan")
+    baseline_sigma: float = float("nan")
+    meta: dict = field(default_factory=dict)
+
+    @property
+    def fired(self) -> bool:
+        return self.alarm_idx is not None
 
 
 class AbstractDetector(abc.ABC):
-
-    direction: str = "up"
-    baseline_window: int = 200
-
-    def __init__(self, direction: str = "up", baseline_window: int = 200):
-        if direction not in ("up", "down", "abs"):
-            raise ValueError(
-                f"direction must be 'up', 'down', or 'abs'; got {direction!r}"
-            )
-        self.direction = direction
+    def __init__(self, baseline_window: int = 20):
         self.baseline_window = int(baseline_window)
-        self._mu: float = float("nan")
-        self._sigma: float = float("nan")
-        self._fitted = False
+        self.mu = float("nan")
+        self.sigma = float("nan")
 
-    def fit_baseline(self, trace: np.ndarray) -> None:
-        trace = np.asarray(trace, dtype=np.float64)
-        if trace.size < self.baseline_window:
-            return
-        base = trace[: self.baseline_window]
-        finite = base[np.isfinite(base)]
-        if finite.size < max(4, self.baseline_window // 4):
-            return
-        self._mu = float(finite.mean())
-        sd = float(finite.std(ddof=1))
-        self._sigma = max(sd, 1e-12)
-        self._fitted = True
-
-    @property
-    def baseline_mu(self) -> float:
-        return self._mu
-
-    @property
-    def baseline_sigma(self) -> float:
-        return self._sigma
+    def fit_baseline(self, trace: np.ndarray) -> "AbstractDetector":
+        x = np.asarray(trace, dtype=float)
+        b = x[: self.baseline_window]
+        b = b[np.isfinite(b)]
+        if b.size < 2:
+            self.mu, self.sigma = 0.0, 1.0
+            return self
+        self.mu = float(b.mean())
+        s = float(b.std(ddof=1))
+        scale = float(np.nanstd(x[np.isfinite(x)])) if np.any(np.isfinite(x)) else 0.0
+        # A flat baseline means "no variation seen yet", not infinite sensitivity.
+        if not np.isfinite(s) or s < 1e-9 * max(scale, 1e-12):
+            s = scale
+        self.sigma = s if s > 1e-12 else 1e-12
+        return self
 
     @abc.abstractmethod
-    def detect(self, trace: np.ndarray) -> DetectorResult:
-        ...
-
-    def compute_alarm_t(self, trace: np.ndarray) -> int | None:
-        if not self._fitted:
-            self.fit_baseline(trace)
-        if not self._fitted:
-            return None
-        return self.detect(trace).alarm_idx
+    def detect(self, trace: np.ndarray) -> DetectorResult: ...

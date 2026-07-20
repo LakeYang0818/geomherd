@@ -1,111 +1,78 @@
 # GeomHerd
 
-Forward-looking herding quantification via Ricci flow geometry on agent
-interaction graphs in multi-agent financial simulators.
+A measurement instrument for emergent coordination in multi-agent systems.
 
-## What is this
+GeomHerd reads a simulation's **action stream**, builds a time-varying
+agent-interaction graph (agents linked when they act alike), and measures the
+**Ollivier-Ricci curvature** of that graph. Positive curvature marks a
+tightening herd; negative curvature marks the bridges along which a shock
+propagates. Those curvature signals feed sequential detectors that emit a
+timestamped alarm.
 
-GeomHerd is the geometric early-warning pipeline behind the paper
-*"GeomHerd: A Forward-looking Herding Quantification via Ricci Flow Geometry
-on Agent Interactive Simulations."* The library:
-
-- builds dynamic agent-interaction graphs from action streams produced by
-  agent-based models (CWS Cividino-Sornette, Vicsek, LLM-driven), or from
-  real-world disclosure data (13F-style fund holdings);
-- computes discrete Ollivier-Ricci curvature with exact 1-Wasserstein via
-  linear programming, plus a Sinkhorn fallback for very large graphs;
-- decomposes the curvature into a herding-side scalar `kappa_pos_mean` and
-  a contagion-side scalar `beta_minus`, each fed into a one-sided CUSUM
-  detector OR-combined with a Kendall-tau slope test;
-- evaluates the resulting alarms against a slate of seven price-graph and
-  trading-flow baselines (CSAD, LSV, Sandhu, Srinivasan, Lap-CSAD, Jiang,
-  AA-MI), with paired-bootstrap lead-time differences on co-firing
-  trajectories.
+The claim under test is that this alarm fires **before** price-based detectors,
+because the agent graph is causally upstream of prices.
 
 ## Install
 
 ```bash
-git clone https://github.com/geomherd-contributors/geomherd.git
-cd geomherd
-pip install -e ".[dev,figures]"
+python -m venv .venv && source .venv/bin/activate
+pip install -e .
 ```
 
-For the optional substrates and forecasting head:
+`POT` is a **hard dependency for realistic runtimes**. Without it the exact
+SciPy transport fallback keeps every number correct but runs roughly 20-50x
+slower. Confirm it loaded:
 
 ```bash
-pip install -e ".[dev,figures,forecasting,substrates_llm]"
+python -c "from geomherd.geometry import has_pot; print('POT:', has_pot())"
 ```
 
-The hard dependencies install fine on Linux and macOS. The `forecasting`
-extra pulls PyTorch; the `substrates_llm` extra pulls boto3 for AWS Bedrock
-access.
+## The one thing to understand
 
-## Quickstart
+Geometry is computed **once** per (sweep value, seed) and cached. Every
+experiment, every operating point and every table is a cheap functional of that
+cache. The cache key hashes the substrate, the graph kernel and the curvature
+settings, but deliberately **not** the detector settings -- so re-running a
+detector sweep costs seconds, not hours.
 
-```python
-import numpy as np
-from geomherd.geometry import AgentGraphConfig, agent_graph_trajectory
-from geomherd.detectors import OneSidedCUSUM
-
-rng = np.random.default_rng(42)
-T, N = 600, 30
-actions = rng.choice([-1, 0, 1], size=(T, N))
-
-traj = agent_graph_trajectory(
-    actions,
-    snap_every=10,
-    cfg=AgentGraphConfig(edge_semantic="action_corr",
-                         edge_weight="binary",
-                         window=100,
-                         sparsification="threshold",
-                         threshold=0.5),
-)
-
-detector = OneSidedCUSUM(direction="up", baseline_window=20,
-                         k_sigma=2.0, h_sigma=4.0)
-detector.fit_baseline(traj["kappa_pos_mean"])
-alarm_idx = detector.detect(traj["kappa_pos_mean"])
-print(f"alarm at snapshot {alarm_idx} (t = {traj['snap_times'][alarm_idx]})")
+```
+substrate -> actions -> agent graph -> curvature -> CACHE -> detectors -> tables
+                                                      ^
+                                        the only expensive step
 ```
 
-## Documentation
-
-Long-form markdown under `docs/` and each `experiments/E*/README.md` are **not tracked in git** (see `.gitignore`); keep local copies for maintainer notes. The root `README.md` stays the public quickstart.
-
-## Run everything (train + tests)
-
-The single end-to-end driver is `run.sh` at the repo root. Each section in
-the script is fenced by a banner comment and can be skipped via env vars or
-by commenting out the block:
+## Quick start
 
 ```bash
-bash run.sh                       # default: install + tests + smoke E01-E20 + verify
-QUICK=0 bash run.sh               # full-scale (slow; multi-hour)
-N_WORKERS=8 bash run.sh           # parallelism for the experiment loop
-ONLY="E01 E04 E15" bash run.sh    # subset of experiments
-SKIP_INSTALL=1 SKIP_TESTS=1 bash run.sh   # only run experiments + verify
+python scripts/selftest.py                                   # ~40s, no pytest needed
+python experiments/E01_lead_time_cws/run.py --smoke           # ~3 min, wiring check
+python scripts/build_cache.py --workers 8                     # the expensive step
+python experiments/E01_lead_time_cws/run.py --workers 8       # seconds, off the cache
+python scripts/run_gate.py                                    # claim ledger, exits non-zero on failure
 ```
 
-## Tests only
+See `docs/RUNBOOK.md` for the full ordered sequence with wall-clock estimates.
 
-```bash
-pytest                              # full unit suite
-pytest tests/data_integrity         # placeholder-leak guards
-pytest -m "not slow"                # skip slow tests
-pytest --cov=geomherd               # coverage
-```
+## Layout
 
-## Reproducing the paper
+| Path | What lives there |
+|---|---|
+| `geomherd/geometry/` | transport, Ollivier-Ricci, agent graph, sign decomposition, Ricci flow |
+| `geomherd/substrates/` | CWS multi-asset market, Vicsek flocking |
+| `geomherd/detectors/` | CUSUM, Kendall-tau, z-score, EWMA, Scheffer CSD |
+| `geomherd/baselines/` | eight comparators behind a declarative registry |
+| `geomherd/statistics/` | bootstrap, exact permutation, Holm, AUROC, HAC and cluster-robust SE |
+| `geomherd/cache/` | the content-hashed trace cache |
+| `geomherd/evaluation/` | lead, recall, FAR, ARL0, score-AUROC, paired tests |
+| `geomherd/experiments/` | experiment implementations |
+| `experiments/E*/` | one directory per experiment: config, runner, README |
+| `docs/` | runbook, decisions, results log |
 
-After re-running the experiments (via `run.sh` above), every macro under
-`paper/auto/*.tex` will have a sibling `.provenance.json` recording the seeds,
-config hash, and code commit. To diff a regenerated macro against a
-committed legacy bundle:
+## Invariants
 
-```bash
-python -m geomherd.verify.against_legacy --experiment E01
-```
-
-## License
-
-MIT. See `LICENSE`.
+1. One geometry pass, many detectors.
+2. `d(i,j) = w(i,j)` -- similarity **is** distance. Reversing it inverts the signal.
+3. AUROC on a continuous score, never on a binarised alarm.
+4. Exact sign-flip permutation p-values, Holm-corrected across the baseline family.
+5. Every emitted macro carries a provenance sidecar. No hard-coded results.
+6. Deterministic replay from a master seed; one numpy thread per trajectory.

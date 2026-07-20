@@ -1,113 +1,31 @@
 [build-system]
-requires = ["setuptools>=64", "setuptools-scm>=8"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "geomherd"
-version = "1.0.0"
-description = "Forward-looking herding quantification via Ricci flow geometry on agent interaction graphs."
+version = "2.0.0"
+description = "Forward-looking herding quantification via Ricci-flow geometry on agent interaction graphs"
 readme = "README.md"
-license = { file = "LICENSE" }
 requires-python = ">=3.10"
-authors = [
-    { name = "GeomHerd contributors" },
-]
-keywords = [
-    "agent-based-models",
-    "discrete-curvature",
-    "early-warning-signals",
-    "herding",
-    "ollivier-ricci",
-    "ricci-flow",
-    "systemic-risk",
-]
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
-    "Operating System :: POSIX :: Linux",
-    "Operating System :: MacOS",
-    "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Topic :: Scientific/Engineering :: Mathematics",
-    "Topic :: Scientific/Engineering :: Information Analysis",
-]
+license = {text = "MIT"}
 dependencies = [
-    "networkx>=3.0",
     "numpy>=1.24",
-    "pandas>=2.0",
     "POT>=0.9",
-    "pydantic>=2.0",
-    "PyYAML>=6.0",
     "scipy>=1.11",
+    "pandas>=2.0",
+    "pyyaml>=6.0",
+    "networkx>=3.0",
 ]
 
 [project.optional-dependencies]
-forecasting = [
-    "torch>=2.0",
-]
-substrates_llm = [
-    "boto3>=1.28",
-]
-figures = [
-    "matplotlib>=3.7",
-]
-dev = [
-    "black>=24.0",
-    "mypy>=1.8",
-    "pytest>=7.4",
-    "pytest-cov>=4.1",
-    "pytest-xdist>=3.5",
-    "ruff>=0.5",
-]
-
-[project.urls]
-Documentation = "https://github.com/geomherd-contributors/geomherd"
-Source = "https://github.com/geomherd-contributors/geomherd"
+fast = ["POT>=0.9"]
+figures = ["matplotlib>=3.7"]
+dev = ["pytest>=7.4", "pytest-cov>=4.1"]
 
 [tool.setuptools.packages.find]
 include = ["geomherd*"]
-exclude = ["tests*", "experiments*", "archive*"]
-
-[tool.setuptools.package-data]
-geomherd = ["py.typed"]
 
 [tool.pytest.ini_options]
-minversion = "7.4"
 testpaths = ["tests"]
-python_files = ["test_*.py"]
-python_classes = ["Test*"]
-python_functions = ["test_*"]
-addopts = [
-    "-q",
-    "--strict-markers",
-    "--strict-config",
-]
-markers = [
-    "slow: tests that take more than ~5 seconds",
-    "integration: tests that exercise multiple modules end-to-end",
-    "regression: tests that compare against legacy bundles",
-    "requires_pot: requires Python Optimal Transport (`pip install POT`)",
-    "requires_torch: requires PyTorch",
-    "requires_boto3: requires boto3 / network access",
-]
-
-[tool.ruff]
-line-length = 100
-target-version = "py310"
-
-[tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "N", "ANN", "RUF"]
-ignore = ["ANN101", "ANN102", "ANN401"]
-
-[tool.ruff.lint.per-file-ignores]
-"tests/**" = ["ANN", "S101"]
-
-[tool.mypy]
-python_version = "3.10"
-strict = true
-warn_unreachable = true
-disallow_untyped_decorators = false
-plugins = ["pydantic.mypy"]
+markers = ["slow: long-running tests"]

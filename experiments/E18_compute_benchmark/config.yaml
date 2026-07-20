@@ -1,5 +1,5 @@
 experiment_id: E18
-description: 'REBUTTAL: per-cell wall-clock for App C runtime table.'
+description: Per-snapshot wall clock across (N, density, transport method).
 substrate:
   name: cws
   n_agents: 66
@@ -7,17 +7,22 @@ substrate:
   horizon: 1200
   sweep_param: kappa_ratio
   sweep_values:
+  - 0.6
+  - 0.8
+  - 1.2
+  - 1.5
   - 1.8
-  n_seeds: 1
+  n_seeds: 80
+  theta_event: 0.5
   extra: {}
 alarm_rule:
-  snap_every: 50
+  snap_every: 20
   agent_graph:
     edge_semantic: action_corr
     edge_weight: binary
     window: 100
     sparsification: threshold
-    threshold: 0.5
+    threshold: 0.25
     knn_k: 20
     top_pct: 0.1
   corr_graph:
@@ -35,28 +40,31 @@ alarm_rule:
     kappa_minus: -0.1
   cusum:
     direction: up
-    baseline_window: 20
+    baseline_window: 10
     k_sigma: 2.0
     h_sigma: 4.0
   kendall_tau:
     direction: up
-    baseline_window: 20
+    baseline_window: 10
     tau_window: 30
     tau_thresh: 0.5
 baselines:
   csad_cck: true
-  lsv: false
+  lsv: true
   sandhu: true
   srinivasan: true
   lap_csad: true
-  jiang: false
-  aa_mi: false
+  jiang: true
+  aa_mi: true
+  scheffer: true
 seed_policy:
   master_seed: 42
   numpy_thread_limit: 1
-  cache_mode: readonly_strict
-  cache_on_miss: error
+  cache_mode: readwrite
+  cache_on_miss: compute
 statistics:
   n_bootstrap: 10000
   paired_horizon: 50
   co_firing_only: true
+  alpha: 0.05
+  permutation_statistic: mean

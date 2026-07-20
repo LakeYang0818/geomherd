@@ -1,192 +1,146 @@
-"""Cividino, Westphal & Sornette (2023) O(n) vector ABM with phase transitions."""
+"""Cividino-Westphal-Sornette continuous-spin multi-asset market.
+
+Noise traders hold opinion vectors on the unit sphere S^{n-1} (their allocation
+across n assets) and update them by Metropolis moves under
+
+    H = -(kappa/N) sum_{i<j} sigma_i . sigma_j - sum_i h_i . sigma_i
+
+In the mean-field limit with beta = 1 the transition sits at kappa_c = n_assets,
+so ``kappa_ratio`` is literally kappa/kappa_c and ratio > 1 is supercritical.
+
+The contagion channel is the *cautious* agent: fundamentalists rebalancing away
+from an asset the noise traders have bid up push the other assets up, which
+recruits noise traders there.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
 
 import numpy as np
+
+from geomherd.substrates.base import SubstrateOutput
 
 
 @dataclass
 class CwsParams:
-
-    N_noise: int = 500
-    N_fund: int = 50
+    n_noise: int = 66
+    n_fund: int = 6
     n_assets: int = 4
-    T: int = 5000
-    kappa: float = 3.92
+    horizon: int = 1200
+    kappa_ratio: float = 1.8
     beta: float = 1.0
-    kappa_dynamic: bool = True
-    kappa_mu: float = 3.92
-    kappa_eta: float = 0.11
-    kappa_sigma: float = 0.19
-    theta: float = 0.95
-    alpha_mom: float = 1.0
-    alpha_fund: float = 0.1
-    gamma: float = 2.0
-    dividend_growth: float = 1.6e-4
-    dividend_vol: float = 1.6e-5
-    initial_price: float = 100.0
-    market_depth: float = 1.0
-    p_to_riskfree: float = 0.199375
-    p_to_risky: float = 0.200625
-    n_metropolis_steps: int = 20
-    seed: int | None = None
-    coupling_scales: np.ndarray | None = None
-    noise_scales: np.ndarray | None = None
-    snapshot_every: int = 100
+    proposal_scale: float = 0.08
+    update_fraction: float = 0.5
+    trade_threshold: float = 0.003
+    field_momentum: float = 0.15
+    field_fundamental: float = 0.05
+    idiosyncratic: float = 0.08
+    market_depth: float = 12.0
+    fund_gamma: float = 0.6
+    rebalance_band: float = 0.05
+    action_mode: str = "position"
+    seed: int = 0
 
     @property
-    def kappa_c(self) -> float:
-        return float(self.n_assets)
+    def kappa(self) -> float:
+        return float(self.kappa_ratio * self.n_assets)
+
+
+def _normalise(X: np.ndarray) -> np.ndarray:
+    n = np.linalg.norm(X, axis=-1, keepdims=True)
+    n[n == 0] = 1.0
+    return X / n
 
 
 class CwsSimulator:
+    def __init__(self, params: CwsParams):
+        self.p = params
 
-    def __init__(self, params: CwsParams | None = None):
-        self.params = params or CwsParams()
-        self.rng = np.random.default_rng(self.params.seed)
-        self.n = self.params.n_assets
-        self._initialize()
+    def simulate(self) -> SubstrateOutput:
+        p = self.p
+        rng = np.random.default_rng(p.seed)
+        N, n_a, T = p.n_noise, p.n_assets, p.horizon
 
-    def _init_scales(self) -> None:
-        p = self.params
-        n = p.N_noise
-        if p.coupling_scales is None:
-            self.coupling_scales = np.ones(n, dtype=float)
-        else:
-            c = np.asarray(p.coupling_scales, dtype=float).reshape(-1)
-            if c.shape[0] != n:
-                raise ValueError(f"coupling_scales must have length N_noise={n}, got {c.shape[0]}")
-            self.coupling_scales = c
-        if p.noise_scales is None:
-            self.noise_scales = np.ones(n, dtype=float)
-        else:
-            s = np.asarray(p.noise_scales, dtype=float).reshape(-1)
-            if s.shape[0] != n:
-                raise ValueError(f"noise_scales must have length N_noise={n}, got {s.shape[0]}")
-            self.noise_scales = s
+        sigma = _normalise(rng.normal(size=(N, n_a)))
+        prices = np.ones(n_a) * 100.0
+        fundamental = prices.copy()
+        target_w = np.ones(n_a) / n_a
+        fund_hold = np.ones((p.n_fund, n_a)) * 100.0 / n_a
 
-    def _initialize(self) -> None:
-        p = self.params
-        v = self.rng.standard_normal((p.N_noise, self.n))
-        self.spins = v / np.linalg.norm(v, axis=1, keepdims=True).clip(min=1e-10)
-        self.active = np.ones(p.N_noise, dtype=bool)
-        self.prices = np.full(self.n, p.initial_price)
-        self.fundamentals = np.full(self.n, p.initial_price)
-        self.momentum = np.zeros(self.n)
-        self.kappa_t = p.kappa
+        actions = np.zeros((T, N), dtype=np.int16)
+        trades = np.zeros((T, N, n_a), dtype=np.float32)
+        price_path = np.zeros((T, n_a))
+        returns = np.zeros((T, n_a))
+        order = np.zeros(T)
+        prev_ret = np.zeros(n_a)
 
-        self.price_history = np.zeros((p.T + 1, self.n))
-        self.price_history[0] = self.prices.copy()
-        self.return_history = np.zeros((p.T, self.n))
-        self.kappa_history = np.zeros(p.T)
-        self.demand_history = np.zeros((p.T, self.n))
-        self.action_history = np.zeros((p.T, p.N_noise), dtype=np.int8)
-        self._init_scales()
+        kappa = p.kappa
+        for t in range(T):
+            mbar = sigma.mean(axis=0)
+            h = (p.field_momentum * prev_ret
+                 + p.field_fundamental * (fundamental - prices) / prices)
+            m = kappa * mbar[None, :] + h[None, :]
+            m = m + p.idiosyncratic * rng.normal(size=(N, n_a))
 
-    def _update_kappa(self) -> None:
-        if not self.params.kappa_dynamic:
-            return
-        p = self.params
-        v = self.rng.standard_normal()
-        self.kappa_t = max(
-            0.01, self.kappa_t + p.kappa_eta * (p.kappa_mu - self.kappa_t) + p.kappa_sigma * v,
-        )
+            upd = rng.random(N) < p.update_fraction
+            prop = _normalise(sigma + p.proposal_scale * rng.normal(size=(N, n_a)))
+            dH = -np.einsum("ij,ij->i", m, prop - sigma)
+            accept = upd & (rng.random(N) < np.exp(np.clip(-p.beta * dH, -50, 0)))
 
-    def _metropolis_sweep(self, h: np.ndarray) -> None:
-        p = self.params
-        N = p.N_noise
+            delta = np.where(accept[:, None], prop - sigma, 0.0)
+            sigma = np.where(accept[:, None], prop, sigma)
 
-        active_mask = self.active
-        active_spins = self.spins[active_mask]
-        n_active = active_spins.shape[0]
-        if n_active < 2:
-            return
-
-        mean_spin = np.mean(active_spins, axis=0)
-        for i in range(N):
-            if not self.active[i]:
-                continue
-            m_i = self.kappa_t * self.coupling_scales[i] * mean_spin + h
-            perturbation = self.rng.standard_normal(self.n) * 0.15 * self.noise_scales[i]
-            sigma_new = self.spins[i] + perturbation
-            norm = np.linalg.norm(sigma_new)
-            if norm < 1e-10:
-                continue
-            sigma_new /= norm
-
-            delta_spin = sigma_new - self.spins[i]
-            delta_E = -float(np.dot(m_i, delta_spin))
-            if delta_E < 0 or self.rng.random() < np.exp(-delta_E):
-                self.spins[i] = sigma_new
-
-    def _switch_activity(self) -> None:
-        p = self.params
-        for i in range(p.N_noise):
-            if self.active[i]:
-                if self.rng.random() < p.p_to_riskfree:
-                    self.active[i] = False
+            trades[t] = delta
+            if p.action_mode == "trade":
+                # Direction of the largest position change.
+                big = np.abs(delta).max(axis=1)
+                k = np.abs(delta).argmax(axis=1)
+                act = np.where(big > p.trade_threshold,
+                               np.sign(delta[np.arange(N), k]) * (k + 1), 0)
             else:
-                if self.rng.random() < p.p_to_risky:
-                    self.active[i] = True
-                    v = self.rng.standard_normal(self.n)
-                    self.spins[i] = v / max(np.linalg.norm(v), 1e-10)
+                # The agent's *position decision*: which asset it is dominantly
+                # long or short. Trade-derived actions go silent exactly when the
+                # population orders -- an aligned agent has nothing left to trade
+                # -- so the herding signal would vanish at the moment of interest.
+                # A holdings-style encoding is also what disclosure data reveals.
+                k = np.abs(sigma).argmax(axis=1)
+                act = np.sign(sigma[np.arange(N), k]) * (k + 1)
+            actions[t] = act.astype(np.int16)
 
-    def _fundamentalist_demand(self) -> np.ndarray:
-        p = self.params
-        total_demand = np.zeros(self.n)
-        expected_excess = (self.fundamentals - self.prices) / np.maximum(self.prices, 1e-6)
-        for _ in range(p.N_fund):
-            demand = expected_excess / (p.gamma * 0.02 ** 2)
-            demand = np.clip(demand, -10, 10)
-            total_demand += demand * 0.01
-        return total_demand
+            demand = delta.sum(axis=0)
 
-    def _step_timestep(self, t: int) -> np.ndarray:
-        p = self.params
-        if t < 0 or t >= p.T:
-            raise IndexError(f"timestep t={t} out of range [0, {p.T})")
-        self._update_kappa()
-        self.kappa_history[t] = self.kappa_t
+            # Fundamentalists: value tilt plus band rebalancing, the channel that
+            # turns one asset's bubble into pressure on the others.
+            if p.n_fund > 0:
+                mis = (fundamental - prices) / prices
+                fq = p.fund_gamma * mis
+                wealth = fund_hold.sum(axis=1, keepdims=True)
+                wealth[wealth == 0] = 1.0
+                w = fund_hold / wealth
+                dev = w - target_w[None, :]
+                reb = np.where(np.abs(dev) > p.rebalance_band, -dev, 0.0)
+                fq_tot = (fq[None, :] + reb).sum(axis=0)
+                fund_hold = np.clip(fund_hold * (1.0 + 0.01 * (fq[None, :] + reb)), 0.0, None)
+                demand = demand + fq_tot
 
-        misalignment = (self.fundamentals - self.prices) / np.maximum(self.prices, 1e-6)
-        h = p.alpha_mom * self.momentum + p.alpha_fund * misalignment
+            r = demand / (p.market_depth * max(N, 1) / N * N / N + 1e-12) / p.market_depth
+            r = np.clip(r, -0.25, 0.25)
+            prices = prices * np.exp(r)
+            fundamental = fundamental * np.exp(0.0005 * rng.normal(size=n_a))
 
-        for _ in range(p.n_metropolis_steps):
-            self._metropolis_sweep(h)
-        self._switch_activity()
+            price_path[t] = prices
+            returns[t] = r
+            prev_ret = r
+            order[t] = float(np.linalg.norm(sigma.mean(axis=0)))
 
-        self.action_history[t] = (
-            np.sign(self.spins[:, 0]).astype(np.int8) * self.active.astype(np.int8)
+        return SubstrateOutput(
+            actions=actions,
+            order_parameter=order,
+            prices=price_path,
+            returns=returns,
+            trades=trades,
+            meta={"substrate": "cws", "kappa_ratio": p.kappa_ratio,
+                  "kappa": kappa, "kappa_c": float(n_a), "seed": p.seed,
+                  "supercritical": bool(p.kappa_ratio > 1.0)},
         )
-
-        active_spins = self.spins[self.active]
-        noise_demand = np.sum(active_spins, axis=0) if len(active_spins) > 0 else np.zeros(self.n)
-        fund_demand = self._fundamentalist_demand()
-        total_demand = noise_demand + fund_demand
-        n_total = p.N_noise + p.N_fund
-        returns = total_demand / (p.market_depth * n_total)
-
-        self.return_history[t] = returns
-        self.demand_history[t] = total_demand
-        self.prices *= np.exp(returns)
-        self.price_history[t + 1] = self.prices.copy()
-
-        self.fundamentals *= np.exp(
-            p.dividend_growth + self.rng.standard_normal(self.n) * p.dividend_vol,
-        )
-        self.momentum = p.theta * self.momentum + (1 - p.theta) * returns
-        return returns
-
-    def simulate(self) -> dict[str, Any]:
-        for t in range(self.params.T):
-            self._step_timestep(t)
-        return {
-            "actions": self.action_history,
-            "prices": self.price_history,
-            "returns": self.return_history,
-            "kappa_history": self.kappa_history,
-            "demand_history": self.demand_history,
-        }

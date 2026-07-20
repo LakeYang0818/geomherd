@@ -1,192 +1,132 @@
-"""Per-trajectory pipeline."""
+"""One trajectory -> one cached trace.
+
+This is the only place geometry is computed. Everything downstream reads the
+cache. Adding a detector, an operating point or a table must never bring us
+back here.
+"""
 
 from __future__ import annotations
 
-from typing import Any
-
 import numpy as np
 
-from geomherd.baselines import (
-    AaMiConfig, CsadCckConfig, JiangConfig, LapCsadConfig,
-    LsvConfig, SandhuConfig, SrinivasanConfig,
-    aa_mi_alarm, csad_cck_alarm, jiang_alarm, lap_csad_alarm,
-    lsv_alarm, sandhu_alarm, srinivasan_alarm,
-)
-from geomherd.detectors import OneSidedCUSUM
-from geomherd.geometry import (
-    AgentGraphConfig,
-    CorrelationGraphConfig,
-    OllivierRicciCurvature,
+from geomherd.baselines import get as get_baseline
+from geomherd.baselines import runnable
+from geomherd.cache import TraceRecord
+from geomherd.geometry.agent_graph import AgentGraphConfig, build_agent_graph
+from geomherd.geometry.ollivier_ricci import OllivierRicciCurvature, augmented_forman_ricci
+from geomherd.geometry.sign_decomposition import (
     SignDecompositionConfig,
-    agent_graph_trajectory,
-    beta_minus_trace,
-    kappa_pos_mean_trace,
+    beta_minus,
+    kappa_bar,
+    kappa_pos_mean,
 )
 from geomherd.pipelines.config import ExperimentConfig
-from geomherd.substrates.cws import CwsParams, CwsSimulator
-from geomherd.substrates.vicsek import VicsekParams, VicsekSimulator
+from geomherd.signals.veff import veff_trajectory
+from geomherd.substrates import CwsParams, CwsSimulator, VicsekParams, VicsekSimulator
 
 
-def build_substrate(
-    cfg: ExperimentConfig,
-    sweep_value: float,
-    seed: int,
-) -> dict[str, np.ndarray]:
-    name = cfg.substrate.name.lower()
-    if name == "cws":
-        params = CwsParams(
-            N_noise=cfg.substrate.n_agents,
-            N_fund=max(1, cfg.substrate.n_agents // 10),
-            n_assets=cfg.substrate.n_assets,
-            T=cfg.substrate.horizon,
-            kappa=sweep_value * cfg.substrate.n_assets,
-            kappa_dynamic=False,
-            seed=seed,
-        )
-        return CwsSimulator(params).simulate()
-    if name == "vicsek":
-        params = VicsekParams(
-            N=cfg.substrate.n_agents,
-            L=float(np.sqrt(cfg.substrate.n_agents)),
-            eta=float(sweep_value) * 2.0 * np.pi,
-            T=cfg.substrate.horizon,
-            seed=seed,
-        )
-        out = VicsekSimulator(params).simulate()
-        T = out["actions"].shape[0]
-        polarization = out["polarization"]
-        prices = 100.0 * np.exp(np.cumsum(
-            np.column_stack([polarization, polarization, polarization, polarization])
-            * 0.001 - 0.0005, axis=0,
-        ))
-        return {
-            "actions": out["actions"],
-            "prices": np.vstack([prices[:1], prices]),
-            "returns": np.diff(np.log(prices), axis=0, prepend=np.log(prices[:1])),
-            "kappa_history": polarization,
-        }
+def derive_seed(master: int, sweep_value: float, seed: int) -> int:
+    """Per-unit seed derived by hashing, so no global RNG state is ever touched."""
+    import hashlib
+    h = hashlib.sha256(f"{master}|{sweep_value:g}|{seed}".encode()).digest()
+    return int.from_bytes(h[:4], "big")
+
+
+def simulate(cfg: ExperimentConfig, sweep_value: float, seed: int):
+    s = cfg.substrate
+    rs = derive_seed(cfg.seed_policy.master_seed, sweep_value, seed)
+    if s.name == "cws":
+        p = CwsParams(n_noise=s.n_agents, n_assets=s.n_assets, horizon=s.horizon,
+                      kappa_ratio=float(sweep_value), seed=rs,
+                      n_fund=max(1, s.n_agents // 11), **(s.extra or {}))
+        return CwsSimulator(p).simulate()
+    if s.name == "vicsek":
+        p = VicsekParams(n_agents=s.n_agents, horizon=s.horizon,
+                         eta_ratio=float(sweep_value), seed=rs, **(s.extra or {}))
+        return VicsekSimulator(p).simulate()
     raise NotImplementedError(
-        f"substrate {cfg.substrate.name!r} not yet wired in this build; "
-        "supported: 'cws', 'vicsek'. LLM and CTZ are scheduled for follow-up."
-    )
+        f"substrate {s.name!r} is not built in. The llm_agent and realdata substrates "
+        "need assets that are not part of this repository (an LLM response cache and a "
+        "13F panel); see docs/SUBSTRATES.md.")
 
 
-def _agent_alarm(
-    actions: np.ndarray,
-    cfg: ExperimentConfig,
-) -> tuple[int, float, np.ndarray, np.ndarray]:
-    agent_cfg = AgentGraphConfig(
-        edge_semantic=cfg.alarm_rule.agent_graph.edge_semantic,
-        edge_weight=cfg.alarm_rule.agent_graph.edge_weight,
-        window=cfg.alarm_rule.agent_graph.window,
-        sparsification=cfg.alarm_rule.agent_graph.sparsification,
-        threshold=cfg.alarm_rule.agent_graph.threshold,
-        knn_k=cfg.alarm_rule.agent_graph.knn_k,
-        top_pct=cfg.alarm_rule.agent_graph.top_pct,
-    )
-    sign_cfg = SignDecompositionConfig(
-        kappa_plus=cfg.alarm_rule.sign_decomposition.kappa_plus,
-        kappa_minus=cfg.alarm_rule.sign_decomposition.kappa_minus,
-    )
-    orc = OllivierRicciCurvature(
-        method=cfg.alarm_rule.curvature.method,
-        alpha=cfg.alarm_rule.curvature.alpha,
-        sinkhorn_reg=cfg.alarm_rule.curvature.sinkhorn_reg,
-        sinkhorn_max_iter=cfg.alarm_rule.curvature.sinkhorn_max_iter,
-    )
-    traj = agent_graph_trajectory(
-        actions, snap_every=cfg.alarm_rule.snap_every,
-        cfg=agent_cfg, orc=orc,
-        kappa_pos_threshold=sign_cfg.kappa_plus,
-    )
-    kpm = traj["kappa_pos_mean"]
-    bm = beta_minus_trace(traj["full_curvatures"], sign_cfg)
+def run_trajectory(cfg: ExperimentConfig, sweep_value: float, seed: int) -> TraceRecord:
+    out = simulate(cfg, sweep_value, seed)
+    a = cfg.alarm_rule
+    agcfg = AgentGraphConfig(**{k: getattr(a.agent_graph, k)
+                                for k in ("edge_semantic", "edge_weight", "window",
+                                          "sparsification", "threshold", "knn_k", "top_pct")})
+    orc = OllivierRicciCurvature(method=a.curvature.method, alpha=a.curvature.alpha,
+                                 sinkhorn_reg=a.curvature.sinkhorn_reg,
+                                 sinkhorn_max_iter=a.curvature.sinkhorn_max_iter)
+    scfg = SignDecompositionConfig(a.sign_decomposition.kappa_plus,
+                                   a.sign_decomposition.kappa_minus)
 
-    det = OneSidedCUSUM(
-        direction=cfg.alarm_rule.cusum.direction,
-        baseline_window=cfg.alarm_rule.cusum.baseline_window,
-        k_sigma=cfg.alarm_rule.cusum.k_sigma,
-        h_sigma=cfg.alarm_rule.cusum.h_sigma,
-    )
-    det.fit_baseline(kpm)
-    result = det.detect(kpm)
-    if result.alarm_idx is not None:
-        alarm_idx = int(result.alarm_idx)
-        alarm_t = int(traj["snap_times"][alarm_idx])
-        alarm_kappa = float(kpm[alarm_idx]) if np.isfinite(kpm[alarm_idx]) else float("nan")
-    else:
-        alarm_t = -1
-        alarm_kappa = float("nan")
-    return alarm_t, alarm_kappa, kpm, bm
+    A = out.actions
+    T = A.shape[0]
+    times, kpm, bm, kb, dens, afr = [], [], [], [], [], []
+    kmass, pfrac = [], []
+    t = agcfg.window
+    while t <= T:
+        W = build_agent_graph(A[t - agcfg.window:t], agcfg)
+        K = orc.compute(W)
+        iu = np.triu_indices(W.shape[0], 1)
+        v = K[iu]
+        v = v[np.isfinite(v)]
+        times.append(t)
+        kpm.append(kappa_pos_mean(v, scfg))
+        bm.append(beta_minus(v, scfg))
+        kb.append(kappa_bar(v))
+        dens.append(float((W[iu] > 0).mean()))
+        # Positive-curvature MASS, not just its mean: a clique's mean curvature
+        # saturates with size, so the mean alone cannot see a herd growing.
+        pos = v[v > scfg.kappa_plus]
+        kmass.append(float(pos.sum() / max(v.size, 1)))
+        pfrac.append(float((v > scfg.kappa_plus).mean()) if v.size else 0.0)
+        Kf = augmented_forman_ricci(W)
+        vf = Kf[iu]
+        vf = vf[np.isfinite(vf)]
+        afr.append(float(vf.mean()) if vf.size else 0.0)
+        t += a.snap_every
 
-
-def _baselines(
-    actions: np.ndarray,
-    prices: np.ndarray,
-    cfg: ExperimentConfig,
-    baseline_T: int,
-) -> dict[str, int]:
-    n_assets = prices.shape[1] if prices.ndim == 2 else 1
-    out: dict[str, int] = {}
-    if cfg.baselines.csad_cck and n_assets >= 4:
-        out["csad_cck"] = int(csad_cck_alarm(prices, baseline_T)["alarm_t"])
-    if cfg.baselines.lsv:
-        out["lsv"] = int(lsv_alarm(actions, baseline_T, cfg=LsvConfig())["alarm_t"])
-    if cfg.baselines.sandhu and n_assets >= 4:
-        out["sandhu"] = int(sandhu_alarm(prices, baseline_T)["alarm_t"])
-    if cfg.baselines.srinivasan and n_assets >= 4:
-        out["srinivasan"] = int(srinivasan_alarm(prices, baseline_T)["alarm_t"])
-    if cfg.baselines.lap_csad and n_assets >= 4:
-        out["lap_csad"] = int(lap_csad_alarm(prices, baseline_T)["alarm_t"])
-    if cfg.baselines.jiang:
-        out["jiang"] = int(jiang_alarm(actions, baseline_T)["alarm_t"])
-    if cfg.baselines.aa_mi:
-        out["aa_mi"] = int(aa_mi_alarm(actions, baseline_T)["alarm_t"])
-    return out
-
-
-def _detect_event_onset(
-    kappa_history: np.ndarray,
-    n_assets: int,
-    baseline_T: int,
-) -> int:
-    kc = float(n_assets)
-    threshold = 1.5 * kc
-    for t in range(baseline_T, len(kappa_history)):
-        if kappa_history[t] > threshold:
-            return int(t)
-    return -1
-
-
-def run_one_trajectory(
-    cfg: ExperimentConfig,
-    sweep_value: float,
-    seed_index: int,
-    baseline_T: int | None = None,
-) -> dict[str, Any]:
-    seed = hash((cfg.seed_policy.master_seed, sweep_value, seed_index)) & 0xFFFF_FFFF
-    out = build_substrate(cfg, sweep_value, int(seed))
-    actions = out["actions"]
-    prices = out["prices"][:-1]
-    kappa_history = out.get("kappa_history", np.full(actions.shape[0], np.nan))
-
-    bt = baseline_T if baseline_T is not None else actions.shape[0] // 3
-
-    geom_alarm_t, geom_alarm_kappa, _kpm, _bm = _agent_alarm(actions, cfg)
-    baseline_alarms = _baselines(actions, prices, cfg, bt)
-    event_onset = _detect_event_onset(kappa_history, cfg.substrate.n_assets, bt)
-
-    record = {
-        "experiment_id": cfg.experiment_id,
-        "sweep_value": float(sweep_value),
-        "seed_index": int(seed_index),
-        "seed_used": int(seed),
-        "baseline_T": int(bt),
-        "horizon": int(actions.shape[0]),
-        "event_onset_t": int(event_onset),
-        "geomherd_alarm_t": int(geom_alarm_t),
-        "geomherd_alarm_kappa": float(geom_alarm_kappa),
+    signals = {
+        "kappa_pos_mean": np.asarray(kpm), "beta_minus": np.asarray(bm),
+        "kappa_bar": np.asarray(kb), "density": np.asarray(dens),
+        "afr3": np.asarray(afr),
+        "kappa_pos_mass": np.asarray(kmass), "kappa_pos_frac": np.asarray(pfrac),
     }
-    for name, t in baseline_alarms.items():
-        record[f"{name}_alarm_t"] = int(t)
-    return record
+    snap_times = np.asarray(times, dtype=int)
+
+    have = {"actions"}
+    if out.returns is not None:
+        have.add("returns")
+    if out.trades is not None:
+        have.add("trades")
+    ctx = {"actions": A, "returns": out.returns, "trades": out.trades,
+           "window": agcfg.window, "snap_every": a.snap_every,
+           "corr_threshold": a.corr_graph.threshold,
+           "curv_method": a.curvature.method, "alpha": a.curvature.alpha}
+    for name in runnable(cfg.enabled_baselines, have):
+        try:
+            sig = np.asarray(get_baseline(name).fn(ctx), dtype=float)
+            if sig.size == snap_times.size:
+                signals[name] = sig
+        except Exception as exc:  # a failed comparator must not kill the trace
+            signals[name] = np.full(snap_times.size, np.nan)
+            signals[f"__error_{name}"] = np.zeros(1)
+            del signals[f"__error_{name}"]
+
+    if out.returns is not None:
+        ve = veff_trajectory(out.returns, window=agcfg.window, step=a.snap_every)
+        if ve["veff"].size == snap_times.size:
+            signals["veff"] = ve["veff"]
+
+    ev = out.event_time(cfg.substrate.theta_event)
+    return TraceRecord(
+        snap_times=snap_times, signals=signals,
+        order_parameter=np.asarray(out.order_parameter, dtype=float),
+        event_t=int(ev), sweep_value=float(sweep_value), seed=int(seed),
+        supercritical=bool(out.meta.get("supercritical", False)),
+        meta={**out.meta, "n_snapshots": int(snap_times.size),
+              "realised_event": bool(ev >= 0)},
+    )

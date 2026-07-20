@@ -1,28 +1,16 @@
-"""Statistical machinery for paired tests, bootstrap CIs, AUROC, and HAC SE."""
-
-from geomherd.statistics.auroc import auroc_mwu, auroc_with_bootstrap_ci
+from geomherd.statistics.auroc import auprc, auroc, auroc_with_bootstrap_ci
 from geomherd.statistics.bootstrap import (
-    bca_ci,
+    sign_flip_resolution_floor,
     cluster_bootstrap_lead,
-    paired_bootstrap_diff,
+    exact_sign_flip_p,
+    median_with_bootstrap_ci,
     paired_bootstrap_median_diff,
     wilson_ci,
 )
-from geomherd.statistics.cluster_robust import cluster_robust_se, fit_pooled_ols_clustered
-from geomherd.statistics.multiple_testing import benjamini_hochberg, bonferroni_holm
-from geomherd.statistics.newey_west import newey_west_se
+from geomherd.statistics.cluster_robust import cluster_robust_ols
+from geomherd.statistics.multiple_testing import holm_bonferroni
+from geomherd.statistics.newey_west import newey_west_ols
 
-__all__ = [
-    "auroc_mwu",
-    "auroc_with_bootstrap_ci",
-    "bca_ci",
-    "benjamini_hochberg",
-    "bonferroni_holm",
-    "cluster_bootstrap_lead",
-    "cluster_robust_se",
-    "fit_pooled_ols_clustered",
-    "newey_west_se",
-    "paired_bootstrap_diff",
-    "paired_bootstrap_median_diff",
-    "wilson_ci",
-]
+__all__ = ["auroc", "auroc_with_bootstrap_ci", "auprc", "cluster_bootstrap_lead",
+           "exact_sign_flip_p", "median_with_bootstrap_ci", "paired_bootstrap_median_diff",
+           "wilson_ci", "sign_flip_resolution_floor", "cluster_robust_ols", "holm_bonferroni", "newey_west_ols"]

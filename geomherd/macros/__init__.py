@@ -1,12 +1,3 @@
-"""LaTeX macro emission with provenance tracking."""
+from geomherd.macros.emit import collect_provenance, emit_macros, fmt
 
-from geomherd.macros.emit import MacroEntry, emit, emit_many
-from geomherd.macros.provenance import Provenance, write_provenance
-
-__all__ = [
-    "MacroEntry",
-    "Provenance",
-    "emit",
-    "emit_many",
-    "write_provenance",
-]
+__all__ = ["emit_macros", "collect_provenance", "fmt"]

@@ -1,22 +1,22 @@
-"""Agent interaction graph with explicit five-axis design space."""
+"""Agent interaction graph built from an action stream.
+
+Nodes are individual agents -- not persona super-nodes (which average away the
+heterogeneity that creates structure) and not assets (which would rebuild the
+price-correlation graph the method exists to get upstream of).
+Edges are windowed action agreement.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
 
-import networkx as nx
 import numpy as np
 
-from geomherd.geometry.ollivier_ricci import (
-    OllivierRicciCurvature,
-    compute_geometric_metrics,
-)
+from geomherd.geometry.ollivier_ricci import OllivierRicciCurvature
 
 
 @dataclass
 class AgentGraphConfig:
-
     edge_semantic: str = "action_corr"
     edge_weight: str = "binary"
     window: int = 100
@@ -24,143 +24,87 @@ class AgentGraphConfig:
     threshold: float = 0.5
     knn_k: int = 20
     top_pct: float = 0.10
-    action_alphabet: list[int] | None = field(default=None)
+    min_coactive: int = 1
 
 
-def _action_corr_binary(actions_window: np.ndarray) -> np.ndarray:
-    Tw, N = actions_window.shape
-    if Tw == 0:
-        return np.zeros((N, N))
-    agree = (actions_window[:, :, None] == actions_window[:, None, :]).astype(np.float32)
-    W = agree.mean(axis=0)
+def _agreement_binary(A: np.ndarray) -> np.ndarray:
+    """Fraction of window steps on which each pair took the identical action."""
+    T, N = A.shape
+    vals = np.unique(A)
+    W = np.zeros((N, N), dtype=np.float64)
+    for v in vals:
+        ind = (A == v).astype(np.float64)
+        W += ind.T @ ind
+    W /= max(T, 1)
     np.fill_diagonal(W, 0.0)
     return W
 
 
-def _action_corr_cosine(
-    actions_window: np.ndarray,
-    alphabet: list[int] | None = None,
-) -> np.ndarray:
-    Tw, N = actions_window.shape
-    if Tw == 0:
-        return np.zeros((N, N))
-    if alphabet is None:
-        vals = np.unique(actions_window)
-        alphabet_arr = vals
-    else:
-        alphabet_arr = np.asarray(alphabet)
-    K = len(alphabet_arr)
-    lift = np.zeros((Tw, N, K), dtype=np.float32)
-    for k, v in enumerate(alphabet_arr):
-        lift[..., k] = (actions_window == v).astype(np.float32)
-    feats = lift.transpose(1, 0, 2).reshape(N, Tw * K)
-    norms = np.linalg.norm(feats, axis=1, keepdims=True) + 1e-12
-    feats_n = feats / norms
-    W = feats_n @ feats_n.T
+def _agreement_coactive(A: np.ndarray, min_coactive: int = 1) -> np.ndarray:
+    """Agreement *conditional on both agents acting*.
+
+    Unconditional agreement saturates near the sparsification threshold when
+    agents are inactive most of the time, so the herding clique never densifies.
+    Conditioning on co-activity restores the disorder-to-alignment separation.
+    """
+    T, N = A.shape
+    act = (A != 0).astype(np.float64)
+    both = act.T @ act
+    vals = np.unique(A[A != 0])
+    agree = np.zeros((N, N), dtype=np.float64)
+    for v in vals:
+        ind = (A == v).astype(np.float64)
+        agree += ind.T @ ind
+    with np.errstate(divide="ignore", invalid="ignore"):
+        W = np.where(both >= max(min_coactive, 1), agree / np.maximum(both, 1e-12), 0.0)
     np.fill_diagonal(W, 0.0)
     return W
 
 
-def _holdings_overlap(holdings_window: np.ndarray) -> np.ndarray:
-    H = holdings_window.mean(axis=0)
-    norms = np.linalg.norm(H, axis=1, keepdims=True) + 1e-12
-    Hn = H / norms
-    W = Hn @ Hn.T
+def _agreement_cosine(A: np.ndarray) -> np.ndarray:
+    X = A.astype(np.float64)
+    norms = np.linalg.norm(X, axis=0)
+    norms[norms == 0] = 1.0
+    W = (X.T @ X) / np.outer(norms, norms)
     np.fill_diagonal(W, 0.0)
-    return W
+    return np.clip(W, 0.0, None)
 
 
 def _sparsify(W: np.ndarray, cfg: AgentGraphConfig) -> np.ndarray:
-    Wsp = W.copy()
-    if cfg.sparsification == "threshold":
-        Wsp[Wsp <= cfg.threshold] = 0.0
-    elif cfg.sparsification == "knn":
-        N = Wsp.shape[0]
-        k = min(cfg.knn_k, N - 1)
-        if k <= 0:
-            np.fill_diagonal(Wsp, 0.0)
-            return np.zeros_like(Wsp)
-        keep = np.zeros_like(Wsp, dtype=bool)
-        for i in range(N):
-            row = Wsp[i].copy()
-            row[i] = -np.inf
-            top_idx = np.argpartition(-row, k)[:k]
-            keep[i, top_idx] = True
-        keep = keep | keep.T
-        Wsp = np.where(keep, Wsp, 0.0)
-    elif cfg.sparsification == "top_percentile":
-        N = Wsp.shape[0]
-        iu, ju = np.triu_indices(N, k=1)
-        vals = Wsp[iu, ju]
-        if len(vals) == 0:
-            return Wsp
-        cutoff = np.quantile(vals, 1.0 - cfg.top_pct)
-        mask = Wsp >= cutoff
-        np.fill_diagonal(mask, False)
-        Wsp = np.where(mask, Wsp, 0.0)
+    S = W.copy()
+    mode = cfg.sparsification
+    if mode == "threshold":
+        S[S < cfg.threshold] = 0.0
+    elif mode == "knn":
+        k = min(cfg.knn_k, S.shape[0] - 1)
+        keep = np.zeros_like(S, dtype=bool)
+        for i in range(S.shape[0]):
+            idx = np.argsort(S[i])[::-1][:k]
+            keep[i, idx] = True
+        keep |= keep.T
+        S = np.where(keep, S, 0.0)
+    elif mode == "top_pct":
+        iu = np.triu_indices(S.shape[0], 1)
+        v = S[iu]
+        nz = v[v > 0]
+        if nz.size:
+            cut = np.quantile(nz, 1.0 - cfg.top_pct)
+            S[S < cut] = 0.0
+    elif mode != "none":
+        raise ValueError(f"unknown sparsification {mode!r}")
+    np.fill_diagonal(S, 0.0)
+    return S
+
+
+def build_agent_graph(actions_window: np.ndarray, cfg: AgentGraphConfig) -> np.ndarray:
+    A = np.asarray(actions_window)
+    if cfg.edge_semantic == "coactive_agreement":
+        W = _agreement_coactive(A, cfg.min_coactive)
+    elif cfg.edge_weight == "cosine":
+        W = _agreement_cosine(A)
     else:
-        raise ValueError(f"Unknown sparsification: {cfg.sparsification!r}")
-    np.fill_diagonal(Wsp, 0.0)
-    return Wsp
-
-
-def build_agent_graph(
-    actions: np.ndarray,
-    t: int,
-    cfg: AgentGraphConfig | None = None,
-    holdings: np.ndarray | None = None,
-    social_adj: np.ndarray | None = None,
-) -> nx.Graph:
-    cfg = cfg or AgentGraphConfig()
-    T, N = actions.shape
-    start = max(0, t - cfg.window + 1)
-    end = t + 1
-    if start >= end:
-        G = nx.Graph()
-        G.add_nodes_from(range(N))
-        return G
-
-    aw = actions[start:end]
-
-    if cfg.edge_semantic == "action_corr":
-        if cfg.edge_weight == "binary":
-            W = _action_corr_binary(aw)
-        elif cfg.edge_weight == "cosine":
-            W = _action_corr_cosine(aw, cfg.action_alphabet)
-        else:
-            raise ValueError(f"Unknown edge_weight: {cfg.edge_weight!r}")
-
-    elif cfg.edge_semantic == "holdings_overlap":
-        if holdings is None:
-            raise ValueError(
-                "holdings input required for edge_semantic='holdings_overlap'"
-            )
-        hw = holdings[start:end]
-        W = _holdings_overlap(hw)
-
-    elif cfg.edge_semantic == "action_corr+social":
-        if social_adj is None:
-            raise ValueError(
-                "social_adj input required for edge_semantic='action_corr+social'"
-            )
-        if cfg.edge_weight == "binary":
-            W_act = _action_corr_binary(aw)
-        else:
-            W_act = _action_corr_cosine(aw, cfg.action_alphabet)
-        W = W_act * social_adj.astype(np.float32)
-
-    else:
-        raise ValueError(f"Unknown edge_semantic: {cfg.edge_semantic!r}")
-
-    W = _sparsify(W, cfg)
-
-    G = nx.Graph()
-    G.add_nodes_from(range(N))
-    iu, ju = np.where(np.triu(W, k=1) > 0)
-    for i, j in zip(iu, ju, strict=True):
-        G.add_edge(int(i), int(j), weight=float(W[i, j]))
-
-    return G
+        W = _agreement_binary(A)
+    return _sparsify(W, cfg)
 
 
 def agent_graph_trajectory(
@@ -168,56 +112,30 @@ def agent_graph_trajectory(
     snap_every: int = 50,
     cfg: AgentGraphConfig | None = None,
     orc: OllivierRicciCurvature | None = None,
-    holdings: np.ndarray | None = None,
-    social_adj: np.ndarray | None = None,
-    kappa_pos_threshold: float = 0.0,
-) -> dict[str, Any]:
+    kappa_pos_threshold: float = 0.1,
+) -> dict:
+    """One geometry pass: curvature of every snapshot graph along a trajectory."""
     cfg = cfg or AgentGraphConfig()
     orc = orc or OllivierRicciCurvature()
-
-    T, N = actions.shape
-    snap_times: list[int] = []
-    kappa_bar: list[float] = []
-    kappa_pos_mean: list[float] = []
-    kappa_var: list[float] = []
-    n_edges: list[int] = []
-    full_curvatures: list[dict[tuple[int, int], float]] = []
-
-    for t in range(0, T, snap_every):
-        G = build_agent_graph(
-            actions, t, cfg, holdings=holdings, social_adj=social_adj,
-        )
-        if G.number_of_edges() < 2:
-            snap_times.append(t)
-            kappa_bar.append(np.nan)
-            kappa_pos_mean.append(np.nan)
-            kappa_var.append(np.nan)
-            n_edges.append(G.number_of_edges())
-            full_curvatures.append({})
-            continue
-
-        metrics = compute_geometric_metrics(G, curvature_computer=orc)
-        ks = np.asarray(metrics["kappa_distribution"], dtype=np.float64)
-        ks = ks[np.isfinite(ks)]
-
-        if ks.size == 0:
-            kpm = float("nan")
-        else:
-            pos = ks[ks > kappa_pos_threshold]
-            kpm = float(np.mean(pos)) if pos.size > 0 else float("nan")
-
+    A = np.asarray(actions)
+    T = A.shape[0]
+    snap_times, curvatures, kpm, dens = [], [], [], []
+    t = cfg.window
+    while t <= T:
+        W = build_agent_graph(A[t - cfg.window:t], cfg)
+        K = orc.compute(W)
+        iu = np.triu_indices(W.shape[0], 1)
+        vals = K[iu]
+        vals = vals[np.isfinite(vals)]
         snap_times.append(t)
-        kappa_bar.append(float(metrics["kappa_mean"]))
-        kappa_pos_mean.append(kpm)
-        kappa_var.append(float(metrics["kappa_var"]))
-        n_edges.append(int(metrics["n_edges"]))
-        full_curvatures.append(dict(metrics["full_curvatures"]))
-
+        curvatures.append(vals)
+        pos = vals[vals > kappa_pos_threshold]
+        kpm.append(float(pos.mean()) if pos.size else 0.0)
+        dens.append(float((W[iu] > 0).mean()))
+        t += snap_every
     return {
-        "snap_times": np.asarray(snap_times, dtype=np.int64),
-        "kappa_bar": np.asarray(kappa_bar, dtype=np.float64),
-        "kappa_pos_mean": np.asarray(kappa_pos_mean, dtype=np.float64),
-        "kappa_var": np.asarray(kappa_var, dtype=np.float64),
-        "n_edges": np.asarray(n_edges, dtype=np.int64),
-        "full_curvatures": full_curvatures,
+        "snap_times": np.asarray(snap_times, dtype=int),
+        "full_curvatures": curvatures,
+        "kappa_pos_mean": np.asarray(kpm, dtype=float),
+        "density": np.asarray(dens, dtype=float),
     }
