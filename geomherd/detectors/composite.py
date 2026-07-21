@@ -1,4 +1,4 @@
-"""Composite detector: OR-combine multiple detector outputs."""
+"""OR-combination of two detectors: fires at the earlier of the two alarms."""
 
 from __future__ import annotations
 
@@ -7,29 +7,22 @@ import numpy as np
 from geomherd.detectors.base import AbstractDetector, DetectorResult
 
 
-class CompositeORDetector(AbstractDetector):
-    def __init__(self, *detectors: AbstractDetector):
-        if not detectors:
-            raise ValueError("CompositeORDetector requires at least one sub-detector")
-        super().__init__(direction=detectors[0].direction,
-                         baseline_window=max(d.baseline_window for d in detectors))
-        self.detectors = detectors
+class CompositeOR(AbstractDetector):
+    def __init__(self, a: AbstractDetector, b: AbstractDetector):
+        super().__init__(a.baseline_window)
+        self.a, self.b = a, b
 
-    def fit_baseline(self, trace: np.ndarray) -> None:
-        super().fit_baseline(trace)
-        for d in self.detectors:
-            d.fit_baseline(trace)
+    def fit_baseline(self, trace):
+        self.a.fit_baseline(trace)
+        self.b.fit_baseline(trace)
+        self.mu, self.sigma = self.a.mu, self.a.sigma
+        return self
 
     def detect(self, trace: np.ndarray) -> DetectorResult:
-        trace = np.asarray(trace, dtype=np.float64)
-        results = [d.detect(trace) for d in self.detectors]
-        alarms = [r.alarm_idx for r in results if r.alarm_idx is not None]
-        first_alarm = min(alarms) if alarms else None
-        statistic_traces = [r.statistic_trace for r in results
-                            if r.statistic_trace is not None]
-        stack = np.stack(statistic_traces, axis=0) if statistic_traces else None
-        return DetectorResult(
-            alarm_idx=first_alarm,
-            statistic_trace=stack,
-            note="OR composite",
-        )
+        ra, rb = self.a.detect(trace), self.b.detect(trace)
+        idxs = [r.alarm_idx for r in (ra, rb) if r.alarm_idx is not None]
+        alarm = min(idxs) if idxs else None
+        return DetectorResult(alarm, ra.statistic_trace, ra.threshold, ra.baseline_mean,
+                              ra.baseline_sigma,
+                              {"detector": "composite_or",
+                               "alarm_a": ra.alarm_idx, "alarm_b": rb.alarm_idx})

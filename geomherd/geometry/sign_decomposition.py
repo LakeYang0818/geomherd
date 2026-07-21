@@ -1,8 +1,13 @@
-"""Sign decomposition of edge curvatures."""
+"""Sign decomposition of the curvature spectrum into two operational scalars.
+
+A single global mean curvature cancels the two phenomena against each other: a
+tightening herd (positive) and thickening bridge structure (negative) partially
+annihilate in the mean. Splitting the spectrum gives two detectors with
+different precision/recall behaviour.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Hashable
 from dataclasses import dataclass
 
 import numpy as np
@@ -10,77 +15,40 @@ import numpy as np
 
 @dataclass
 class SignDecompositionConfig:
-
     kappa_plus: float = 0.1
     kappa_minus: float = -0.1
 
 
-def sign_decompose_edges(
-    edge_curvatures: dict[tuple[Hashable, Hashable], float],
-    cfg: SignDecompositionConfig | None = None,
-) -> dict[str, list[tuple[Hashable, Hashable]]]:
+def kappa_pos_mean(vals: np.ndarray, cfg: SignDecompositionConfig) -> float:
+    v = np.asarray(vals, dtype=float)
+    v = v[np.isfinite(v)]
+    pos = v[v > cfg.kappa_plus]
+    return float(pos.mean()) if pos.size else 0.0
+
+
+def beta_minus(vals: np.ndarray, cfg: SignDecompositionConfig) -> float:
+    v = np.asarray(vals, dtype=float)
+    v = v[np.isfinite(v)]
+    if v.size == 0:
+        return 0.0
+    return float((v < cfg.kappa_minus).mean())
+
+
+def kappa_bar(vals: np.ndarray) -> float:
+    v = np.asarray(vals, dtype=float)
+    v = v[np.isfinite(v)]
+    return float(v.mean()) if v.size else 0.0
+
+
+def kappa_pos_mean_trace(curvatures, cfg=None) -> np.ndarray:
     cfg = cfg or SignDecompositionConfig()
-    seen: set[tuple[Hashable, Hashable]] = set()
-    pos: list[tuple[Hashable, Hashable]] = []
-    neg: list[tuple[Hashable, Hashable]] = []
-    zero: list[tuple[Hashable, Hashable]] = []
-    for (u, v), kappa in edge_curvatures.items():
-        key = (u, v) if u <= v else (v, u)
-        if key in seen:
-            continue
-        seen.add(key)
-        if not np.isfinite(kappa):
-            continue
-        if kappa > cfg.kappa_plus:
-            pos.append(key)
-        elif kappa < cfg.kappa_minus:
-            neg.append(key)
-        else:
-            zero.append(key)
-    return {"positive": pos, "negative": neg, "zero": zero}
+    return np.asarray([kappa_pos_mean(v, cfg) for v in curvatures], dtype=float)
 
 
-def kappa_pos_mean_trace(
-    full_curvatures: list[dict[tuple[Hashable, Hashable], float]],
-    cfg: SignDecompositionConfig | None = None,
-) -> np.ndarray:
+def beta_minus_trace(curvatures, cfg=None) -> np.ndarray:
     cfg = cfg or SignDecompositionConfig()
-    trace = np.full(len(full_curvatures), np.nan, dtype=np.float64)
-    for t, kdict in enumerate(full_curvatures):
-        if not kdict:
-            continue
-        seen: set[tuple[Hashable, Hashable]] = set()
-        pos_vals: list[float] = []
-        for (u, v), kappa in kdict.items():
-            key = (u, v) if u <= v else (v, u)
-            if key in seen or not np.isfinite(kappa):
-                continue
-            seen.add(key)
-            if kappa > cfg.kappa_plus:
-                pos_vals.append(float(kappa))
-        if pos_vals:
-            trace[t] = float(np.mean(pos_vals))
-    return trace
+    return np.asarray([beta_minus(v, cfg) for v in curvatures], dtype=float)
 
 
-def beta_minus_trace(
-    full_curvatures: list[dict[tuple[Hashable, Hashable], float]],
-    cfg: SignDecompositionConfig | None = None,
-) -> np.ndarray:
-    cfg = cfg or SignDecompositionConfig()
-    trace = np.full(len(full_curvatures), np.nan, dtype=np.float64)
-    for t, kdict in enumerate(full_curvatures):
-        if not kdict:
-            continue
-        seen: set[tuple[Hashable, Hashable]] = set()
-        kappas: list[float] = []
-        for (u, v), kappa in kdict.items():
-            key = (u, v) if u <= v else (v, u)
-            if key in seen or not np.isfinite(kappa):
-                continue
-            seen.add(key)
-            kappas.append(float(kappa))
-        if kappas:
-            arr = np.asarray(kappas)
-            trace[t] = float(np.mean(arr < cfg.kappa_minus))
-    return trace
+def kappa_bar_trace(curvatures) -> np.ndarray:
+    return np.asarray([kappa_bar(v) for v in curvatures], dtype=float)

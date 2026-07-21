@@ -1,32 +1,28 @@
-"""E03 -- Lead time on LLM-agent substrate. Cache-replay only."""
+#!/usr/bin/env python3
+"""Lead time on the LLM-agent substrate. Requires an LLM response cache that is not part of this repository.
 
-from __future__ import annotations
-
+Claim served: --
+"""
 import argparse
 import sys
 from pathlib import Path
 
-from geomherd.pipelines import run_experiment
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from geomherd.experiments.common import add_common_args, load_config
+from geomherd.experiments import suite as impl
+
+HERE = Path(__file__).resolve().parent
 
 
-def main(argv: list[str] | None = None) -> int:
+def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--config", type=Path,
-                    default=Path(__file__).parent / "config.yaml")
-    ap.add_argument("--output", type=Path,
-                    default=Path("results/E03_lead_time_llm"))
-    ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--n-workers", type=int, default=None)
-    ap.add_argument("--macros-dir", type=Path, default=Path("paper/auto"))
-    args = ap.parse_args(argv)
-    return run_experiment(
-        config_path=args.config,
-        output_dir=args.output,
-        smoke=args.smoke,
-        n_workers=args.n_workers,
-        macros_dir=args.macros_dir,
-    )
+    add_common_args(ap)
+
+    args = ap.parse_args()
+    cfg = load_config(args, str(HERE / "config.yaml"))
+    impl.not_implemented_llm(cfg, args, exp_id="E03_lead_time_llm")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

@@ -1,240 +1,169 @@
-"""Ollivier-Ricci curvature on weighted graphs."""
+"""Ollivier-Ricci curvature on weighted graphs.
+
+kappa(x,y) = 1 - W1(mu_x, mu_y) / d(x,y)
+
+[INVARIANT] Edge length is the similarity itself, d(i,j) = w(i,j) -- deliberately
+not 1-w and not -log w. Reversing this convention inverts the sign of the herding
+signal, because a denser agreement clique would then read as *longer* edges. The
+only 1-w anywhere in the pipeline is the curvature formula above.
+"""
 
 from __future__ import annotations
 
-import os
-from collections.abc import Hashable
-from typing import Any
+from dataclasses import dataclass
 
-import networkx as nx
 import numpy as np
-import scipy.sparse as sp
-import scipy.sparse.csgraph as csgraph
+from scipy.sparse.csgraph import shortest_path
 
-_pot_module: Any = None
-_pot_import_attempted = False
+from geomherd.geometry.transport import (
+    ExactTransportBackend,
+    SinkhornTransportBackend,
+    TransportBackend,
+    has_pot,
+    make_backend,
+)
 
-
-def _import_pot() -> Any:
-    global _pot_module, _pot_import_attempted
-    if _pot_import_attempted:
-        return _pot_module
-    _pot_import_attempted = True
-    try:
-        import ot as _ot
-        _pot_module = _ot
-    except ImportError:
-        _pot_module = None
-    return _pot_module
-
-
-def has_pot() -> bool:
-    return _import_pot() is not None
+__all__ = [
+    "OllivierRicciCurvature",
+    "curvature_matrix",
+    "ExactTransportBackend",
+    "SinkhornTransportBackend",
+    "TransportBackend",
+    "has_pot",
+    "make_backend",
+]
 
 
-def _csr_from_networkx(G: nx.Graph) -> tuple[sp.csr_matrix, list[Hashable]]:
-    nodes = list(G.nodes())
-    n = len(nodes)
-    if n == 0:
-        return sp.csr_matrix((0, 0)), []
-    idx = {v: i for i, v in enumerate(nodes)}
-    rows: list[int] = []
-    cols: list[int] = []
-    data: list[float] = []
-    for u, v, w in G.edges(data="weight", default=1.0):
-        ui, vi = idx[u], idx[v]
-        if ui == vi:
-            continue
-        rows.append(ui); cols.append(vi); data.append(float(w))
-        rows.append(vi); cols.append(ui); data.append(float(w))
-    A = sp.csr_matrix((data, (rows, cols)), shape=(n, n))
-    return A, nodes
-
-
-def _all_pairs_shortest_paths(
-    G: nx.Graph,
-) -> tuple[np.ndarray, dict[Hashable, int]]:
-    A, nodes = _csr_from_networkx(G)
-    if A.shape[0] == 0:
-        return np.zeros((0, 0)), {}
-    D = csgraph.dijkstra(A, directed=False)
-    return D, {v: i for i, v in enumerate(nodes)}
-
-
+@dataclass
 class OllivierRicciCurvature:
+    """Edge curvature of a weighted adjacency matrix.
 
-    def __init__(
-        self,
-        alpha: float = 0.5,
-        method: str | None = None,
-        sinkhorn_reg: float = 0.1,
-        sinkhorn_max_iter: int = 200,
-    ):
-        if not 0.0 < alpha < 1.0:
-            raise ValueError(f"alpha must be in (0, 1); got {alpha}")
-        self.alpha = float(alpha)
+    alpha is the laziness of the random walk (0.5 matches Sandhu 2016 so the
+    price-graph baselines and the agent graph are read with the same kernel).
+    """
 
-        if method is None:
-            method = os.environ.get("GEOMHERD_ORC_METHOD")
-        if method is None:
-            method = "lp" if has_pot() else "sinkhorn"
-        if method == "auto":
-            method = "lp" if has_pot() else "sinkhorn"
-        if method == "lp" and not has_pot():
-            raise ImportError(
-                "method='lp' requires POT. Install with `pip install POT` "
-                "or pass method='sinkhorn'."
-            )
-        if method not in ("lp", "sinkhorn"):
-            raise ValueError(f"method must be 'lp' or 'sinkhorn'; got {method!r}")
-        self.method = method
-        self.sinkhorn_reg = float(sinkhorn_reg)
-        self.sinkhorn_max_iter = int(sinkhorn_max_iter)
+    method: str = "lp"
+    alpha: float = 0.5
+    sinkhorn_reg: float = 0.1
+    sinkhorn_max_iter: int = 200
+    backend: TransportBackend | None = None
 
-    def _lazy_measure(
-        self,
-        v: Hashable,
-        nbrs: dict[Hashable, list[Hashable]],
-        nbr_weights: dict[Hashable, np.ndarray],
-    ) -> tuple[list[Hashable], np.ndarray]:
-        ns = nbrs[v]
-        if not ns:
-            return [v], np.array([1.0])
-        ws = nbr_weights[v]
-        total = float(ws.sum())
-        if total <= 0.0:
-            return [v], np.array([1.0])
-        p_neighbors = (1.0 - self.alpha) * ws / total
-        support = [v, *ns]
-        mass = np.concatenate([[self.alpha], p_neighbors])
-        return support, mass
+    def __post_init__(self) -> None:
+        if self.backend is None:
+            self.backend = make_backend(self.method, self.sinkhorn_reg, self.sinkhorn_max_iter)
+        if not 0.0 <= self.alpha < 1.0:
+            raise ValueError("alpha must be in [0, 1)")
 
-    def _wasserstein(
-        self,
-        p: np.ndarray,
-        q: np.ndarray,
-        D_sub: np.ndarray,
-    ) -> float:
-        if self.method == "lp":
-            ot = _import_pot()
-            if ot is None:
-                raise RuntimeError("POT became unavailable mid-run")
-            cost = ot.emd2(p, q, D_sub, numItermax=200_000)
-            return float(cost)
+    def _measure(self, W: np.ndarray, x: int) -> tuple[np.ndarray, np.ndarray]:
+        nbr = np.flatnonzero(W[x] > 0)
+        if nbr.size == 0:
+            return np.array([x]), np.array([1.0])
+        w = W[x, nbr]
+        idx = np.concatenate([[x], nbr])
+        mass = np.concatenate([[self.alpha], (1.0 - self.alpha) * w / w.sum()])
+        return idx, mass
 
-        ot = _import_pot()
-        if ot is None:
-            d = float(np.abs(np.outer(p, np.ones_like(q)) - np.outer(np.ones_like(p), q)).sum())
-            return d * float(D_sub.mean())
-        cost = ot.sinkhorn2(
-            p,
-            q,
-            D_sub,
-            reg=self.sinkhorn_reg,
-            numItermax=self.sinkhorn_max_iter,
-            stopThr=1e-7,
-        )
-        return float(cost)
+    @staticmethod
+    def _cancel_common_mass(ix, mx, iy, my):
+        """Remove mass sitting on the same node in both measures.
 
-    def compute(self, G: nx.Graph) -> dict[tuple[Hashable, Hashable], float]:
-        if G.number_of_edges() == 0:
-            return {}
+        With a metric cost an optimal plan can always leave min(mu_x(v), mu_y(v))
+        in place at v, since d(v,v)=0. Cancelling it first is therefore *exact*
+        and shrinks the transport problem enormously on dense graphs, where the
+        two neighbourhoods overlap almost completely.
+        """
+        common = np.intersect1d(ix, iy, assume_unique=False)
+        if common.size:
+            px = {int(v): k for k, v in enumerate(ix)}
+            py = {int(v): k for k, v in enumerate(iy)}
+            for v in common:
+                v = int(v)
+                m = min(mx[px[v]], my[py[v]])
+                mx[px[v]] -= m
+                my[py[v]] -= m
+        kx = mx > 1e-15
+        ky = my > 1e-15
+        return ix[kx], mx[kx], iy[ky], my[ky]
 
-        D, node_to_idx = _all_pairs_shortest_paths(G)
-        if D.size == 0:
-            return {}
+    def edge_curvature(self, W: np.ndarray, D: np.ndarray, x: int, y: int) -> float:
+        d_xy = W[x, y]
+        if d_xy <= 0:
+            return float("nan")
+        ix, mx = self._measure(W, x)
+        iy, my = self._measure(W, y)
+        ix, mx, iy, my = self._cancel_common_mass(ix, mx.copy(), iy, my.copy())
+        if mx.size == 0 or my.size == 0:
+            return 1.0
+        sub = D[np.ix_(ix, iy)]
+        if not np.all(np.isfinite(sub)):
+            finite = sub[np.isfinite(sub)]
+            sub = np.where(np.isfinite(sub), sub, (finite.max() if finite.size else 1.0) * 10.0)
+        # Structurally identical reduced problems recur constantly on dense
+        # agreement graphs, where many agents share a neighbourhood.
+        memo = getattr(self, "_memo", None)
+        key = None
+        if memo is not None and mx.size * my.size <= 4096:
+            key = (np.round(mx, 9).tobytes(), np.round(my, 9).tobytes(),
+                   np.round(sub, 9).tobytes())
+            hit = memo.get(key)
+            if hit is not None:
+                return float(1.0 - hit / d_xy)
+        # Masses are equal by construction (both started at 1); emd2 renormalises.
+        w1 = self.backend.emd2(mx, my, sub) * float(mx.sum())
+        if key is not None:
+            if len(memo) > 20000:
+                memo.clear()
+            memo[key] = w1
+        return float(1.0 - w1 / d_xy)
 
-        nbrs: dict[Hashable, list[Hashable]] = {v: list(G.neighbors(v)) for v in G.nodes()}
-        nbr_weights: dict[Hashable, np.ndarray] = {}
-        for v, ns in nbrs.items():
-            if not ns:
-                nbr_weights[v] = np.zeros(0)
-                continue
-            ws = np.asarray([G[v][u].get("weight", 1.0) for u in ns], dtype=float)
-            nbr_weights[v] = ws
+    def compute(self, W: np.ndarray) -> np.ndarray:
+        """Return a dense symmetric curvature matrix; NaN off the edge set."""
+        self._memo = {}
+        W = np.asarray(W, dtype=np.float64)
+        n = W.shape[0]
+        K = np.full((n, n), np.nan)
+        if n < 2 or not np.any(W > 0):
+            return K
+        D = shortest_path(W, method="D", directed=False, unweighted=False)
+        xs, ys = np.triu_indices(n, k=1)
+        edges = [(int(x), int(y)) for x, y in zip(xs, ys) if W[x, y] > 0]
+        for x, y in edges:
+            k = self.edge_curvature(W, D, x, y)
+            K[x, y] = K[y, x] = k
+        return K
 
-        curvatures: dict[tuple[Hashable, Hashable], float] = {}
-        for u, v in G.edges():
-            d_uv = D[node_to_idx[u], node_to_idx[v]]
-            if not np.isfinite(d_uv) or d_uv < 1e-12:
-                curvatures[(u, v)] = 0.0
-                curvatures[(v, u)] = 0.0
-                continue
-
-            mu_u_support, mu_u_mass = self._lazy_measure(u, nbrs, nbr_weights)
-            mu_v_support, mu_v_mass = self._lazy_measure(v, nbrs, nbr_weights)
-            support = list(set(mu_u_support) | set(mu_v_support))
-            if len(support) <= 1:
-                curvatures[(u, v)] = 1.0
-                curvatures[(v, u)] = 1.0
-                continue
-
-            sup_idx = {s: i for i, s in enumerate(support)}
-            n_sup = len(support)
-            p = np.zeros(n_sup)
-            q = np.zeros(n_sup)
-            for s, m in zip(mu_u_support, mu_u_mass, strict=True):
-                p[sup_idx[s]] = m
-            for s, m in zip(mu_v_support, mu_v_mass, strict=True):
-                q[sup_idx[s]] = m
-            ps, qs = p.sum(), q.sum()
-            if ps <= 0 or qs <= 0:
-                curvatures[(u, v)] = 0.0
-                curvatures[(v, u)] = 0.0
-                continue
-            p = p / ps
-            q = q / qs
-
-            D_sub = np.empty((n_sup, n_sup))
-            for i, si in enumerate(support):
-                for j, sj in enumerate(support):
-                    D_sub[i, j] = D[node_to_idx[si], node_to_idx[sj]]
-            D_sub[~np.isfinite(D_sub)] = D_sub[np.isfinite(D_sub)].max() * 100.0 if np.any(np.isfinite(D_sub)) else 1.0
-
-            try:
-                w1 = self._wasserstein(p, q, D_sub)
-            except Exception:
-                curvatures[(u, v)] = 0.0
-                curvatures[(v, u)] = 0.0
-                continue
-
-            kappa = 1.0 - w1 / float(d_uv)
-            curvatures[(u, v)] = float(kappa)
-            curvatures[(v, u)] = float(kappa)
-
-        return curvatures
+    def edge_values(self, W: np.ndarray) -> np.ndarray:
+        K = self.compute(W)
+        iu = np.triu_indices(K.shape[0], k=1)
+        v = K[iu]
+        return v[np.isfinite(v)]
 
 
-def compute_geometric_metrics(
-    G: nx.Graph,
-    curvature_computer: OllivierRicciCurvature | None = None,
-) -> dict[str, Any]:
-    if curvature_computer is None:
-        curvature_computer = OllivierRicciCurvature()
+def curvature_matrix(W: np.ndarray, **kw) -> np.ndarray:
+    return OllivierRicciCurvature(**kw).compute(W)
 
-    n_edges = G.number_of_edges()
-    n_nodes = G.number_of_nodes()
-    if n_edges == 0:
-        return {
-            "kappa_mean": float("nan"),
-            "kappa_var": float("nan"),
-            "kappa_min": float("inf"),
-            "kappa_max": float("-inf"),
-            "kappa_distribution": np.zeros(0),
-            "full_curvatures": {},
-            "n_edges": 0,
-            "n_nodes": n_nodes,
-        }
 
-    full_kappa = curvature_computer.compute(G)
-    edge_kappa = np.array([full_kappa[(u, v)] for u, v in G.edges()])
-    return {
-        "kappa_mean": float(np.mean(edge_kappa)),
-        "kappa_var": float(np.var(edge_kappa)),
-        "kappa_min": float(np.min(edge_kappa)),
-        "kappa_max": float(np.max(edge_kappa)),
-        "kappa_distribution": edge_kappa,
-        "full_curvatures": full_kappa,
-        "n_edges": n_edges,
-        "n_nodes": n_nodes,
-    }
+def augmented_forman_ricci(W: np.ndarray) -> np.ndarray:
+    """Augmented Forman-Ricci curvature including triangle contributions (AFR-3).
+
+    Cheaper than Ollivier (no transport problem per edge) and used as the
+    curvature-notion ablation that answers "why Ollivier and not Forman?".
+    """
+    W = np.asarray(W, dtype=np.float64)
+    n = W.shape[0]
+    K = np.full((n, n), np.nan)
+    deg = W.sum(axis=1)
+    xs, ys = np.triu_indices(n, k=1)
+    for x, y in zip(xs, ys):
+        w = W[x, y]
+        if w <= 0:
+            continue
+        tri = np.flatnonzero((W[x] > 0) & (W[y] > 0))
+        tri_term = float(np.sum([w / np.sqrt(W[x, t] * W[y, t]) for t in tri if t not in (x, y)]))
+        par_x = np.sum([w / np.sqrt(w * W[x, k]) for k in np.flatnonzero(W[x] > 0)
+                        if k != y and W[y, k] == 0])
+        par_y = np.sum([w / np.sqrt(w * W[y, k]) for k in np.flatnonzero(W[y] > 0)
+                        if k != x and W[x, k] == 0])
+        val = w * (deg[x] / w + deg[y] / w - float(par_x + par_y)) / max(deg[x] + deg[y], 1e-12)
+        K[x, y] = K[y, x] = val + tri_term / max(deg[x] + deg[y], 1e-12)
+    return K

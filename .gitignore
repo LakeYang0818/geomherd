@@ -60,26 +60,26 @@ golden/_pdfdeps/
 .cache/
 *.log
 
-# Local paper snapshot (not the canonical paper/ tree)
-paper backup/
+# # Local paper snapshot (not the canonical paper/ tree)
+# paper backup/
 
 # One-off cleanup / migration scratch space
 .cleanup_tmp/
 
-# LaTeX build outputs (compile paper/main.tex locally; regenerated every build)
-paper/*.aux
-paper/*.out
-paper/*.toc
-paper/*.lof
-paper/*.lot
-paper/*.bbl
-paper/*.blg
-paper/*.synctex.gz
-paper/*.fdb_latexmk
-paper/*.fls
-paper/*.bcf
-paper/*.run.xml
-paper/main.pdf
+# # LaTeX build outputs (compile paper/main.tex locally; regenerated every build)
+# paper/*.aux
+# paper/*.out
+# paper/*.toc
+# paper/*.lof
+# paper/*.lot
+# paper/*.bbl
+# paper/*.blg
+# paper/*.synctex.gz
+# paper/*.fdb_latexmk
+# paper/*.fls
+# paper/*.bcf
+# paper/*.run.xml
+# paper/main.pdf
 
 wandb/
 checkpoints/
@@ -109,7 +109,6 @@ condensed_py_sh_yaml.txt
 /archive/
 /cloud/
 /golden/
-/paper/
 /.env.example
 
 # Internal-only ops scripts (EC2 launch, smoke-pack, verify, legacy migration).

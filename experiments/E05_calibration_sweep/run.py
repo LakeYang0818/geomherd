@@ -1,32 +1,28 @@
-"""E05 -- Calibration sweep over (k_sigma, h_sigma) on CWS replay."""
+#!/usr/bin/env python3
+"""5x5 sweep over (k_sigma, h_sigma) giving the precision/recall frontier and ARL0.
 
-from __future__ import annotations
-
+Claim served: C6 C10
+"""
 import argparse
 import sys
 from pathlib import Path
 
-from geomherd.pipelines import run_experiment
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from geomherd.experiments.common import add_common_args, load_config
+from geomherd.experiments import suite as impl
+
+HERE = Path(__file__).resolve().parent
 
 
-def main(argv: list[str] | None = None) -> int:
+def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--config", type=Path,
-                    default=Path(__file__).parent / "config.yaml")
-    ap.add_argument("--output", type=Path,
-                    default=Path("results/E05_calibration_sweep"))
-    ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--n-workers", type=int, default=None)
-    ap.add_argument("--macros-dir", type=Path, default=Path("paper/auto"))
-    args = ap.parse_args(argv)
-    return run_experiment(
-        config_path=args.config,
-        output_dir=args.output,
-        smoke=args.smoke,
-        n_workers=args.n_workers,
-        macros_dir=args.macros_dir,
-    )
+    add_common_args(ap)
+
+    args = ap.parse_args()
+    cfg = load_config(args, str(HERE / "config.yaml"))
+    impl.calibration_sweep(cfg, args, exp_id="E05_calibration_sweep")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
