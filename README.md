@@ -2,9 +2,9 @@
 
 **A measurement instrument for emergent coordination in multi-agent systems.**
 
-![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![status](https://img.shields.io/badge/status-research%20artifact-informational)
-![license](https://img.shields.io/badge/license-TBD-lightgrey)
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 GeomHerd reads a simulation's **action stream**, builds a time-varying
 agent-interaction graph (agents linked when they act alike), and measures the
@@ -39,22 +39,22 @@ claim ledger (`scripts/run_gate.py`) — nothing here is hand-typed.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e .            # library + core deps (numpy, scipy, matplotlib, PyYAML)
-pip install -e ".[fast]"    # + POT: exact 1-Wasserstein via LP, ~20-50x faster
-pip install -e ".[all]"     # + POT + pytest
+pip install -e .              # core: numpy, POT, scipy, pandas, pyyaml, networkx
+pip install -e ".[figures]"   # + matplotlib, to (re)generate figures
+pip install -e ".[dev]"       # + pytest / pytest-cov, to run the test suite
 ```
 
-`POT` is a **hard dependency for realistic runtimes**. Without it the exact
-SciPy transport fallback keeps every number correct but runs roughly 20–50×
-slower. Confirm what loaded:
+`POT` ships as a **core dependency** (exact 1-Wasserstein via linear
+programming); the code keeps a SciPy transport fallback that stays numerically
+identical but runs ~20–50× slower if POT is ever unavailable. Confirm what
+loaded:
 
 ```bash
 python -c "from geomherd.geometry import has_pot; print('POT:', has_pot())"
 ```
 
-No build step and no packaging needed to *reproduce* — a plain
-`pip install -r requirements.txt` also works; `pip install -e .` just makes
-`import geomherd` available from anywhere.
+A plain `pip install -r requirements.txt` also works for the run-only path;
+`pip install -e .` additionally makes `import geomherd` available from anywhere.
 
 ## The one thing to understand
 
@@ -87,7 +87,7 @@ Prefer a one-liner? `./run.sh` runs the whole ordered pipeline; `QUICK=1
 
 ```bash
 # 0. environment
-python -m venv .venv && source .venv/bin/activate && pip install -e ".[fast]"
+python -m venv .venv && source .venv/bin/activate && pip install -e ".[figures]"
 
 # 1. sanity: tests + a tiny end-to-end run
 make selftest          # or: python scripts/selftest.py
@@ -125,9 +125,10 @@ if any necessary claim regresses**, so it doubles as a reproduction check. See
 
 ## Requirements
 
-- **Python** ≥ 3.9, on Linux / macOS / Windows.
-- Core: `numpy`, `scipy`, `matplotlib`, `PyYAML` (installed automatically).
-- Recommended: `POT` for fast exact transport (`.[fast]` extra).
+- **Python** ≥ 3.10, on Linux / macOS / Windows.
+- Core (installed automatically): `numpy`, `POT`, `scipy`, `pandas`, `pyyaml`,
+  `networkx`.
+- `matplotlib` for figures (`.[figures]` extra); `pytest` for tests (`.[dev]`).
 - Runs on CPU; parallelism is process-level (`--workers`), one NumPy thread per
   trajectory for deterministic replay.
 
@@ -150,12 +151,10 @@ change is how you tell whether the paper still holds.
 
 ## Citing
 
-This code accompanies the paper *GeomHerd: Forward-Looking Herding
-Quantification via Ricci-Flow Geometry on Agent-Interaction Graphs* (under
-review). A BibTeX entry will be added on publication.
+This code accompanies the GeomHerd paper (under review; arXiv:2605.11645). See
+[`CITATION.cff`](CITATION.cff) for citation metadata — the author fields are
+placeholders in this anonymized copy and are completed for the public release.
 
 ## License
 
-**TODO:** choose a license (e.g. MIT or Apache-2.0), add a `LICENSE` file at the
-repo root, and set the `license` field in `pyproject.toml`. Until a license is
-added, all rights are reserved by the authors.
+MIT — see [`LICENSE`](LICENSE). Copyright (c) 2026 The GeomHerd authors.

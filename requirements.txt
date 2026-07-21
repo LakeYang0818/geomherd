@@ -1,8 +1,16 @@
+# Core runtime dependencies (mirrors [project].dependencies in pyproject.toml).
+#
+# Preferred install is the package itself:      pip install -e .
+# This file exists for the "just make it run" path and for pinning:
+#     pip install -r requirements.txt
+#     pip freeze > requirements.lock.txt        # to capture an exact environment
 numpy>=1.24
+POT>=0.9
 scipy>=1.11
 pandas>=2.0
 pyyaml>=6.0
 networkx>=3.0
-POT>=0.9
-matplotlib>=3.7
-pytest>=7.4
+
+# matplotlib is only needed to (re)generate figures; it ships in the "figures"
+# extra. Uncomment here, or prefer:  pip install -e ".[figures]"
+# matplotlib>=3.7
