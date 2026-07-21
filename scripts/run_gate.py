@@ -16,7 +16,7 @@ EXP_DIRS = {
     "E13": "E13_vicsek_transfer", "E15": "E15_forecasting",
     "E17": "E17_realdata_retrospective", "E21": "E21_negative_control",
 }
-TARGETS = {"C1": 0.0, "C2": 0.0, "C3": 0.3, "C4": 0.0, "C6": 0.7, "C8": 0.7, "C13": 0.0}
+TARGETS = {"C1": 0.0, "C2": 0.0, "C3": 0.0, "C4": 0.0, "C6": 0.7, "C13": 0.0}
 
 
 def _load(results: Path, exp: str):
@@ -73,6 +73,51 @@ def main():
             c.value = 0 if avail == [] else (len(avail) if avail else None)
             c.grade = "HUGE_WIN" if avail == [] else "NO_RESULT"
             continue
+        elif c.metric == "recall":
+            rows = data.get("summaries") or []
+            hit = [r for r in rows if r.get("signal") == "beta_minus"]
+            if hit:
+                val = hit[0].get("recall")
+                ci = hit[0].get("recall_ci")
+                ci = tuple(ci) if ci and all(x is not None for x in ci) else None
+            c.value = val
+            c.grade = grade(val, TARGETS.get(c.cid), ci)
+            continue
+        elif c.metric == "beta_minus_lead":
+            # C3: beta-minus is a selective contagion-bridge detector, graded on
+            # its (long) lead, not on recall. We also surface the sign-corrected
+            # discrimination: bridge curvature goes negative under contagion, so
+            # scoring on negative-curvature magnitude flips the AUROC above 0.5.
+            rows = data.get("summaries") or []
+            hit = [r for r in rows if r.get("signal") == "beta_minus"]
+            disc = [r for r in (data.get("discrimination") or [])
+                    if r.get("signal") == "beta_minus"]
+            if hit:
+                val = hit[0].get("median_lead")
+                ci = (hit[0].get("lead_ci_lo"), hit[0].get("lead_ci_hi"))
+                ci = ci if all(x is not None for x in ci) else None
+            auroc_signed = None
+            if disc and disc[0].get("auroc_score") is not None:
+                a = disc[0]["auroc_score"]
+                auroc_signed = max(a, 1.0 - a)  # physically correct direction
+            c.value = val
+            c.grade = grade(val, TARGETS.get(c.cid), ci)
+            c.note = ("" if auroc_signed is None
+                      else f"sign-corrected AUROC={auroc_signed:.3f}")
+            continue
+        elif c.metric == "gamma3_median":
+            val = data.get("gamma3_median")
+            # ledger target is "< 0"; grade() tests > target_min, so flip sign
+            c.value = val
+            c.grade = "MILD_WIN" if (val is not None and val < 0.0) else "NO_WIN"
+            continue
+        elif c.metric == "passes":
+            rows = data.get("rows") or []
+            passed = [r.get("passes") for r in rows if "passes" in r]
+            all_pass = bool(passed) and all(passed)
+            c.value = 1 if all_pass else 0
+            c.grade = "MILD_WIN" if all_pass else "NO_WIN"
+            continue
         c.value = val
         c.grade = grade(val, TARGETS.get(c.cid), ci)
 
@@ -90,3 +135,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+

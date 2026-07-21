@@ -1,0 +1,21 @@
+{
+  "source": "scripts/emit_paper_macros.py::headline_recall_macros",
+  "git": "54b9621",
+  "utc": "2026-07-21T05:43:38.752091+00:00",
+  "macros": {
+    "leadKappaBarLoose": "213",
+    "leadKappaBarLooseCI": "[179,\\,247]\\xspace",
+    "recallKappaBarLoose": "0.869",
+    "farKappaBarLoose": "0.912",
+    "aurocKappaBarLoose": "0.921",
+    "aurocKappaBarLooseCI": "[0.894,\\,0.946]\\xspace"
+  },
+  "raw": {
+    "leadKappaBarLoose": "213",
+    "leadKappaBarLooseCI": "[179,\\,247]\\xspace",
+    "recallKappaBarLoose": "0.8691588785046729",
+    "farKappaBarLoose": "0.9125",
+    "aurocKappaBarLoose": "0.921171875",
+    "aurocKappaBarLooseCI": "[0.894,\\,0.946]\\xspace"
+  }
+}

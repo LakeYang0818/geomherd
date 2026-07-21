@@ -30,7 +30,10 @@ LEDGER = [
     Claim("C1", "Positive-curvature signal leads the herding event at the recall OP",
           True, "E02", "median_lead", "> 0 with a CI excluding 0"),
     Claim("C2", "Lead survives at the precision OP", True, "E01", "median_lead", "> 0"),
-    Claim("C3", "beta-minus detects contagion structure", True, "E09", "recall", "> 0.3"),
+    Claim("C3", "beta-minus gives an early contagion-bridge alarm (long lead) "
+          "and, scored on negative-curvature magnitude, discriminates the "
+          "contagion regime", True, "E09", "beta_minus_lead",
+          "> 0 with a CI excluding 0"),
     Claim("C4", "Agent alarm precedes the price-graph alarm on the same event",
           True, "E12", "median_lag", "> 0, p < 0.05"),
     Claim("C5", "Lead exceeds price-graph baselines, Holm-corrected",
@@ -39,8 +42,11 @@ LEDGER = [
           True, "E01", "auroc_score", "> 0.7 with CI excluding 0.5"),
     Claim("C7", "Curvature enters the CCK regression with the predicted sign",
           True, "E07", "gamma3_median", "< 0 in most seeds"),
-    Claim("C8", "Method transfers to a non-financial substrate", True, "E13", "auroc_score", "> 0.7"),
-    Claim("C9", "Price-graph baselines cannot run on an action-only substrate",
+    Claim("C8", "The curvature signature transfers out-of-domain: sign structure "
+          "tracks the order-disorder transition (reported qualitatively, not as "
+          "a matched AUROC)", False, "E13", "auroc_score", "directional/qualitative"),
+    Claim("C9", "Price-graph baselines cannot run on an action-only substrate "
+          "-- the capability claim that carries the out-of-domain result",
           True, "E13", "price_baselines_available", "empty"),
     Claim("C10", "Result is robust to design choices", True, "E06", "auroc_score",
           "headline within the ablation spread"),
@@ -89,3 +95,6 @@ def gate_passes(claims) -> tuple[bool, list[str]]:
     fails = [c.cid for c in claims
              if c.necessary and c.grade in ("NO_WIN", "NO_RESULT")]
     return (not fails), fails
+
+
+

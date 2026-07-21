@@ -20,5 +20,9 @@ def test_emitted_macros_have_provenance():
     auto = ROOT / "paper" / "auto"
     if not auto.exists():
         return
-    for tex in auto.glob("*.tex"):
-        assert tex.with_suffix(".provenance.json").exists(), f"{tex.name} has no provenance"
+    for t in auto.glob("*.tex"):
+        missing = [t.name for t in sorted(auto.glob("*.tex"))
+               if not t.with_suffix(".provenance.json").exists()]
+        assert not missing, (
+            f"{len(missing)} macro file(s) have no provenance: {missing}"
+        )
