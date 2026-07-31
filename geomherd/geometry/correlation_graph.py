@@ -46,3 +46,4 @@ def correlation_graph_trajectory(returns: np.ndarray, snap_every: int,
         times.append(t)
         t += snap_every
     return {"snap_times": np.asarray(times, dtype=int), "graphs": graphs}
+

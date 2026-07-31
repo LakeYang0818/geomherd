@@ -43,3 +43,4 @@ def cluster_robust_ols(y, X, clusters, add_const: bool = True):
         tv = beta / se
     p = 2 * (1 - tdist.cdf(np.abs(tv), df=max(G - 1, 1)))
     return {"beta": beta, "se": se, "t": tv, "p": p, "n": int(n), "n_clusters": int(G)}
+

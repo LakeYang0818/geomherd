@@ -56,3 +56,4 @@ def tau_sing(W: np.ndarray, cfg: RicciFlowConfig | None = None,
 
 def tau_sing_trace(graphs, cfg=None, orc=None) -> np.ndarray:
     return np.asarray([tau_sing(W, cfg, orc) for W in graphs], dtype=float)
+

@@ -51,3 +51,4 @@ class AbstractDetector(abc.ABC):
 
     @abc.abstractmethod
     def detect(self, trace: np.ndarray) -> DetectorResult: ...
+

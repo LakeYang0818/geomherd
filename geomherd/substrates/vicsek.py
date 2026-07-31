@@ -84,3 +84,4 @@ class VicsekSimulator:
                   "seed": p.seed,
                   "supercritical": bool(p.eta_ratio < p.eta_critical_ratio)},
         )
+

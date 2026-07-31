@@ -192,3 +192,4 @@ for _spec in [
                  description="Critical slowing down on cross-sectional dispersion"),
 ]:
     register(_spec)
+

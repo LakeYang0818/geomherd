@@ -28,3 +28,4 @@ def paired_table(paired: pd.DataFrame) -> str:
 
 
 __all__ = ["lead_time_table", "paired_table"]
+

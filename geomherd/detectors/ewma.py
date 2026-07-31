@@ -34,3 +34,4 @@ class EWMADetector(AbstractDetector):
                 alarm = i
         return DetectorResult(alarm, stat, self.l_sigma, self.mu, self.sigma,
                               {"detector": "ewma"})
+

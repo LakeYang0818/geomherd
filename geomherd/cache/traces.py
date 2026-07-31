@@ -114,3 +114,4 @@ class TraceCache:
         return {"n_traces": len(files),
                 "bytes": int(sum(f.stat().st_size for f in files)),
                 "root": str(self.root)}
+

@@ -56,3 +56,4 @@ def collect_provenance(auto_dir="paper/auto") -> dict:
     for p in Path(auto_dir).glob("*.provenance.json"):
         out[p.stem.replace(".provenance", "")] = json.loads(p.read_text())
     return out
+

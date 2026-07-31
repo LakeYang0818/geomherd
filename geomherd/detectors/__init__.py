@@ -24,3 +24,4 @@ def make_detector(kind: str, **kw) -> AbstractDetector:
 __all__ = ["AbstractDetector", "DetectorResult", "CompositeOR", "OneSidedCUSUM",
            "EWMADetector", "KendallTauSlope", "SchefferCSD", "ZScoreThreshold",
            "lag1_autocorr", "DETECTORS", "make_detector"]
+

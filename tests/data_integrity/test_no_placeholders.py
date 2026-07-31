@@ -26,3 +26,4 @@ def test_emitted_macros_have_provenance():
         assert not missing, (
             f"{len(missing)} macro file(s) have no provenance: {missing}"
         )
+

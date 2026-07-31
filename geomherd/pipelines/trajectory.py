@@ -130,3 +130,4 @@ def run_trajectory(cfg: ExperimentConfig, sweep_value: float, seed: int) -> Trac
         meta={**out.meta, "n_snapshots": int(snap_times.size),
               "realised_event": bool(ev >= 0)},
     )
+

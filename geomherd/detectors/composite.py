@@ -26,3 +26,4 @@ class CompositeOR(AbstractDetector):
                               ra.baseline_sigma,
                               {"detector": "composite_or",
                                "alarm_a": ra.alarm_idx, "alarm_b": rb.alarm_idx})
+

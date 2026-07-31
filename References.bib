@@ -1,0 +1,347 @@
+%% -----------------------------------------------------------------
+%%  Foundational dynamical systems and Lotka--Volterra
+%% -----------------------------------------------------------------
+@book{Lotka1925Elements,
+  author    = {Alfred~J. Lotka},
+  title     = {Elements of Physical Biology},
+  publisher = {Williams \& Wilkins},
+  address   = {Baltimore},
+  year      = {1925},
+}
+
+@article{Volterra1926Fluctuations,
+  author  = {Vito Volterra},
+  title   = {Fluctuations in the abundance of a species considered mathematically},
+  journal = {Nature},
+  volume  = {118},
+  pages   = {558--560},
+  year    = {1926},
+}
+
+@book{Pontryagin1962Mathematical,
+  author    = {L.~S. Pontryagin and V.~G. Boltyanskii and R.~V. Gamkrelidze
+               and E.~F. Mishchenko},
+  title     = {The Mathematical Theory of Optimal Processes},
+  publisher = {Interscience Publishers},
+  address   = {New York},
+  year      = {1962},
+}
+
+@book{Murray2002Mathematical,
+  author    = {James~D. Murray},
+  title     = {Mathematical Biology~{I}: An Introduction},
+  edition   = {3rd},
+  publisher = {Springer},
+  address   = {New York},
+  year      = {2002},
+}
+
+@book{Strogatz2015Nonlinear,
+  author    = {Steven~H. Strogatz},
+  title     = {Nonlinear Dynamics and Chaos},
+  edition   = {2nd},
+  publisher = {Westview Press},
+  address   = {Boulder, CO},
+  year      = {2015},
+}
+
+
+%% -----------------------------------------------------------------
+%%  Numerical integration of ODEs
+%% -----------------------------------------------------------------
+@article{Dormand1980Runge,
+  author  = {J.~R. Dormand and P.~J. Prince},
+  title   = {A family of embedded {R}unge--{K}utta formulae},
+  journal = {Journal of Computational and Applied Mathematics},
+  volume  = {6},
+  number  = {1},
+  pages   = {19--26},
+  year    = {1980},
+}
+
+@book{Hairer2008Solving,
+  author    = {Ernst Hairer and Syvert~P. N{\o}rsett and Gerhard Wanner},
+  title     = {Solving Ordinary Differential Equations~{I}: Nonstiff Problems},
+  edition   = {2nd},
+  publisher = {Springer},
+  address   = {Berlin},
+  year      = {1993},
+}
+
+
+%% -----------------------------------------------------------------
+%%  Optimal control, trajectory optimization, and the adjoint method
+%% -----------------------------------------------------------------
+@techreport{Bradley2013Adjoint,
+  author      = {Andrew~M. Bradley},
+  title       = {{PDE}-constrained optimization and the adjoint method},
+  institution = {Stanford University},
+  type        = {Technical Report},
+  year        = {2013},
+  note        = {Originally November 2010; revised July 2024.
+                 Available at \url{https://cs.stanford.edu/~ambrad/adjoint_tutorial.pdf}.},
+}
+
+@misc{Sidhoum2025PDDP,
+  author        = {Yanis Sidhoum and Kenshiro Oguri},
+  title         = {{P}ontryagin--{B}ellman differential dynamic programming
+                   for low-thrust trajectory optimization with path constraints},
+  year          = {2025},
+  eprint        = {2502.20291},
+  archivePrefix = {arXiv},
+  primaryClass  = {math.OC},
+}
+
+
+%% -----------------------------------------------------------------
+%%  Multiple-shooting and segmented training of dynamical models
+%% -----------------------------------------------------------------
+@inproceedings{Bock1984Multiple,
+  author    = {Hans Georg Bock and Karl-Josef Plitt},
+  title     = {A multiple shooting algorithm for direct solution of
+               optimal control problems},
+  booktitle = {Proceedings of the 9th {IFAC} World Congress},
+  pages     = {242--247},
+  publisher = {Pergamon Press},
+  address   = {Budapest},
+  year      = {1984},
+  note      = {Also as IFAC Proceedings Volumes 17(2):1603--1608.},
+}
+
+@article{Voss2004Nonlinear,
+  author  = {Henning~U. Voss and Jens Timmer and J{\"u}rgen Kurths},
+  title   = {Nonlinear dynamical system identification from uncertain
+             and indirect measurements},
+  journal = {International Journal of Bifurcation and Chaos},
+  volume  = {14},
+  number  = {6},
+  pages   = {1905--1933},
+  year    = {2004},
+}
+
+@article{Turan2022Multiple,
+  author  = {Evren Mert Turan and Johannes J{\"a}schke},
+  title   = {Multiple shooting for training neural differential equations
+             on time series},
+  journal = {IEEE Control Systems Letters},
+  volume  = {6},
+  pages   = {1897--1902},
+  year    = {2022},
+  doi     = {10.1109/LCSYS.2021.3135835},
+}
+
+
+%% -----------------------------------------------------------------
+%%  Neural networks: optimisation, initialisation, textbooks
+%% -----------------------------------------------------------------
+@inproceedings{Bengio2009Curriculum,
+  author    = {Yoshua Bengio and J{\'e}r{\^o}me Louradour and
+               Ronan Collobert and Jason Weston},
+  title     = {Curriculum Learning},
+  booktitle = {Proceedings of the 26th International Conference on
+               Machine Learning},
+  pages     = {41--48},
+  year      = {2009},
+}
+
+@inproceedings{Glorot2010Understanding,
+  author    = {Xavier Glorot and Yoshua Bengio},
+  title     = {Understanding the difficulty of training deep
+               feedforward neural networks},
+  booktitle = {Proceedings of the 13th International Conference on
+               Artificial Intelligence and Statistics},
+  pages     = {249--256},
+  year      = {2010},
+}
+
+@inproceedings{Kingma2014Adam,
+  author    = {Diederik~P. Kingma and Jimmy Ba},
+  title     = {{A}dam: A Method for Stochastic Optimization},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2015},
+}
+
+@book{Goodfellow2016Deep,
+  author    = {Ian Goodfellow and Yoshua Bengio and Aaron Courville},
+  title     = {Deep Learning},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA},
+  year      = {2016},
+}
+
+
+%% -----------------------------------------------------------------
+%%  Data-driven discovery of dynamical systems
+%% -----------------------------------------------------------------
+@article{Brunton2016SINDy,
+  author  = {Steven~L. Brunton and Joshua~L. Proctor and J.~Nathan Kutz},
+  title   = {Discovering governing equations from data by sparse
+             identification of nonlinear dynamical systems},
+  journal = {Proceedings of the National Academy of Sciences},
+  volume  = {113},
+  number  = {15},
+  pages   = {3932--3937},
+  year    = {2016},
+}
+
+@article{Pathak2018Reservoir,
+  author  = {Jaideep Pathak and Brian Hunt and Michelle Girvan and
+             Zhixin Lu and Edward Ott},
+  title   = {Model-free prediction of large spatiotemporally chaotic
+             systems from data: A reservoir computing approach},
+  journal = {Physical Review Letters},
+  volume  = {120},
+  number  = {2},
+  pages   = {024102},
+  year    = {2018},
+}
+
+@article{Champion2019DataDriven,
+  author  = {Kathleen Champion and Bethany Lusch and J.~Nathan Kutz
+             and Steven~L. Brunton},
+  title   = {Data-driven discovery of coordinates and governing equations},
+  journal = {Proceedings of the National Academy of Sciences},
+  volume  = {116},
+  number  = {45},
+  pages   = {22445--22451},
+  year    = {2019},
+}
+
+
+%% -----------------------------------------------------------------
+%%  Physics-informed learning and Universal Differential Equations
+%% -----------------------------------------------------------------
+@misc{Raissi2017PhysicsI,
+  author        = {Maziar Raissi and Paris Perdikaris and George~E. Karniadakis},
+  title         = {Physics informed deep learning (Part~{I}): Data-driven
+                   solutions of nonlinear partial differential equations},
+  year          = {2017},
+  eprint        = {1711.10561},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+}
+
+@article{Raissi2019PINN,
+  author  = {Maziar Raissi and Paris Perdikaris and George~E. Karniadakis},
+  title   = {Physics-informed neural networks: A deep learning framework
+             for solving forward and inverse problems involving nonlinear
+             partial differential equations},
+  journal = {Journal of Computational Physics},
+  volume  = {378},
+  pages   = {686--707},
+  year    = {2019},
+}
+
+@misc{Rackauckas2020UDE,
+  author        = {Christopher Rackauckas and Yingbo Ma and Julius Martensen
+                   and Collin Warner and Kirill Zubov and Rohit Supekar
+                   and Dominic Skinner and Ali Ramadhan and Alan Edelman},
+  title         = {Universal differential equations for scientific machine
+                   learning},
+  year          = {2020},
+  eprint        = {2001.04385},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+}
+
+@article{Krishnapriyan2021Characterizing,
+  author  = {Aditi~S. Krishnapriyan and Amir Gholami and Shandian Zhe
+             and Robert~M. Kirby and Michael~W. Mahoney},
+  title   = {Characterizing possible failure modes in physics-informed
+             neural networks},
+  journal = {Advances in Neural Information Processing Systems},
+  volume  = {34},
+  pages   = {26548--26560},
+  year    = {2021},
+}
+
+@article{Wang2021Understanding,
+  author  = {Sifan Wang and Yujun Teng and Paris Perdikaris},
+  title   = {Understanding and mitigating gradient flow pathologies in
+             physics-informed neural networks},
+  journal = {SIAM Journal on Scientific Computing},
+  volume  = {43},
+  number  = {5},
+  pages   = {A3055--A3081},
+  year    = {2021},
+}
+
+
+%% -----------------------------------------------------------------
+%%  Neural ODEs and continuous-time models
+%% -----------------------------------------------------------------
+@inproceedings{Chen2018NODE,
+  author    = {Ricky~T.~Q. Chen and Yulia Rubanova and Jesse Bettencourt
+               and David~K. Duvenaud},
+  title     = {Neural ordinary differential equations},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {31},
+  pages     = {6571--6583},
+  year      = {2018},
+}
+
+@inproceedings{Dupont2019Augmented,
+  author    = {Emilien Dupont and Arnaud Doucet and Yee~Whye Teh},
+  title     = {Augmented neural {ODEs}},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {32},
+  pages     = {3140--3150},
+  year      = {2019},
+}
+
+@inproceedings{Rubanova2019Latent,
+  author    = {Yulia Rubanova and Ricky~T.~Q. Chen and David Duvenaud},
+  title     = {Latent {ODEs} for irregularly-sampled time series},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {32},
+  pages     = {5320--5330},
+  year      = {2019},
+}
+
+@inproceedings{Kidger2020Neural,
+  author    = {Patrick Kidger and James Morrill and James Foster and
+               Terry Lyons},
+  title     = {Neural controlled differential equations for irregular
+               time series},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {33},
+  pages     = {6696--6707},
+  year      = {2020},
+}
+
+
+%% -----------------------------------------------------------------
+%%  Hamiltonian / symplectic / structure-preserving networks
+%% -----------------------------------------------------------------
+@inproceedings{Greydanus2019Hamiltonian,
+  author    = {Samuel Greydanus and Misko Dzamba and Jason Yosinski},
+  title     = {{H}amiltonian neural networks},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {32},
+  pages     = {15379--15389},
+  year      = {2019},
+}
+
+@article{Bertalan2019Inference,
+  author  = {Tom Bertalan and Felix Dietrich and Igor Mezi{\'c}
+             and Ioannis~G. Kevrekidis},
+  title   = {On learning {H}amiltonian systems from data},
+  journal = {Chaos: An Interdisciplinary Journal of Nonlinear Science},
+  volume  = {29},
+  number  = {12},
+  pages   = {121107},
+  year    = {2019},
+}
+
+@article{Jin2020SympNets,
+  author  = {Pengzhan Jin and Zhen Zhang and Aiqing Zhu and Yifa Tang
+             and George Em Karniadakis},
+  title   = {{S}ymp{N}ets: Intrinsic structure-preserving symplectic
+             networks for identifying {H}amiltonian systems},
+  journal = {Neural Networks},
+  volume  = {132},
+  pages   = {166--179},
+  year    = {2020},
+}
+
+

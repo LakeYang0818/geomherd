@@ -92,3 +92,4 @@ def build_panel(traces, signals, k_sigma: float, h_sigma: float,
             })
             rows.append(r)
     return pd.DataFrame(rows)
+

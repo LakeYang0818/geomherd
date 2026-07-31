@@ -65,3 +65,4 @@ def veff_trajectory(channels: np.ndarray, window: int = 100, step: int = 50,
     return {"snap_times": np.asarray(times, dtype=int),
             "veff": np.asarray(veff, dtype=float),
             "codebook_size": cb.size}
+

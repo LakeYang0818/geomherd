@@ -24,3 +24,4 @@ def holm_bonferroni(pvals, alpha: float = 0.05):
         adj[i] = min(1.0, running)
     return {"p_adjusted": adj, "reject": adj < alpha, "alpha": float(alpha),
             "n_tests": int(n)}
+

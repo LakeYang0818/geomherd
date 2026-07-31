@@ -32,3 +32,4 @@ def test_scheffer_needs_both_hallmarks():
 
 def test_registry_roundtrip():
     assert isinstance(make_detector("zscore"), ZScoreThreshold)
+

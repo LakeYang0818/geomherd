@@ -36,3 +36,4 @@ class KendallTauSlope(AbstractDetector):
                 alarm = i
         return DetectorResult(alarm, stat, self.tau_thresh, self.mu, self.sigma,
                               {"detector": "kendall_tau"})
+

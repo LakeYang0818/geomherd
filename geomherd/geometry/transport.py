@@ -147,3 +147,4 @@ def make_backend(method: str = "lp", reg: float = 0.1, max_iter: int = 200) -> T
     if m in ("sinkhorn", "entropic"):
         return SinkhornTransportBackend(reg, max_iter)
     raise ValueError(f"unknown transport method {method!r}")
+

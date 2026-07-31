@@ -54,3 +54,4 @@ class SchefferCSD(AbstractDetector):
                 alarm = i
         return DetectorResult(alarm, stat, self.ar1_thresh, float("nan"), float("nan"),
                               {"detector": "scheffer_csd"})
+

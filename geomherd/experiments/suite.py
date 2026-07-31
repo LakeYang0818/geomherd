@@ -107,16 +107,33 @@ def ablations(cfg, args, exp_id="E06_ablations"):
         "A10_coactive_kernel": {"agent_graph.edge_semantic": "coactive_agreement"},
     }
     rows = []
+    resolved = {}
     for name, patch in variants.items():
         c = copy.deepcopy(cfg)
         c.substrate.n_seeds = max(4, cfg.substrate.n_seeds // 4)
         for key, val in patch.items():
             grp, field = key.split(".")
             setattr(getattr(c.alarm_rule, grp), field, val)
+        # [INVARIANT] A variant that patches a field to the value the headline
+        # config already holds is a second copy of the headline row, not an
+        # ablation. Recording the resolved geometry on every row makes the
+        # ablation table auditable against the config that produced it, and the
+        # duplicate check fails loudly instead of leaving it to be found in
+        # review.
+        ag = c.alarm_rule.agent_graph
+        cfgsig = {"edge_weight": ag.edge_weight, "sparsification": ag.sparsification,
+                  "threshold": float(ag.threshold), "window": int(ag.window),
+                  "edge_semantic": ag.edge_semantic,
+                  "curv_method": c.alarm_rule.curvature.method,
+                  "alpha": float(c.alarm_rule.curvature.alpha)}
+        dup = [k for k, v in resolved.items() if v == cfgsig]
+        if dup:
+            print(f"  WARNING: {name} resolves to the same configuration as {dup[0]}")
+        resolved[name] = cfgsig
         try:
             traces, sigs, panel = _panel(c, args, OP_RECALL)
         except Exception as exc:
-            rows.append({"variant": name, "error": str(exc)[:120]})
+            rows.append({"variant": name, "error": str(exc)[:120], **cfgsig})
             continue
         for sig in ["kappa_bar", "kappa_pos_mean", "density", "aa_mi"]:
             if sig not in sigs:
@@ -125,8 +142,10 @@ def ablations(cfg, args, exp_id="E06_ablations"):
             d = score_discrimination(panel, sig, n_boot=500)
             rows.append({"variant": name, "signal": sig,
                          "median_lead": s["median_lead"], "recall": s["recall"],
-                         "far": s["far"], "auroc_score": d["auroc_score"]})
-        print(f"  {name} done")
+                         "far": s["far"], "auroc_score": d["auroc_score"],
+                         **cfgsig})
+        print(f"  {name} done  ({cfgsig['edge_weight']}/{cfgsig['sparsification']}"
+              f"@{cfgsig['threshold']})")
     df = pd.DataFrame(rows)
     df.to_csv(out / "ablations.csv", index=False)
     write_json(out / "summary.json", {"experiment_id": exp_id,
@@ -453,3 +472,4 @@ def not_implemented_realdata(cfg, args, exp_id="E17_realdata_retrospective"):
     _blocked(exp_id, "a 13F holdings panel",
              "the holdings data is not redistributable with this repository",
              "docs/SUBSTRATES.md")
+

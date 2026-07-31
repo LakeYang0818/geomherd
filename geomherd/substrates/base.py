@@ -36,3 +36,4 @@ class SubstrateOutput:
             "trades": self.trades,
             "meta": self.meta,
         }
+

@@ -21,7 +21,7 @@ class AgentGraphConfig:
     edge_weight: str = "binary"
     window: int = 100
     sparsification: str = "threshold"
-    threshold: float = 0.5
+    threshold: float = 0.25
     knn_k: int = 20
     top_pct: float = 0.10
     min_coactive: int = 1
@@ -139,3 +139,4 @@ def agent_graph_trajectory(
         "kappa_pos_mean": np.asarray(kpm, dtype=float),
         "density": np.asarray(dens, dtype=float),
     }
+

@@ -1,71 +1,42 @@
-experiment_id: E17
-description: 13F retrospective. Requires a holdings panel that is not part of this
-  repository.
+# E17: real-data retrospective (USDC/SVB, Curve 3pool, March 2023)
+#
+# PRE-REGISTERED OPERATING POINT. Fix these BEFORE looking at the real
+# result, then do not touch them. Every knob you tune after seeing the
+# lead number converts this from evidence into a story.
+
 substrate:
-  name: realdata
-  n_agents: 66
-  n_assets: 4
-  horizon: 1200
-  sweep_param: kappa_ratio
-  sweep_values:
-  - 0.6
-  - 0.8
-  - 1.2
-  - 1.5
-  - 1.8
-  n_seeds: 80
-  theta_event: 0.5
-  extra: {}
-alarm_rule:
-  snap_every: 20
-  agent_graph:
-    edge_semantic: action_corr
-    edge_weight: binary
-    window: 100
-    sparsification: threshold
-    threshold: 0.25
-    knn_k: 20
-    top_pct: 0.1
-  corr_graph:
-    window: 100
-    threshold: 0.3
-    weight_fn: abs
-    use_returns: true
-  curvature:
-    method: lp
-    alpha: 0.5
-    sinkhorn_reg: 0.1
-    sinkhorn_max_iter: 200
-  sign_decomposition:
-    kappa_plus: 0.1
-    kappa_minus: -0.1
-  cusum:
-    direction: up
-    baseline_window: 10
-    k_sigma: 2.0
-    h_sigma: 4.0
-  kendall_tau:
-    direction: up
-    baseline_window: 10
-    tau_window: 30
-    tau_thresh: 0.5
-baselines:
-  csad_cck: true
-  lsv: true
-  sandhu: true
-  srinivasan: true
-  lap_csad: true
-  jiang: true
-  aa_mi: true
-  scheffer: true
-seed_policy:
-  master_seed: 42
-  numpy_thread_limit: 1
-  cache_mode: readwrite
-  cache_on_miss: compute
-statistics:
-  n_bootstrap: 10000
-  paired_horizon: 50
-  co_firing_only: true
-  alpha: 0.05
-  permutation_statistic: mean
+  # swap to data/onchain/... once the real Dune/BigQuery pull lands
+  actions_csv: data/onchain/3pool_actions.csv
+  prices_csv:  data/onchain/prices_external.csv
+
+  bucket_minutes: 10
+  start_utc: null            # e.g. "2023-03-08 00:00"
+  end_utc:   null            # e.g. "2023-03-13 12:00"
+
+  min_actions_per_agent: 3
+  max_agents: 400
+
+  peg_asset: usdc_usd
+  peg_target: 1.0
+  depeg_full_scale_bps: 100.0   # 100 bps deviation -> order_parameter = 1.0
+  op_smooth_buckets: 3          # CAUSAL trailing mean only
+
+geometry:
+  edge_semantic: coactive_agreement   # NOT plain agreement: real wallets are sparse
+  geometry_window: 24                 # 24 x 10min = 4h rolling window
+
+detector:
+  k: 0.5              # CUSUM slack
+  target_far: 0.01    # matched false-alarm rate on the calm window (both detectors)
+  theta: 0.3          # order_parameter threshold defining realized onset
+
+evaluation:
+  calm_end_frac: 0.45      # calibration window ends at 45% of the episode...
+  calm_gap_buckets: 12     # ...and at least 12 buckets before onset
+  n_bootstrap: 200
+
+# Pre-registered success thresholds (Phase 3 pilot)
+targets:
+  min_lead_vs_price_minutes: 60
+  min_lead_vs_onset_minutes: 60
+  ci_must_exclude_zero: true

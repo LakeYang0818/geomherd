@@ -91,28 +91,88 @@ def paired_comparison(panel: pd.DataFrame, method: str, baselines,
 
 
 def agent_vs_price_lag(panel: pd.DataFrame, agent_signal: str,
-                       price_signals, n_boot: int = 10000) -> dict:
+                       price_signals, n_boot: int = 10000, *,
+                       supercritical_only: bool = True,
+                       require_event: bool = True,
+                       require_pre_event: bool = True) -> dict:
     """C4: same-event, same-trajectory lag between the agent alarm and the
     earliest price-graph alarm.
 
     This is the cleanest form of the thesis -- paired within a trajectory, so it
     is immune to the sparsity that makes the binary metrics hard to read.
+
+    [INVARIANT] "Both alarms fire before the event" is three conditions, and all
+    three are enforced here rather than assumed. The previous version pivoted
+    the whole panel on alarm_t with no filter, so a trajectory counted as a pair
+    whenever both detectors fired *anywhere*: subcritical trajectories carrying
+    no event at all, and supercritical trajectories where one or both alarms
+    landed after tau*, were both silently included. At an operating point with a
+    high subcritical alarm rate that inflates n_paired towards the full
+    trajectory count and turns the headline claim into a statement about false
+    alarms. Set the three flags to False only to reproduce that older, wider
+    set; the returned `audit` block reports how many trajectories each filter
+    removes so the number that reaches the paper can be traced back.
     """
-    piv = panel.pivot_table(index=["sweep_value", "seed"], columns="signal",
-                            values="alarm_t", aggfunc="first")
+    from geomherd.statistics import exact_sign_flip_p
+
+    keys = ["sweep_value", "seed"]
+    n_all = int(panel[keys].drop_duplicates().shape[0])
+
+    d = panel
+    if supercritical_only:
+        d = d[d["supercritical"].astype(bool)]
+    n_super = int(d[keys].drop_duplicates().shape[0])
+    if require_event:
+        d = d[d["has_event"].astype(bool)]
+    n_eligible = int(d[keys].drop_duplicates().shape[0])
+
+    empty = {"n_paired": 0, "median_lag": float("nan"), "ci_lo": float("nan"),
+             "ci_hi": float("nan"), "frac_agent_first": float("nan"),
+             "p_value": float("nan"), "price_signals_used": [],
+             "audit": {"n_trajectories": n_all, "n_supercritical": n_super,
+                       "n_eligible": n_eligible, "n_cofire": 0,
+                       "n_dropped_post_event": 0, "n_paired": 0}}
+    if d.empty:
+        return empty
+
+    piv = d.pivot_table(index=keys, columns="signal", values="alarm_t", aggfunc="first")
     have = [s for s in price_signals if s in piv.columns]
     if agent_signal not in piv.columns or not have:
-        return {"n_paired": 0, "median_lag": float("nan")}
+        return empty
+
     price_first = piv[have].min(axis=1)
     both = pd.DataFrame({"agent": piv[agent_signal], "price": price_first}).dropna()
+    n_cofire = int(len(both))
+
+    n_dropped_post = 0
+    if require_pre_event and not both.empty:
+        ev = (d.drop_duplicates(subset=keys)
+                .set_index(keys)["event_t"]
+                .reindex(both.index)
+                .to_numpy(dtype=float))
+        keep = ((both["agent"].to_numpy(dtype=float) < ev)
+                & (both["price"].to_numpy(dtype=float) < ev)
+                & np.isfinite(ev))
+        n_dropped_post = int((~keep).sum())
+        both = both[keep]
+
+    audit = {"n_trajectories": n_all, "n_supercritical": n_super,
+             "n_eligible": n_eligible, "n_cofire": n_cofire,
+             "n_dropped_post_event": n_dropped_post, "n_paired": int(len(both))}
+
     if both.empty:
-        return {"n_paired": 0, "median_lag": float("nan")}
+        out = dict(empty)
+        out["audit"] = audit
+        out["price_signals_used"] = have
+        return out
+
     lag = (both["price"] - both["agent"]).to_numpy(dtype=float)
     seeds = np.asarray([i[1] for i in both.index])
     med, ci = cluster_bootstrap_lead(lag, seeds, n_boot=n_boot)
-    from geomherd.statistics import exact_sign_flip_p
     return {"n_paired": int(lag.size), "median_lag": med,
             "ci_lo": ci[0], "ci_hi": ci[1],
             "frac_agent_first": float((lag > 0).mean()),
             "p_value": exact_sign_flip_p(lag),
-            "price_signals_used": have}
+            "price_signals_used": have,
+            "audit": audit}
+

@@ -13,3 +13,4 @@ from geomherd.baselines.registry import (
 
 __all__ = ["BaselineSpec", "register", "get", "available", "by_group", "runnable",
            "PRICE_GRAPH", "PAIRED", "PROFILE"]
+

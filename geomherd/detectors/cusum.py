@@ -36,3 +36,4 @@ class OneSidedCUSUM(AbstractDetector):
         return DetectorResult(alarm, stat, self.h_sigma, self.mu, self.sigma,
                               {"detector": "cusum", "k_sigma": self.k_sigma,
                                "h_sigma": self.h_sigma})
+

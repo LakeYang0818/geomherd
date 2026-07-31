@@ -167,3 +167,4 @@ def augmented_forman_ricci(W: np.ndarray) -> np.ndarray:
         val = w * (deg[x] / w + deg[y] / w - float(par_x + par_y)) / max(deg[x] + deg[y], 1e-12)
         K[x, y] = K[y, x] = val + tri_term / max(deg[x] + deg[y], 1e-12)
     return K
+

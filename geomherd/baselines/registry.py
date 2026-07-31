@@ -55,3 +55,4 @@ def runnable(names, have: set[str]) -> list[str]:
 PRICE_GRAPH = ("srinivasan", "sandhu", "lap_csad")
 PAIRED = PRICE_GRAPH + ("csad_cck",)
 PROFILE = PAIRED + ("lsv", "jiang", "aa_mi", "scheffer")
+

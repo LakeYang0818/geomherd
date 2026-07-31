@@ -144,3 +144,4 @@ class CwsSimulator:
                   "kappa": kappa, "kappa_c": float(n_a), "seed": p.seed,
                   "supercritical": bool(p.kappa_ratio > 1.0)},
         )
+

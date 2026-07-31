@@ -43,3 +43,4 @@ def test_capability_gap_is_structural():
     # On an action-only substrate every price comparator is unavailable.
     assert runnable(PROFILE, {"actions"}) == ["aa_mi"]
     assert len(available()) >= 8
+

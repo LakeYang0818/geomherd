@@ -52,3 +52,4 @@ def beta_minus_trace(curvatures, cfg=None) -> np.ndarray:
 
 def kappa_bar_trace(curvatures) -> np.ndarray:
     return np.asarray([kappa_bar(v) for v in curvatures], dtype=float)
+

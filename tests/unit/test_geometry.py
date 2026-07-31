@@ -66,3 +66,4 @@ def test_similarity_as_distance_convention():
     W = np.array([[0, 0.9, 0.0], [0.9, 0, 0.2], [0.0, 0.2, 0]])
     K = OllivierRicciCurvature().compute(W)
     assert np.isfinite(K[0, 1]) and np.isnan(K[0, 2])
+

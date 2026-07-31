@@ -49,3 +49,4 @@ def test_cluster_robust_se_exceeds_naive_under_clustering():
     y = 1.0 + 0.0 * x + shock
     cr = cluster_robust_ols(y, x, clusters=g)
     assert cr["n_clusters"] == 20 and np.isfinite(cr["se"][1])
+

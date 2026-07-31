@@ -48,3 +48,4 @@ def anonymisation_scan(root: str = ".", extra_terms=()) -> list[str]:
 
 
 __all__ = ["no_placeholders", "macros_have_provenance", "anonymisation_scan"]
+

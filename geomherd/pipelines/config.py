@@ -19,7 +19,7 @@ class AgentGraphCfg:
     edge_weight: str = "binary"
     window: int = 100
     sparsification: str = "threshold"
-    threshold: float = 0.5
+    threshold: float = 0.25
     knn_k: int = 20
     top_pct: float = 0.10
 
@@ -190,3 +190,4 @@ class ExperimentConfig:
         if not 0 <= a.curvature.alpha < 1:
             errs.append("curvature.alpha must be in [0,1)")
         return errs
+

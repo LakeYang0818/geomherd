@@ -96,3 +96,4 @@ def load_config(args, default_path: str | None = None) -> ExperimentConfig:
     if errs:
         raise SystemExit("config invalid:\n  - " + "\n  - ".join(errs))
     return cfg
+
