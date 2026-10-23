@@ -1,0 +1,4 @@
+signal,density,n_scored,auroc_density_only,auroc_density_plus_curvature,delta_auc,curvature_earns_its_place,note
+kappa_pos_mean,density,800,0.8525047137604219,0.8605228045778287,0.008018090817406787,True,out-of-fold by seed block; no in-fold number is returned
+kappa_pos_mass,density,800,0.8525047137604219,0.8639179649083244,0.011413251147902481,True,out-of-fold by seed block; no in-fold number is returned
+beta_minus,density,800,0.8525047137604219,0.907785691466371,0.055280977705949086,True,out-of-fold by seed block; no in-fold number is returned

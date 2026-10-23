@@ -27,12 +27,70 @@ import numpy as np
 
 __all__ = ["AlarmConfig", "baseline_z", "cusum_series", "glr_series",
            "statistic_matrix", "peak_statistic", "alarm_from_threshold",
-           "threshold_for_far", "km_survival", "km_median", "lead_summary"]
+           "threshold_for_far", "km_survival", "km_median", "lead_summary",
+           "resolve_baseline_w", "D2_BASELINE_STEPS", "MAX_BASELINE_FRACTION"]
+
+#: Decision D2 restated in cadence-invariant units: 35 snapshots at the
+#: snap_every=10 cadence it was pinned under.
+D2_BASELINE_STEPS = 350
+
+#: Above this share of the trajectory the detector has almost nowhere left to
+#: fire, and every recall / lead / paired-n below it is measuring the window
+#: rather than the signal.
+MAX_BASELINE_FRACTION = 0.40
+
+
+def resolve_baseline_w(n_snapshots: int, stride: int,
+                       baseline_steps: int | None = D2_BASELINE_STEPS,
+                       baseline_w: int | None = None,
+                       baseline_frac: float | None = None) -> dict:
+    """Baseline window in snapshots, from a cadence-invariant specification.
+
+    Exactly one of `baseline_w` (explicit snapshots), `baseline_frac` (share of
+    the trajectory) or `baseline_steps` (simulator steps) decides it, in that
+    order of precedence. The returned dict always reports the resulting share of
+    the trajectory and whether it exceeds `MAX_BASELINE_FRACTION`, because a
+    window that swallows the run is invisible in every downstream table -- it
+    shows up as a weak detector, not as a misconfiguration.
+    """
+    T = int(n_snapshots)
+    stride = max(int(stride), 1)
+    if baseline_w is not None:
+        w, src = int(baseline_w), "explicit snapshots"
+    elif baseline_frac is not None:
+        w, src = int(np.ceil(float(baseline_frac) * T)), f"fraction {baseline_frac}"
+    else:
+        w = int(np.ceil(float(baseline_steps) / stride))
+        src = f"{baseline_steps} steps at stride {stride}"
+    asked = w
+    w = max(2, min(w, T - 2)) if T > 4 else max(1, min(w, max(T - 1, 1)))
+    frac = w / T if T else float("nan")
+    return {"baseline_w": int(w), "n_snapshots": T, "stride": stride,
+            "fraction_of_trajectory": float(frac), "source": src,
+            "post_baseline_snapshots": int(T - w),
+            "requested_baseline_w": int(asked),
+            # A clamp means the specification does not fit the trajectory at all.
+            # Silently shortening it would leave a 2-snapshot detection window
+            # looking like a detector that does not work.
+            "clamped": bool(asked != w),
+            "too_large": bool(frac > MAX_BASELINE_FRACTION)}
 
 
 @dataclass(frozen=True)
 class AlarmConfig:
-    """One operating point. `k_sigma` is ignored by the GLR statistic."""
+    """One operating point. `k_sigma` is ignored by the GLR statistic.
+
+    `baseline_w` counts SNAPSHOTS, and that is a units trap. Decision D2 pinned
+    35 when the cadence was snap_every=10, i.e. 111 snapshots per trajectory --
+    31 % of the run. The same 35 at snap_every=20 is 62 % of a 56-snapshot run,
+    leaving 21 snapshots in which anything can be detected at all. That is not a
+    weak detector, it is a detector that is not allowed to look, and it is why
+    recall came out at 0.01-0.10 with every p_floor at 1.0.
+
+    Use `resolve_baseline_w` to state the window in simulator STEPS, which is
+    invariant to the cadence. Setting `baseline_w` directly still works and is
+    the right thing when reproducing an earlier number deliberately.
+    """
     statistic: str = "glr"       # "glr" | "cusum"
     k_sigma: float = 0.5
     baseline_w: int = 35

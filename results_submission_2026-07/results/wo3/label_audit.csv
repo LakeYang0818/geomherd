@@ -1,0 +1,6 @@
+sweep_value,supercritical,n,n_event,p_event,median_tau_star_snap
+0.6,False,160,0,0.0,
+0.8,False,160,1,0.00625,50.0
+1.2,True,160,100,0.625,35.5
+1.5,True,160,158,0.9875,23.0
+1.8,True,160,160,1.0,14.0

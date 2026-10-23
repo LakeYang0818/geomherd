@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "generator": "tools/make_synthetic_depeg.py",
+  "seed": 7,
+  "ground_truth": {
+    "informed_action_onset": "2023-03-10 19:00:00+00:00",
+    "external_price_onset": "2023-03-11 01:00:00+00:00",
+    "true_lead_minutes": 360
+  },
+  "warning": "Generated data with a known lead. Any result computed on these files is a pipeline check, never a historical finding."
+}

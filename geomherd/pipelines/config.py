@@ -12,6 +12,8 @@ from pathlib import Path
 
 import yaml
 
+from geomherd.pipelines.schema import SIGNAL_SCHEMA_VERSION, schema_fingerprint
+
 
 @dataclass
 class AgentGraphCfg:
@@ -22,6 +24,13 @@ class AgentGraphCfg:
     threshold: float = 0.25
     knn_k: int = 20
     top_pct: float = 0.10
+    min_coactive: int = 1
+    #: M-8: mutual inactivity is not agreement. Inert on CWS (the null action
+    #: never occurs there); load-bearing on any sparse real substrate.
+    include_null_action: bool = False
+    null_action: int = 0
+    #: M-7: components smaller than this are masked for the *_guarded scalars.
+    min_component: int = 3
 
 
 @dataclass
@@ -47,6 +56,26 @@ class SignCfg:
 
 
 @dataclass
+class RicciFlowCfg:
+    """Contribution 3. Off before WO-4 because nothing called it.
+
+    `curvature="afr3"` is the default for trajectory work: the flow needs a
+    curvature evaluation per iteration, and driving it with Ollivier costs
+    max_iter times the most expensive operation in the project. The WO-4 gate
+    measures the agreement between the two backends on a subsample rather than
+    assuming the substitution is free.
+    """
+    enabled: bool = True
+    eps: float = 0.1
+    max_iter: int = 30
+    neck_kappa: float = 0.05
+    weight_sigma: float = 2.0
+    curvature: str = "afr3"
+    heavy_quantile: float = 0.90
+    normalise: bool = True
+
+
+@dataclass
 class CusumCfg:
     direction: str = "up"
     baseline_window: int = 20
@@ -69,6 +98,7 @@ class AlarmRule:
     corr_graph: CorrGraphCfg = field(default_factory=CorrGraphCfg)
     curvature: CurvatureCfg = field(default_factory=CurvatureCfg)
     sign_decomposition: SignCfg = field(default_factory=SignCfg)
+    ricci_flow: RicciFlowCfg = field(default_factory=RicciFlowCfg)
     cusum: CusumCfg = field(default_factory=CusumCfg)
     kendall_tau: KendallCfg = field(default_factory=KendallCfg)
 
@@ -135,8 +165,14 @@ class ExperimentConfig:
             "corr_graph": asdict(a.corr_graph),
             "curvature": asdict(a.curvature),
             "sign": asdict(a.sign_decomposition),
+            "ricci_flow": asdict(a.ricci_flow),
             "baselines": sorted(self.enabled_baselines),
             "master_seed": self.seed_policy.master_seed,
+            # [INVARIANT] The key must cover WHAT is written, not only HOW it is
+            # computed. Without this, adding a signal leaves the hash unchanged,
+            # every existing trace stays a cache hit, and the new signal never
+            # appears -- silently. See geomherd/pipelines/schema.py.
+            **schema_fingerprint(),
         }
 
     def to_dict(self) -> dict:
@@ -152,6 +188,7 @@ class ExperimentConfig:
             corr_graph=CorrGraphCfg(**(ar.get("corr_graph", {}) or {})),
             curvature=CurvatureCfg(**(ar.get("curvature", {}) or {})),
             sign_decomposition=SignCfg(**(ar.get("sign_decomposition", {}) or {})),
+            ricci_flow=RicciFlowCfg(**(ar.get("ricci_flow", {}) or {})),
             cusum=CusumCfg(**(ar.get("cusum", {}) or {})),
             kendall_tau=KendallCfg(**(ar.get("kendall_tau", {}) or {})),
         )
@@ -189,5 +226,14 @@ class ExperimentConfig:
             errs.append("sweep_values is empty")
         if not 0 <= a.curvature.alpha < 1:
             errs.append("curvature.alpha must be in [0,1)")
+        if a.ricci_flow.curvature not in ("orc", "afr3"):
+            errs.append("ricci_flow.curvature must be 'orc' or 'afr3'")
+        if a.agent_graph.min_component < 2:
+            errs.append("agent_graph.min_component must be at least 2")
+        if not 0.0 < a.ricci_flow.heavy_quantile < 1.0:
+            errs.append("ricci_flow.heavy_quantile must be in (0,1)")
         return errs
+
+    def signal_schema_version(self) -> str:
+        return SIGNAL_SCHEMA_VERSION
 

@@ -30,13 +30,13 @@ from pathlib import Path
 
 import numpy as np
 
+from geomherd.pipelines.schema import GUARDED_OF, REPORTED_SIGNALS
+
 from .orient import HIGHER_IS_ALARM, orient
 
-__all__ = ["Slate", "probe", "format_probe", "load_slate", "list_hashes"]
-
-#: Signals the manuscript reports a number for. Absence is a paper-blocking gap.
-REPORTED_SIGNALS = ("kappa_pos_mean", "beta_minus", "kappa_bar", "density",
-                    "kappa_neg_mean", "tau_sing")
+__all__ = ["Slate", "probe", "format_probe", "load_slate", "list_hashes",
+           "select_tranche",
+           "REPORTED_SIGNALS", "GUARDED_OF"]
 
 
 @dataclass
@@ -78,14 +78,44 @@ def list_hashes(cache: str | Path) -> dict[str, int]:
             for d in sorted(root.iterdir()) if d.is_dir()}
 
 
+
+def select_tranche(cache: str | Path, verbose: bool = False) -> str:
+    """Pick a tranche when none was pinned: richest schema first, then size.
+
+    Trace count alone is not enough. The WO-4 run left 943b3ec (pre-wo4, 16
+    signals) and ea157f31 (wo4.1, 33 signals) both at 800 traces, so `max()` on
+    the count broke the tie in sort order and silently returned the stale
+    tranche. Ordering on (number of signals, number of traces) puts the schema
+    the study is about first.
+
+    This is the single source of truth for the choice. Pin --hash explicitly for
+    anything that goes in the paper; this is a floor, not a substitute.
+    """
+    counts = list_hashes(cache)
+    if not counts:
+        raise FileNotFoundError(f"no content-hash directories under {cache}")
+    probes = {}
+    for h in counts:
+        try:
+            probes[h] = probe(cache, h)
+        except Exception:  # noqa: BLE001 - an unreadable tranche is not a fatal error here
+            pass
+    if not probes:
+        return max(counts, key=lambda k: counts[k])
+    h = max(probes, key=lambda k: (len(probes[k]["signal_keys"]),
+                                   probes[k]["n_traces"]))
+    if verbose:
+        print(f"  no --hash given; selected {h} by (n_signals, n_traces). Pin it "
+              "explicitly for anything that goes in the paper.")
+    return h
+
+
 def _files(cache: str | Path, content_hash: str | None) -> tuple[str, list[Path]]:
     counts = list_hashes(cache)
     if not counts:
         raise FileNotFoundError(f"no content-hash directories under {cache}")
     if content_hash is None:
-        # Default to the largest tranche: with several caches present that is
-        # the seed-doubled one, and seeds are the only legitimate way to move a CI.
-        content_hash = max(counts, key=lambda k: counts[k])
+        content_hash = select_tranche(cache)
     files = sorted((Path(cache) / content_hash).glob("*.npz"))
     if not files:
         raise FileNotFoundError(f"no traces under {cache}/{content_hash}")
@@ -131,6 +161,11 @@ def probe(cache: str | Path, content_hash: str | None = None) -> dict:
         "all_nan_signals": all_nan,
         "constant_signals": const,
         "missing_reported": [s for s in REPORTED_SIGNALS if s not in keys],
+        "signal_schema": sorted({str(r["meta"].get("meta", {}).get("signal_schema",
+                                                                  "pre-wo4"))
+                                 for r in recs}),
+        "guarded_pairs_present": sorted(g for g, u in GUARDED_OF.items()
+                                        if g in keys and u in keys),
         "unknown_orientation": [k for k in keys if k not in HIGHER_IS_ALARM],
         "sweep_values": sorted({float(r["meta"]["sweep_value"]) for r in recs}),
         "n_supercritical": sup, "n_subcritical": n_sub,
@@ -148,7 +183,11 @@ def format_probe(p: dict) -> str:
          f"realised events  : {p['n_with_event']} / {p['n_traces']}",
          f"snapshot counts  : {p['snapshot_counts']}",
          f"snapshot strides : {p['snap_strides']}",
+         f"signal schema    : {p.get('signal_schema', ['?'])}",
          f"signals ({len(p['signal_keys'])})    : " + ", ".join(p["signal_keys"])]
+    if p.get("guarded_pairs_present"):
+        L.append(f"dyad-guarded     : {len(p['guarded_pairs_present'])} channels have "
+                 "a guarded twin, so the M-7 effect is measurable in-place")
     r = p["subcritical_event_rate"]
     L.append(f"subcritical event rate : {r:.3f}  -> "
              + ("the parameter label is NOT the event label; an alarm before a "

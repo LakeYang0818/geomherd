@@ -1,0 +1,141 @@
+{
+  "experiment_id": "E12_agent_vs_price_lag",
+  "operating_points": {
+    "precision": {
+      "kappa_bar": {
+        "n_paired": 15,
+        "median_lag": 60.0,
+        "ci_lo": -130.0,
+        "ci_hi": 180.0,
+        "frac_agent_first": 0.5333333333333333,
+        "p_value": 0.5531005859375,
+        "price_signals_used": [
+          "srinivasan",
+          "sandhu",
+          "lap_csad",
+          "jiang"
+        ],
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 87,
+          "n_dropped_post_event": 72,
+          "n_paired": 15
+        }
+      },
+      "kappa_pos_mean": {
+        "n_paired": 3,
+        "median_lag": -340.0,
+        "ci_lo": -360.0,
+        "ci_hi": -40.0,
+        "frac_agent_first": 0.0,
+        "p_value": 0.25,
+        "price_signals_used": [
+          "srinivasan",
+          "sandhu",
+          "lap_csad",
+          "jiang"
+        ],
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 48,
+          "n_dropped_post_event": 45,
+          "n_paired": 3
+        }
+      },
+      "density": {
+        "n_paired": 20,
+        "median_lag": -20.0,
+        "ci_lo": -120.0,
+        "ci_hi": 140.0,
+        "frac_agent_first": 0.45,
+        "p_value": 0.8615379333496094,
+        "price_signals_used": [
+          "srinivasan",
+          "sandhu",
+          "lap_csad",
+          "jiang"
+        ],
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 92,
+          "n_dropped_post_event": 72,
+          "n_paired": 20
+        }
+      }
+    },
+    "recall": {
+      "kappa_bar": {
+        "n_paired": 108,
+        "median_lag": 30.0,
+        "ci_lo": 20.0,
+        "ci_hi": 40.0,
+        "frac_agent_first": 0.6018518518518519,
+        "p_value": 0.00016999830001699983,
+        "price_signals_used": [
+          "srinivasan",
+          "sandhu",
+          "lap_csad",
+          "jiang"
+        ],
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 209,
+          "n_dropped_post_event": 101,
+          "n_paired": 108
+        }
+      },
+      "kappa_pos_mean": {
+        "n_paired": 83,
+        "median_lag": 20.0,
+        "ci_lo": -40.0,
+        "ci_hi": 40.0,
+        "frac_agent_first": 0.5180722891566265,
+        "p_value": 0.6688433115668844,
+        "price_signals_used": [
+          "srinivasan",
+          "sandhu",
+          "lap_csad",
+          "jiang"
+        ],
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 196,
+          "n_dropped_post_event": 113,
+          "n_paired": 83
+        }
+      },
+      "density": {
+        "n_paired": 110,
+        "median_lag": 40.0,
+        "ci_lo": 20.0,
+        "ci_hi": 60.0,
+        "frac_agent_first": 0.6909090909090909,
+        "p_value": 9.99990000099999e-06,
+        "price_signals_used": [
+          "srinivasan",
+          "sandhu",
+          "lap_csad",
+          "jiang"
+        ],
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 209,
+          "n_dropped_post_event": 99,
+          "n_paired": 110
+        }
+      }
+    }
+  }
+}

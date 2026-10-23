@@ -1,0 +1,27 @@
+{
+  "source": "scripts/emit_paper_macros.py::beta_minus_macros",
+  "git": "4622315",
+  "utc": "2026-09-14T19:34:44.514588+00:00",
+  "macros": {
+    "betaMinusRecall": "0.089",
+    "betaMinusLead": "453",
+    "betaMinusLeadCI": "[278,\\,542]\\xspace",
+    "betaMinusFAR": "0.625",
+    "betaMinusNSub": "160",
+    "betaMinusNSuper": "214",
+    "betaMinusTauNeg": "-0.100",
+    "betaMinusAUROC": "0.898",
+    "betaMinusAUROCCI": "[0.866,\\,0.928]\\xspace"
+  },
+  "raw": {
+    "betaMinusRecall": "0.08878504672897196",
+    "betaMinusLead": "453",
+    "betaMinusLeadCI": "[278,\\,542]\\xspace",
+    "betaMinusFAR": "0.625",
+    "betaMinusNSub": "160",
+    "betaMinusNSuper": "214",
+    "betaMinusTauNeg": "-0.1",
+    "betaMinusAUROC": "0.898",
+    "betaMinusAUROCCI": "[0.866,\\,0.928]\\xspace"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "figure": "fig_incremental",
+  "utc": "2026-09-14T19:18:46.608282+00:00",
+  "git": "4622315",
+  "sources": [
+    {
+      "path": "results/wo8b/incremental_auroc.csv",
+      "exists": true,
+      "sha256_16": "2eba934c8eb16137",
+      "bytes": 1018
+    },
+    {
+      "path": "results/wo8b/separation_ci.csv",
+      "exists": true,
+      "sha256_16": "94960e77adc01619",
+      "bytes": 982
+    },
+    {
+      "path": "results/wo8c/ladder_vs_null.csv",
+      "exists": true,
+      "sha256_16": "535a95b03d29e717",
+      "bytes": 11019
+    }
+  ],
+  "note": "tick labels carry sign consistency across folds in parentheses; hatched bars were not kept by selection"
+}

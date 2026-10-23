@@ -1,0 +1,189 @@
+{
+  "csad_simple": {
+    "auprc": 0.7725296273739826,
+    "auroc": 0.8056481481481481,
+    "auroc_ci": [
+      0.7183206885529352,
+      0.8852709510423334
+    ],
+    "brier_score": 0.17142889741280637,
+    "conditional_lead": {
+      "ci_hi": 209.0125,
+      "ci_lo": 133.5,
+      "mean_lead_ETTD": 212.07777777777778,
+      "median_lead": 174.0,
+      "n_tp_with_lead": 90,
+      "p25": 87.25,
+      "p75": 324.25
+    },
+    "f1": 0.8333333333333333,
+    "far_per_day": 0.1,
+    "fn": 0,
+    "fp": 36,
+    "fpr": 0.6,
+    "n_sub": 60,
+    "n_super": 90,
+    "precision": 0.7142857142857143,
+    "recall": 1.0,
+    "tn": 24,
+    "tp": 90
+  },
+  "geomherd_kappa_bar": {
+    "auprc": 0.392459882871906,
+    "auroc": 0.49166666666666664,
+    "auroc_ci": [
+      0.4722222222222222,
+      0.5
+    ],
+    "brier_score": 0.23758389399571872,
+    "conditional_lead": {
+      "ci_hi": NaN,
+      "ci_lo": NaN,
+      "mean_lead_ETTD": NaN,
+      "median_lead": NaN,
+      "n_tp_with_lead": 0,
+      "p25": NaN,
+      "p75": NaN
+    },
+    "f1": NaN,
+    "far_per_day": 0.002777777777777778,
+    "fn": 90,
+    "fp": 1,
+    "fpr": 0.016666666666666666,
+    "n_sub": 60,
+    "n_super": 90,
+    "precision": 0.0,
+    "recall": 0.0,
+    "tn": 59,
+    "tp": 0
+  },
+  "geomherd_tau_sing": {
+    "auprc": 0.41335890492662175,
+    "auroc": 0.4803703703703704,
+    "auroc_ci": [
+      0.43709543160819664,
+      0.5197134764496858
+    ],
+    "brier_score": 0.2384554762777729,
+    "conditional_lead": {
+      "ci_hi": 233.0,
+      "ci_lo": -300.0,
+      "mean_lead_ETTD": -5.25,
+      "median_lead": 23.0,
+      "n_tp_with_lead": 4,
+      "p25": -210.75,
+      "p75": 228.5
+    },
+    "f1": 0.08080808080808081,
+    "far_per_day": 0.013888888888888888,
+    "fn": 86,
+    "fp": 5,
+    "fpr": 0.08333333333333333,
+    "n_sub": 60,
+    "n_super": 90,
+    "precision": 0.4444444444444444,
+    "recall": 0.044444444444444446,
+    "tn": 55,
+    "tp": 4
+  },
+  "gong2023": {
+    "auprc": 0.7127639737469981,
+    "auroc": 0.765,
+    "auroc_ci": [
+      0.673133502362333,
+      0.8506371591780026
+    ],
+    "brier_score": 0.14654499232534454,
+    "conditional_lead": {
+      "ci_hi": -10.0,
+      "ci_lo": -91.0,
+      "mean_lead_ETTD": -55.4025974025974,
+      "median_lead": -57.0,
+      "n_tp_with_lead": 77,
+      "p25": -180.0,
+      "p75": 56.0
+    },
+    "f1": 0.850828729281768,
+    "far_per_day": 0.03888888888888889,
+    "fn": 13,
+    "fp": 14,
+    "fpr": 0.23333333333333334,
+    "n_sub": 60,
+    "n_super": 90,
+    "precision": 0.8461538461538461,
+    "recall": 0.8555555555555555,
+    "tn": 46,
+    "tp": 77
+  },
+  "operating_point": {
+    "baseline_window": 20,
+    "curvature_method": "lp",
+    "detector": "cusum_up",
+    "edge_weight": "binary",
+    "h_sigma": 4.0,
+    "k_sigma": 2.0,
+    "n_seeds": 30,
+    "n_sweep_values": 5,
+    "n_trajectories": 150,
+    "snap_every": 10
+  },
+  "sandhu2016": {
+    "auprc": 0.6461341260353454,
+    "auroc": 0.6741666666666667,
+    "auroc_ci": [
+      0.5743054696894994,
+      0.7781640284089199
+    ],
+    "brier_score": 0.19305555618027825,
+    "conditional_lead": {
+      "ci_hi": 110.0,
+      "ci_lo": 25.0,
+      "mean_lead_ETTD": 79.37647058823529,
+      "median_lead": 78.0,
+      "n_tp_with_lead": 85,
+      "p25": -30.0,
+      "p75": 187.0
+    },
+    "f1": 0.8095238095238096,
+    "far_per_day": 0.09722222222222222,
+    "fn": 5,
+    "fp": 35,
+    "fpr": 0.5833333333333334,
+    "n_sub": 60,
+    "n_super": 90,
+    "precision": 0.7083333333333334,
+    "recall": 0.9444444444444444,
+    "tn": 25,
+    "tp": 85
+  },
+  "schema_version": "1.0",
+  "srinivasan2026": {
+    "auprc": 0.643385940420118,
+    "auroc": 0.6527777777777778,
+    "auroc_ci": [
+      0.554630995866989,
+      0.7459034094906613
+    ],
+    "brier_score": 0.20713073599211304,
+    "conditional_lead": {
+      "ci_hi": 49.0,
+      "ci_lo": -131.0,
+      "mean_lead_ETTD": -34.11594202898551,
+      "median_lead": -30.0,
+      "n_tp_with_lead": 69,
+      "p25": -197.0,
+      "p75": 148.0
+    },
+    "f1": 0.7540983606557377,
+    "far_per_day": 0.06666666666666667,
+    "fn": 21,
+    "fp": 24,
+    "fpr": 0.4,
+    "n_sub": 60,
+    "n_super": 90,
+    "precision": 0.7419354838709677,
+    "recall": 0.7666666666666667,
+    "tn": 36,
+    "tp": 69
+  }
+}

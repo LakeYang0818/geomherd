@@ -1,0 +1,62 @@
+{
+  "figure": "fig_refinement",
+  "utc": "2026-09-14T19:18:49.906265+00:00",
+  "git": "4622315",
+  "sources": [
+    {
+      "path": "results/wo8b/curve_beta_minus.csv",
+      "exists": true,
+      "sha256_16": "91f008537e2762b3",
+      "bytes": 466
+    },
+    {
+      "path": "results/wo8b/curve_kappa_bar.csv",
+      "exists": true,
+      "sha256_16": "3200e8b2f51e8a9a",
+      "bytes": 458
+    },
+    {
+      "path": "results/wo8b/curve_kappa_neg_mass.csv",
+      "exists": true,
+      "sha256_16": "3e48ca3969c8352a",
+      "bytes": 500
+    },
+    {
+      "path": "results/wo8b/curve_kappa_neg_mean.csv",
+      "exists": true,
+      "sha256_16": "6d72feb86f72ed3c",
+      "bytes": 500
+    },
+    {
+      "path": "results/wo8b/curve_kappa_pos_frac.csv",
+      "exists": true,
+      "sha256_16": "3ed1ac2407d139d3",
+      "bytes": 495
+    },
+    {
+      "path": "results/wo8b/curve_kappa_pos_mass.csv",
+      "exists": true,
+      "sha256_16": "11c554258f021372",
+      "bytes": 497
+    },
+    {
+      "path": "results/wo8b/curve_kappa_pos_mean.csv",
+      "exists": true,
+      "sha256_16": "f49a674a60988612",
+      "bytes": 496
+    },
+    {
+      "path": "results/wo8b/curve_neck_margin.csv",
+      "exists": true,
+      "sha256_16": "63e37268ee93c02e",
+      "bytes": 474
+    },
+    {
+      "path": "results/wo8b/curve_tau_sing.csv",
+      "exists": true,
+      "sha256_16": "3798726cf1b8de02",
+      "bytes": 448
+    }
+  ],
+  "note": "dotted rule is chance; showing the 6 channels furthest from chance at the finest strata"
+}

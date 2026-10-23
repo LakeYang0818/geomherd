@@ -1,0 +1,42 @@
+{
+  "gate": "WO-8e",
+  "written_utc": "2026-09-14T23:48:36.773690+00:00",
+  "rule": {
+    "survives": "bootstrap CI lower bound > 0 AND Holm-adjusted p < 0.05 AND fold-level t >= 3.0",
+    "stop_testing_if": "at least 3 channels survive",
+    "family": [
+      "kappa_bar",
+      "kappa_pos_mean",
+      "kappa_pos_mass",
+      "kappa_pos_frac",
+      "kappa_neg_mean",
+      "kappa_neg_mass",
+      "beta_minus",
+      "tau_sing",
+      "neck_margin"
+    ],
+    "correction": "Holm-Bonferroni across the channel family",
+    "resampling_unit": "trajectory"
+  },
+  "not_permitted": [
+    "reporting the bootstrap interval without the Holm correction, or the correction without the interval",
+    "resampling snapshots instead of trajectories, which tightens every interval in the table by a factor with no interpretation",
+    "dropping channels from the family after seeing their p-values, which is the correction running backwards",
+    "re-running with a different fold count until a channel clears"
+  ],
+  "config": {
+    "cache": "cache/traces",
+    "hash": "ea157f31545d3223",
+    "out": "results/wo8e",
+    "baseline_steps": 150,
+    "label": "event",
+    "bootstrap": 300,
+    "n_folds": 10,
+    "boot_folds": 5,
+    "block_threshold": 0.95,
+    "alpha": 0.05,
+    "min_delta_t": 3.0,
+    "seed": 0,
+    "self_test": false
+  }
+}

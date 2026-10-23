@@ -1,0 +1,78 @@
+{
+  "experiment_id": "E13_vicsek_transfer",
+  "rows": [
+    {
+      "signal": "kappa_bar",
+      "auroc_score": 0.3888888888888889,
+      "auroc_ci_lo": 0.11582341269841272,
+      "auroc_ci_hi": 0.6785714285714286,
+      "auroc_binarised": 0.3888888888888889,
+      "median_lead": NaN,
+      "recall": 0.0,
+      "far": 0.2222222222222222
+    },
+    {
+      "signal": "kappa_pos_mean",
+      "auroc_score": 0.5555555555555556,
+      "auroc_ci_lo": 0.23144586894586894,
+      "auroc_ci_hi": 0.8414562289562285,
+      "auroc_binarised": 0.5,
+      "median_lead": NaN,
+      "recall": 0.0,
+      "far": 0.0
+    },
+    {
+      "signal": "kappa_pos_mass",
+      "auroc_score": 0.37037037037037035,
+      "auroc_ci_lo": 0.10687830687830689,
+      "auroc_ci_hi": 0.6666666666666666,
+      "auroc_binarised": 0.3888888888888889,
+      "median_lead": NaN,
+      "recall": 0.0,
+      "far": 0.2222222222222222
+    },
+    {
+      "signal": "beta_minus",
+      "auroc_score": 0.3888888888888889,
+      "auroc_ci_lo": 0.22727272727272727,
+      "auroc_ci_hi": 0.5,
+      "auroc_binarised": 0.5,
+      "median_lead": NaN,
+      "recall": 0.0,
+      "far": 0.0
+    },
+    {
+      "signal": "afr3",
+      "auroc_score": 0.5833333333333334,
+      "auroc_ci_lo": 0.25,
+      "auroc_ci_hi": 0.8839285714285714,
+      "auroc_binarised": 0.5,
+      "median_lead": NaN,
+      "recall": 0.0,
+      "far": 0.0
+    },
+    {
+      "signal": "density",
+      "auroc_score": 0.28703703703703703,
+      "auroc_ci_lo": 0.06,
+      "auroc_ci_hi": 0.5833333333333334,
+      "auroc_binarised": 0.3888888888888889,
+      "median_lead": NaN,
+      "recall": 0.0,
+      "far": 0.2222222222222222
+    },
+    {
+      "signal": "aa_mi",
+      "auroc_score": 0.32407407407407407,
+      "auroc_ci_lo": 0.12962962962962962,
+      "auroc_ci_hi": 0.56,
+      "auroc_binarised": 0.5,
+      "median_lead": NaN,
+      "recall": 0.0,
+      "far": 0.0
+    }
+  ],
+  "label_agreement_design_vs_realised": 0.4,
+  "price_baselines_available": [],
+  "note": "no prices exist on this substrate, so price-graph comparators cannot be run at all -- that is the capability claim"
+}

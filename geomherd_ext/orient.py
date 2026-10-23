@@ -1,20 +1,23 @@
-"""Which direction is alarming, declared per signal.
+"""Which direction is alarming, per signal.
 
-`geomherd/evaluation/panel.py::evaluate_trace` builds `OneSidedCUSUM("up", ...)`
-for **every** signal. That is correct for the curvature-cohesion channel and
-wrong for at least five comparators, and it is not a reporting nicety: a
-detector scored in the wrong direction reflects its AUROC across chance, so
-0.438 is really 0.562 and "we beat this baseline" is a statement about our own
-sign convention.
+[CHANGED IN WO-4] The table itself now lives in
+`geomherd.evaluation.orientation` and is imported here, not restated. Two copies
+that can drift apart is the same failure class as the five live values of
+`baseline_w`, and this module previously *was* the second copy: the repo scored
+everything "up" while this package declared six signals inverted, so the two
+halves of the project disagreed about which direction meant "worse".
+`geomherd/evaluation/panel.py` now reads the same table.
 
-Three rows of the manuscript's Table 3 sit just below 0.5 (LSV 0.438,
-AA-MI 0.434, Jiang 0.481). Under the current code every one of them was scored
-"up". Whether they are weak baselines or *reversed* baselines is the difference
-between a fair head-to-head and an unfair one, and it is measurable.
+Why the table matters at all: `evaluate_trace` built `OneSidedCUSUM("up", ...)`
+for every signal. A detector scored in the wrong direction reflects its AUROC
+across chance, so 0.438 is really 0.562 and "we beat this baseline" becomes a
+statement about our own sign convention. Three rows of Table 3 sit just below
+0.5 and every one was scored up. Correcting it makes the head-to-head HARDER,
+which is the point.
 
-The same bug is why `kappa_neg_mean` cannot be used as a detector at all: the
-bridge channel deepens (becomes **more negative**) as contagion wiring forms, so
-an upward CUSUM on it fires on the recovery, not the onset.
+It is also why `kappa_neg_mean` could not be used as a detector at all: the
+bridge channel deepens (becomes more negative) as contagion wiring forms, so an
+upward CUSUM on it fires on the recovery rather than on the onset.
 """
 
 from __future__ import annotations
@@ -22,40 +25,18 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from geomherd.evaluation.orientation import (
+    CONTROL_SIGNALS,
+    GEOMETRY_SIGNALS,
+    HIGHER_IS_ALARM,
+    PRICE_GRAPH_SIGNALS,
+    is_declared,
+    orient,
+)
+
 __all__ = ["HIGHER_IS_ALARM", "orient", "direction_for", "orientation_audit",
-           "GEOMETRY_SIGNALS", "PRICE_GRAPH_SIGNALS", "CONTROL_SIGNALS"]
-
-#: signal -> is a LARGER value the more alarming one?
-#: Anything absent defaults to True and is reported as an *assumption*.
-HIGHER_IS_ALARM: dict[str, bool] = {
-    # --- agent-graph geometry (ours) -------------------------------------
-    "kappa_pos_mean": True,     # herd tightening
-    "kappa_pos_mass": True,
-    "kappa_pos_frac": True,
-    "kappa_bar": True,
-    "beta_minus": True,         # bridge FRACTION rises as bridges multiply
-    "kappa_neg_mean": False,    # bridge DEPTH: more negative = deeper. NOT abs()
-    "afr3": True,
-    "tau_sing": False,          # fewer flow steps to neckpinch = closer to collapse
-    "dyad_edge_share": True,
-    # --- controls ---------------------------------------------------------
-    "density": True,
-    "veff": False,              # effective vocabulary CONTRACTS under herding
-    # --- comparators ------------------------------------------------------
-    "csad_cck": False,          # herding shows as REDUCED return dispersion
-    "lap_csad": False,
-    "jiang": False,             # contagion = more negative point-process curvature
-    "lsv": True,
-    "sandhu": True,
-    "srinivasan": True,
-    "aa_mi": True,
-    "scheffer": True,
-}
-
-GEOMETRY_SIGNALS = ("kappa_pos_mean", "kappa_pos_mass", "kappa_pos_frac",
-                    "kappa_bar", "beta_minus", "kappa_neg_mean", "afr3", "tau_sing")
-PRICE_GRAPH_SIGNALS = ("srinivasan", "sandhu", "lap_csad", "jiang")
-CONTROL_SIGNALS = ("density", "aa_mi", "veff")
+           "is_declared", "GEOMETRY_SIGNALS", "PRICE_GRAPH_SIGNALS",
+           "CONTROL_SIGNALS"]
 
 
 def direction_for(signal: str) -> str:

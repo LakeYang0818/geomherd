@@ -1,4 +1,13 @@
-from geomherd.gate.ledger import LEDGER, Claim, gate_passes, grade, load_ledger, write_scoreboard
+from geomherd.gate.ledger import (
+    BLOCKING_GRADES,
+    LEDGER,
+    Claim,
+    gate_passes,
+    grade,
+    grade_vs_comparator,
+    load_ledger,
+    write_scoreboard,
+)
 
-__all__ = ["Claim", "LEDGER", "load_ledger", "grade", "write_scoreboard", "gate_passes"]
-
+__all__ = ["Claim", "LEDGER", "load_ledger", "grade", "grade_vs_comparator",
+           "write_scoreboard", "gate_passes", "BLOCKING_GRADES"]

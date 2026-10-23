@@ -4,28 +4,48 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geomherd"
-version = "2.0.0"
-description = "Forward-looking herding quantification via Ricci-flow geometry on agent interaction graphs"
+version = "0.5.0"
+description = "Geometric early warning on agent-action graphs, with its audit layer"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
 dependencies = [
     "numpy>=1.24",
-    "POT>=0.9",
-    "scipy>=1.11",
     "pandas>=2.0",
+    "scipy>=1.10",
     "pyyaml>=6.0",
     "networkx>=3.0",
 ]
 
 [project.optional-dependencies]
-fast = ["POT>=0.9"]
 figures = ["matplotlib>=3.7"]
-dev = ["pytest>=7.4", "pytest-cov>=4.1"]
+transport = ["pot>=0.9"]          # exact Ollivier transport; scipy fallback otherwise
+dev = ["pytest>=7.4", "pytest-timeout>=2.1", "ruff>=0.4"]
 
-[tool.setuptools.packages.find]
-include = ["geomherd*"]
+[project.scripts]
+geomherd-gate = "scripts.run_gate:main"
+
+[tool.setuptools]
+packages = ["geomherd", "geomherd_ext"]
+
+[tool.setuptools.package-dir]
+"" = "."
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["slow: long-running tests"]
+markers = [
+    "slow: simulates a substrate; excluded by `make test-fast`",
+]
+filterwarnings = ["ignore::RuntimeWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = ["auto", "cache", "results", "figures", "logs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"geomherd_ext/exchangeability/*.py" = ["F401", "F403", "F405"]
+"**/__init__.py" = ["F401", "F403"]

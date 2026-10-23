@@ -1,0 +1,17 @@
+{
+  "experiment_id": "E21_negative_control",
+  "rows": [
+    {
+      "signal": "kappa_bar",
+      "auroc_real": 0.921171875,
+      "auroc_shuffled": 0.376796875,
+      "passes": true
+    },
+    {
+      "signal": "density",
+      "auroc_real": 0.9748697916666667,
+      "auroc_shuffled": 0.4660416666666667,
+      "passes": true
+    }
+  ]
+}

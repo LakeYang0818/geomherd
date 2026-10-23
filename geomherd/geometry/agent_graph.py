@@ -4,6 +4,17 @@ Nodes are individual agents -- not persona super-nodes (which average away the
 heterogeneity that creates structure) and not assets (which would rebuild the
 price-correlation graph the method exists to get upstream of).
 Edges are windowed action agreement.
+
+**M-8, closed here.** `_agreement_binary` iterated `np.unique(A)`, which
+includes the null action, so two agents that both did *nothing* counted as
+agreeing. On the CWS substrate this is inert because the null action never
+occurs -- `act = sign(sigma[i,k]) * (k+1)` with sigma on the unit sphere means
+the argmax coordinate is never exactly zero -- which is precisely why it was
+never caught. On a 97 %-inactive substrate the same code gives mean pair
+agreement around 0.93 and every pair surviving w0 = 0.25: a complete graph
+carrying no information. That is the untested path the entire real-data track
+depends on, so the null action is now excluded by default and the CWS
+equivalence is asserted in the smoke suite rather than assumed.
 """
 
 from __future__ import annotations
@@ -12,6 +23,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from geomherd.geometry.components import DYAD_MIN_COMPONENT
 from geomherd.geometry.ollivier_ricci import OllivierRicciCurvature
 
 
@@ -25,12 +37,30 @@ class AgentGraphConfig:
     knn_k: int = 20
     top_pct: float = 0.10
     min_coactive: int = 1
+    #: M-8. False excludes mutual inactivity from agreement. Set True only to
+    #: reproduce a pre-WO-4 number, and say so when you do.
+    include_null_action: bool = False
+    null_action: int = 0
+    #: Components smaller than this are masked when the guarded curvature
+    #: scalars are aggregated (M-7). Graph construction itself is untouched.
+    min_component: int = DYAD_MIN_COMPONENT
 
 
-def _agreement_binary(A: np.ndarray) -> np.ndarray:
-    """Fraction of window steps on which each pair took the identical action."""
+def _agreement_binary(A: np.ndarray, include_null: bool = False,
+                      null_action: int = 0) -> np.ndarray:
+    """Fraction of window steps on which each pair took the identical action.
+
+    With `include_null=False` the null action is not an action: two agents that
+    both abstained have agreed on nothing. The denominator stays the full window
+    either way, so the statistic remains "share of the window spent agreeing"
+    rather than becoming a conditional rate -- that variant is
+    `_agreement_coactive`, and conflating the two would silently change the
+    meaning of `threshold`.
+    """
     T, N = A.shape
     vals = np.unique(A)
+    if not include_null:
+        vals = vals[vals != null_action]
     W = np.zeros((N, N), dtype=np.float64)
     for v in vals:
         ind = (A == v).astype(np.float64)
@@ -40,7 +70,8 @@ def _agreement_binary(A: np.ndarray) -> np.ndarray:
     return W
 
 
-def _agreement_coactive(A: np.ndarray, min_coactive: int = 1) -> np.ndarray:
+def _agreement_coactive(A: np.ndarray, min_coactive: int = 1,
+                        null_action: int = 0) -> np.ndarray:
     """Agreement *conditional on both agents acting*.
 
     Unconditional agreement saturates near the sparsification threshold when
@@ -48,9 +79,9 @@ def _agreement_coactive(A: np.ndarray, min_coactive: int = 1) -> np.ndarray:
     Conditioning on co-activity restores the disorder-to-alignment separation.
     """
     T, N = A.shape
-    act = (A != 0).astype(np.float64)
+    act = (A != null_action).astype(np.float64)
     both = act.T @ act
-    vals = np.unique(A[A != 0])
+    vals = np.unique(A[A != null_action])
     agree = np.zeros((N, N), dtype=np.float64)
     for v in vals:
         ind = (A == v).astype(np.float64)
@@ -99,12 +130,34 @@ def _sparsify(W: np.ndarray, cfg: AgentGraphConfig) -> np.ndarray:
 def build_agent_graph(actions_window: np.ndarray, cfg: AgentGraphConfig) -> np.ndarray:
     A = np.asarray(actions_window)
     if cfg.edge_semantic == "coactive_agreement":
-        W = _agreement_coactive(A, cfg.min_coactive)
+        W = _agreement_coactive(A, cfg.min_coactive, cfg.null_action)
     elif cfg.edge_weight == "cosine":
         W = _agreement_cosine(A)
     else:
-        W = _agreement_binary(A)
+        W = _agreement_binary(A, cfg.include_null_action, cfg.null_action)
     return _sparsify(W, cfg)
+
+
+def collision_probability(actions_window: np.ndarray,
+                          cfg: AgentGraphConfig | None = None) -> float:
+    """Chance agreement between two independent agents drawing the observed marginal.
+
+    If this is not strictly below the sparsification threshold, edges are being
+    retained by coincidence and every downstream number is measuring noise. Read
+    it on the CALM pool only: pooled over a coordinating regime it is inflated
+    by the signal itself and will trip on a healthy configuration.
+    """
+    cfg = cfg or AgentGraphConfig()
+    A = np.asarray(actions_window)
+    vals, counts = np.unique(A, return_counts=True)
+    if not cfg.include_null_action:
+        keep = vals != cfg.null_action
+        vals, counts = vals[keep], counts[keep]
+    total = int(A.size)
+    if total == 0 or counts.size == 0:
+        return 0.0
+    p = counts.astype(float) / float(total)
+    return float(np.sum(p ** 2))
 
 
 def agent_graph_trajectory(
@@ -119,7 +172,7 @@ def agent_graph_trajectory(
     orc = orc or OllivierRicciCurvature()
     A = np.asarray(actions)
     T = A.shape[0]
-    snap_times, curvatures, kpm, dens = [], [], [], []
+    snap_times, curvatures, kpm, dens, graphs = [], [], [], [], []
     t = cfg.window
     while t <= T:
         W = build_agent_graph(A[t - cfg.window:t], cfg)
@@ -129,6 +182,7 @@ def agent_graph_trajectory(
         vals = vals[np.isfinite(vals)]
         snap_times.append(t)
         curvatures.append(vals)
+        graphs.append(W)
         pos = vals[vals > kappa_pos_threshold]
         kpm.append(float(pos.mean()) if pos.size else 0.0)
         dens.append(float((W[iu] > 0).mean()))
@@ -136,7 +190,7 @@ def agent_graph_trajectory(
     return {
         "snap_times": np.asarray(snap_times, dtype=int),
         "full_curvatures": curvatures,
+        "graphs": graphs,
         "kappa_pos_mean": np.asarray(kpm, dtype=float),
         "density": np.asarray(dens, dtype=float),
     }
-

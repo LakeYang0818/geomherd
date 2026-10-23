@@ -1,0 +1,159 @@
+{
+  "config": {
+    "cache": "cache/traces",
+    "hash": "ea157f31545d3223",
+    "out": "results/wo8c",
+    "baseline_steps": 150,
+    "control": "density",
+    "controls": [
+      "density",
+      "n_components"
+    ],
+    "label": "event",
+    "bins": [
+      4,
+      8,
+      16,
+      32,
+      64,
+      128,
+      256,
+      512
+    ],
+    "null_draws": 20,
+    "n_folds": 10,
+    "n_knots": 8,
+    "seed": 0
+  },
+  "tranche": {
+    "hash": "ea157f31545d3223",
+    "n": 800,
+    "baseline_w": 8,
+    "pre_event_points": 24753,
+    "controls": [
+      "density",
+      "n_components"
+    ]
+  },
+  "last_full_coverage_bins": 64,
+  "incremental": [
+    {
+      "channel": "kappa_pos_mass",
+      "family_linear": 0.8104333203757497,
+      "delta_linear": 0.007206636752579154,
+      "t_linear": 11.13292273238929,
+      "family_spline": 0.808462490501719,
+      "delta_spline": 0.007562818061315424,
+      "t_spline": 9.719341083439076,
+      "sign_consistency_spline": 1.0,
+      "survives": true,
+      "shrinkage": -0.049424068530830034
+    },
+    {
+      "channel": "kappa_bar",
+      "family_linear": 0.8104333203757497,
+      "delta_linear": 0.006026168736835147,
+      "t_linear": 10.350625656479476,
+      "family_spline": 0.808462490501719,
+      "delta_spline": 0.006326104659384657,
+      "t_spline": 8.020187124036735,
+      "sign_consistency_spline": 1.0,
+      "survives": true,
+      "shrinkage": -0.0497722409789394
+    },
+    {
+      "channel": "kappa_pos_mean",
+      "family_linear": 0.8104333203757497,
+      "delta_linear": 0.006753298939913943,
+      "t_linear": 6.4068919452207105,
+      "family_spline": 0.808462490501719,
+      "delta_spline": 0.007292831749666218,
+      "t_spline": 6.561869525436663,
+      "sign_consistency_spline": 1.0,
+      "survives": true,
+      "shrinkage": -0.07989174099246221
+    },
+    {
+      "channel": "kappa_neg_mean",
+      "family_linear": 0.8104333203757497,
+      "delta_linear": 0.0041029825109835105,
+      "t_linear": 6.812532693551258,
+      "family_spline": 0.808462490501719,
+      "delta_spline": 0.004405430445517555,
+      "t_spline": 5.449284143722985,
+      "sign_consistency_spline": 1.0,
+      "survives": true,
+      "shrinkage": -0.07371416615215987
+    },
+    {
+      "channel": "kappa_pos_frac",
+      "family_linear": 0.8104333203757497,
+      "delta_linear": 0.003124854100313934,
+      "t_linear": 4.935285941534509,
+      "family_spline": 0.808462490501719,
+      "delta_spline": 0.0034776099381621517,
+      "t_spline": 4.211662118542846,
+      "sign_consistency_spline": 0.9,
+      "survives": true,
+      "shrinkage": -0.11288713857481492
+    },
+    {
+      "channel": "kappa_neg_mass",
+      "family_linear": 0.8104333203757497,
+      "delta_linear": 0.003037703354559329,
+      "t_linear": 5.48499022181344,
+      "family_spline": 0.808462490501719,
+      "delta_spline": 0.003938940516232781,
+      "t_spline": 3.383074242507025,
+      "sign_consistency_spline": 0.8,
+      "survives": true,
+      "shrinkage": -0.2966837299372149
+    },
+    {
+      "channel": "neck_margin",
+      "family_linear": 0.8104333203757497,
+      "delta_linear": 0.001078443959972919,
+      "t_linear": 1.9024047008591376,
+      "family_spline": 0.808462490501719,
+      "delta_spline": 0.0016500239529223526,
+      "t_spline": 2.341153923762266,
+      "sign_consistency_spline": 0.7,
+      "survives": false,
+      "shrinkage": -0.5300043527192517
+    },
+    {
+      "channel": "tau_sing",
+      "family_linear": 0.8104333203757497,
+      "delta_linear": 4.24335492479333e-05,
+      "t_linear": 0.12575810594948603,
+      "family_spline": 0.808462490501719,
+      "delta_spline": -1.3278985911746588e-05,
+      "t_spline": -0.8793348421518934,
+      "sign_consistency_spline": 0.4,
+      "survives": false,
+      "shrinkage": 1.3129360175402565
+    },
+    {
+      "channel": "beta_minus",
+      "family_linear": 0.8104333203757497,
+      "delta_linear": -0.00014467751179214616,
+      "t_linear": -3.914482952474039,
+      "family_spline": 0.808462490501719,
+      "delta_spline": -0.00023231881880969585,
+      "t_spline": -1.4419293914236526,
+      "sign_consistency_spline": 0.4,
+      "survives": false,
+      "shrinkage": -0.6057700739522069
+    }
+  ],
+  "survivors": [
+    "kappa_bar",
+    "kappa_neg_mass",
+    "kappa_neg_mean",
+    "kappa_pos_frac",
+    "kappa_pos_mass",
+    "kappa_pos_mean"
+  ],
+  "reading_increment": "increment_survives_a_flexible_control",
+  "reading_tail": "tail_is_real"
+}

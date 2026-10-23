@@ -26,6 +26,8 @@ from geomherd.geometry.transport import (
 __all__ = [
     "OllivierRicciCurvature",
     "curvature_matrix",
+    "augmented_forman_ricci",
+    "augmented_forman_ricci_reference",
     "ExactTransportBackend",
     "SinkhornTransportBackend",
     "TransportBackend",
@@ -132,6 +134,49 @@ class OllivierRicciCurvature:
             K[x, y] = K[y, x] = k
         return K
 
+    def compute_with_diagnostics(self, W: np.ndarray, tol: float = 1e-9):
+        """Curvature plus the metric-consistency diagnostic, from one pass.
+
+        Returns ``(K, diagnostics)``. The diagnostic answers M-6 and costs
+        nothing: the numerator W1 is measured in the weighted *shortest-path*
+        metric while the denominator is the *direct* edge weight, and the two
+        agree only where the direct edge IS the geodesic. Under d = w a strong
+        edge is a LONG edge, so every edge with w > 2*w0 has a cheaper two-hop
+        detour -- and in a forming clique w tends to 1, which puts the defect
+        exactly where the signal is claimed. `shortest_path` is already computed
+        inside `compute`; this method simply keeps it instead of discarding it.
+
+        `frac_direct_is_shortest` near 1 means the reported |kappa| is faithful;
+        below 1 it is an upper bound, and `mean_overstatement` says by how much.
+        """
+        self._memo = {}
+        W = np.asarray(W, dtype=np.float64)
+        n = W.shape[0]
+        K = np.full((n, n), np.nan)
+        empty = {"frac_direct_is_shortest": float("nan"), "n_edges": 0,
+                 "mean_overstatement": float("nan"), "max_overstatement": float("nan")}
+        if n < 2 or not np.any(W > 0):
+            return K, empty
+        D = shortest_path(W, method="D", directed=False, unweighted=False)
+        xs, ys = np.triu_indices(n, k=1)
+        edges = [(int(x), int(y)) for x, y in zip(xs, ys) if W[x, y] > 0]
+        for x, y in edges:
+            K[x, y] = K[y, x] = self.edge_curvature(W, D, x, y)
+        w = np.asarray([W[x, y] for x, y in edges], dtype=float)
+        d = np.asarray([D[x, y] for x, y in edges], dtype=float)
+        ok = np.isfinite(d) & (d > 0)
+        # ratio > 1 means the denominator used (w) exceeds the true geodesic (d),
+        # which inflates |1 - W1/d_used| for that edge.
+        ratio = np.divide(w, d, out=np.ones_like(w), where=ok)
+        consistent = ok & (w <= d + tol)
+        diag = {
+            "frac_direct_is_shortest": float(consistent.mean()) if w.size else float("nan"),
+            "n_edges": int(w.size),
+            "mean_overstatement": float(ratio[ok].mean()) if ok.any() else float("nan"),
+            "max_overstatement": float(ratio[ok].max()) if ok.any() else float("nan"),
+        }
+        return K, diag
+
     def edge_values(self, W: np.ndarray) -> np.ndarray:
         K = self.compute(W)
         iu = np.triu_indices(K.shape[0], k=1)
@@ -148,7 +193,53 @@ def augmented_forman_ricci(W: np.ndarray) -> np.ndarray:
 
     Cheaper than Ollivier (no transport problem per edge) and used as the
     curvature-notion ablation that answers "why Ollivier and not Forman?".
+
+    Vectorised. The reference implementation below loops over every node pair in
+    Python and costs ~20 ms on a 66-node graph, which is invisible at one call
+    per snapshot and fatal at thirty calls per snapshot -- and thirty per
+    snapshot is exactly what the discrete Ricci flow needs. With
+    S = W^(-1/2) on the support of W and A the 0/1 support:
+
+        triangles  ->  W * (S @ S)
+        parallels  ->  sqrt(W) * (rowsum(S) - S @ A - S), symmetrised
+
+    Both identities are exact, and `augmented_forman_ricci_reference` is kept so
+    the smoke suite can assert equality on random graphs rather than trusting
+    the derivation.
     """
+    W = np.asarray(W, dtype=np.float64)
+    n = W.shape[0]
+    K = np.full((n, n), np.nan)
+    if n < 2 or not np.any(W > 0):
+        return K
+    A = (W > 0)
+    deg = W.sum(axis=1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        S = np.where(A, 1.0 / np.sqrt(np.where(A, W, 1.0)), 0.0)
+    rowS = S.sum(axis=1)
+    SA = S @ A.astype(np.float64)
+    tri = S @ S                                   # sum_t S[x,t] S[t,y]
+    par = (rowS[:, None] + rowS[None, :]) - (SA + SA.T) - 2.0 * S
+    den = deg[:, None] + deg[None, :]
+    den = np.where(den > 1e-12, den, 1e-12)
+    sq = np.sqrt(np.where(A, W, 0.0))
+    # Compute ON THE SUPPORT ONLY. Off-edge entries of `tri` and `par` can be
+    # large or infinite when some weight is near zero, and 0 * inf is NaN --
+    # harmless here because those cells are masked out immediately afterwards,
+    # but it raises a RuntimeWarning on every snapshot and, with
+    # sparsification="none", the contamination can reach a real edge. Zeroing
+    # off-support first makes the arithmetic exact rather than merely masked.
+    triS = np.where(A, tri, 0.0)
+    parS = np.where(A, par, 0.0)
+    val = (deg[:, None] + deg[None, :] - W * sq * parS) / den
+    out = val + W * triS / den
+    K = np.where(A, out, np.nan)
+    np.fill_diagonal(K, np.nan)
+    return 0.5 * (K + K.T)
+
+
+def augmented_forman_ricci_reference(W: np.ndarray) -> np.ndarray:
+    """The original loop implementation, kept as the equality oracle."""
     W = np.asarray(W, dtype=np.float64)
     n = W.shape[0]
     K = np.full((n, n), np.nan)

@@ -155,10 +155,17 @@ def paired_at_budget(sl: Slate, ours: str, cfg: detect.AlarmConfig,
         cache[name] = a
         return a
 
+    if ours not in sl.scores:
+        raise KeyError(f"{ours!r} is not in this slate; have {sorted(sl.scores)}")
     a = alarms(ours)
     elig = tau >= 0
     fa = elig & (a >= 0) & (a <= tau)
-    others = others or [s for s in sorted(sl.scores) if s != ours]
+    requested = others or [s for s in sorted(sl.scores) if s != ours]
+    # A comparator absent from THIS tranche is a gap in the cache, not a crash.
+    # It is recorded rather than dropped silently, because "we beat this
+    # baseline" must not quietly become "this baseline was never scored".
+    others = [o for o in requested if o in sl.scores and o != ours]
+    skipped = [o for o in requested if o not in sl.scores]
 
     rows, praw = [], []
     for o in others:
@@ -182,6 +189,7 @@ def paired_at_budget(sl: Slate, ours: str, cfg: detect.AlarmConfig,
             "p_floor": sign_flip_resolution_floor(n) if n else np.nan,
         })
     df = pd.DataFrame(rows)
+    df.attrs["skipped_not_in_slate"] = skipped
     if len(df):
         ok = np.isfinite(df["p_raw"].to_numpy())
         adj = np.full(len(df), np.nan)

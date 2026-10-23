@@ -107,6 +107,38 @@ def make(outdir: Path, seed: int = 7, n_informed: int = 45, n_noise: int = 220):
     print(f"  min usdc_usd          : {usdc.min():.4f}")
 
 
+
+def _write_provenance(outdir: Path, seed: int) -> None:
+    """Leave an unmissable marker beside generated CSVs.
+
+    The generator writes the exact schema a real pull must produce, with a known
+    lead baked in. Without a marker on disk, a retrospective run on this data
+    recovers that lead, plots like a textbook early warning, and nothing on
+    screen says the episode was generated. The screen in
+    `scripts/realdata_provenance.py` is the go/no-go; this is the tripwire that
+    makes the screen's job possible.
+    """
+    import json
+    payload = {
+        "synthetic": True,
+        "generator": "tools/make_synthetic_depeg.py",
+        "seed": seed,
+        "ground_truth": {
+            "informed_action_onset": str(ONSET_ACTIONS),
+            "external_price_onset": str(ONSET_PRICE),
+            "true_lead_minutes": LEAD_MINUTES,
+        },
+        "warning": ("Generated data with a known lead. Any result computed on "
+                    "these files is a pipeline check, never a historical "
+                    "finding."),
+    }
+    (outdir / "SYNTHETIC_PROVENANCE.json").write_text(json.dumps(payload, indent=2))
+    print("\n" + "!" * 72)
+    print("!! SYNTHETIC EPISODE. Wrote SYNTHETIC_PROVENANCE.json beside the CSVs.")
+    print("!! A lead recovered from these files is the one baked in above.")
+    print("!" * 72)
+
+
 def _row(rng, t, w, sell: bool, big: bool = False):
     amt = float(rng.lognormal(14.0 if big else 11.0, 0.9))
     return dict(
@@ -133,4 +165,5 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     make(Path(a.outdir), a.seed)
+    _write_provenance(Path(a.outdir), a.seed)
 

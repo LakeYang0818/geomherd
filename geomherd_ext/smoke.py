@@ -1,5 +1,9 @@
 """geomherd_ext smoke suite. No cache, no config, no network.
 
+WO-3 tests cover the evaluation layer; WO-4 tests (in `smoke_rebuild.py`) cover
+the geometry rebuild -- the dyad curvature, the kernel fix, the flow, the cache
+re-key and the pairing arithmetic. Both run here.
+
     python -m geomherd_ext.smoke
 
 Every test is known-answer: it asserts a value derivable by hand or by a second
@@ -19,6 +23,10 @@ from pathlib import Path
 import numpy as np
 
 from . import adapter, detect, enhance, frontier, orient
+from .smoke_rebuild import TESTS as REBUILD_TESTS
+from .smoke_wo5 import TESTS as WO5_TESTS
+from .smoke_wo6 import TESTS as WO6_TESTS
+from .smoke_wo7 import TESTS as WO7_TESTS
 
 
 # --------------------------------------------------------------------- fixtures
@@ -346,7 +354,7 @@ TESTS = [
     t_frontier_respects_budget, t_paired_prints_its_own_ceiling,
     t_density_law_is_causal, t_delta_auc_is_out_of_fold,
     t_rank_fusion_has_no_parameters, t_fused_series_carries_an_alarm_time,
-]
+] + REBUILD_TESTS + WO5_TESTS + WO6_TESTS + WO7_TESTS
 
 
 def main() -> int:
