@@ -1,0 +1,8 @@
+{
+  "prereg": "prereg/rb2.json",
+  "sha256": "26ab07cbb8672ad8c50562ad49fe9e73fdf2b97b2c4ed28ffe0b8e97f5b2a430",
+  "git_head": "14e2e24be56aebee1555fa96a04bd05151ee770f",
+  "utc": "2026-10-23T11:31:26.479426+00:00",
+  "design_file": "prereg/rb2_design.json",
+  "design_sha256": "001bea58499615a35d572fe34709ab6492cbd15a732ccc41fbf406236befc1e3"
+}
