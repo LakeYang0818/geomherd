@@ -25,7 +25,10 @@ changing a definition is not.
 from __future__ import annotations
 
 #: Bumped when a signal's DEFINITION changes under an unchanged name.
-SIGNAL_SCHEMA_VERSION = "rb1"
+SIGNAL_SCHEMA_VERSION = "rb2"
+# rb2: community oracle signals (block_order_max, block_order_second), and the
+# substrate can now be configured with imitation, communities and a seeded
+# cascade. Every rb1 signal keeps its definition.
 # rb1 (rebuttal fixes): "sandhu", "srinivasan" and "lap_csad" now compute the
 # methods they are named after (legacy versions kept as orc_corr_mean,
 # samal_forman, alg_connectivity); "cosine" edges are one-hot; new metric-
@@ -101,7 +104,8 @@ GEOMETRY_SIGNAL_NAMES = tuple(sorted(
 #:                    readout of the same latent quantity gets for free)
 #:   order_param_win  its mean over the graph window, matched to the graph
 #:   veff_returns_causal  the returns V_eff without look-ahead
-RUN_SIGNAL_NAMES = ("order_param", "order_param_win", "veff_returns_causal")
+RUN_SIGNAL_NAMES = ("order_param", "order_param_win", "veff_returns_causal",
+                    "block_order_max", "block_order_second")
 
 #: name -> the unguarded name it is the guarded twin of.
 GUARDED_OF = {f"{s}_guarded": s for s in CURVATURE_SIGNALS}

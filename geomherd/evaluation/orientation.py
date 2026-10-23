@@ -85,6 +85,8 @@ HIGHER_IS_ALARM: dict[str, bool] = {
     # --- oracle: the event variable itself ---------------------------------
     "order_param": True,
     "order_param_win": True,
+    "block_order_max": True,     # privileged community oracle (rb2)
+    "block_order_second": True,
     "aa_mi": True,
     "scheffer": True,
 }

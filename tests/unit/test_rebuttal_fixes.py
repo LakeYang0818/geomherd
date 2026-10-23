@@ -95,7 +95,9 @@ def test_lap_csad_is_the_laplacian_energy_like_measure():
     np.fill_diagonal(W, 0.0)
     L = np.diag(W.sum(axis=1)) - W
     lel = np.sqrt(np.clip(np.linalg.eigvalsh(L), 0, None)).sum()
-    assert abs(lap_csad_signal(ctx)[0] - lel) < 1e-9
+    # The signal standardises returns before correlating; agreement to 1e-6 is
+    # exact up to float rounding on any platform.
+    assert abs(lap_csad_signal(ctx)[0] - lel) < 1e-6
 
 
 def test_legacy_baselines_keep_their_submitted_definitions():

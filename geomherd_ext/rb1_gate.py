@@ -104,8 +104,18 @@ def sufficiency(sl, channels, control_names, mask, y, ev, *, n_boot, n_folds,
     control: with a time-matched mask it should be inert, and if it is not, the
     mask is leaking the label through time support (the WO-8d collider).
     """
-    reps = _block_representatives({c: sl.raw[c][ev] for c in control_names if c in sl.raw},
-                                  upto, block_threshold)
+    m = np.asarray(mask)[ev]
+    yy = np.asarray(y)[ev]
+    used = m.any(axis=1) if m.ndim == 2 else m
+    if m.sum() < 20 or len(set(yy[used].tolist())) < 2:
+        # Too few scorable snapshots, or one class only among the scored runs:
+        # report that, rather than letting a basis expansion crash on nothing.
+        return pd.DataFrame(columns=["channel", "survives", "why_not"])
+    # A control with no finite value inside the mask carries nothing and breaks
+    # the spline basis, so it is dropped (and named) rather than imputed.
+    cand = {c: sl.raw[c][ev] for c in control_names if c in sl.raw}
+    cand = {c: v for c, v in cand.items() if np.isfinite(v[m]).sum() >= 10}
+    reps = _block_representatives(cand, upto, block_threshold)
     controls = [sl.raw[c][ev] for c in reps]
     controls.append(snapshot_index_control(sl.raw[channels[0]][ev].shape).astype(float))
     rows = []
@@ -113,7 +123,7 @@ def sufficiency(sl, channels, control_names, mask, y, ev, *, n_boot, n_folds,
         if ch not in sl.raw:
             continue
         K = sl.raw[ch][ev]
-        if not np.isfinite(K).any() or float(np.nanstd(K)) < 1e-15:
+        if not np.isfinite(K[m]).any() or float(np.nanstd(K[m])) < 1e-15:
             continue
         r = bootstrap_increment(K, y[ev], controls, mask[ev], n_boot=n_boot,
                                 n_folds=boot_folds, seed=seed)
@@ -176,9 +186,13 @@ def run(prereg: dict, cache, content_hash, out: Path, *, prereg_sha: str | None 
                 "union": fam["controls_struct"] + fam["controls_action"]}
     surv = {}
     for name, ctrl in families.items():
-        df = sufficiency(sl, chans, ctrl, mask, y, ~calib, **common)
+        try:
+            df = sufficiency(sl, chans, ctrl, mask, y, ~calib, **common)
+        except Exception as exc:  # recorded, never silent
+            df = pd.DataFrame([{"channel": "*", "survives": False,
+                                "why_not": f"error: {type(exc).__name__}: {exc}"[:200]}])
         df.to_csv(out / f"sufficiency_{name}.csv", index=False)
-        surv[name] = int(df["survives"].sum()) if len(df) else 0
+        surv[name] = int(df["survives"].astype(bool).sum()) if len(df) else 0
 
     d1 = d1_report(sl, cfg, None)
     (out / "d1.json").write_text(json.dumps(d1, indent=2))

@@ -23,7 +23,12 @@ import pandas as pd
 
 def _csv(root: Path, rel: str):
     p = root / rel
-    return pd.read_csv(p) if p.exists() else None
+    if not p.exists():
+        return None
+    try:
+        return pd.read_csv(p)
+    except pd.errors.EmptyDataError:   # a stage that found nothing to score
+        return pd.DataFrame()
 
 
 def _json(root: Path, rel: str):
@@ -38,7 +43,7 @@ def _best_by_budget(df, signals, metric):
 
 def kind_frontier_wins(h, pr, root):
     df = _csv(root, h["source"])
-    if df is None or df.empty:
+    if df is None or df.empty or "signal" not in df:
         return "not_available", {}
     metric = pr["evaluation"]["lead_metric"]
     ours = _best_by_budget(df, pr["families"][h["ours"]], metric)
@@ -52,7 +57,7 @@ def kind_frontier_wins(h, pr, root):
 
 def kind_oracle(h, pr, root):
     df = _csv(root, h["source"])
-    if df is None or df.empty:
+    if df is None or df.empty or "signal" not in df:
         return "not_available", {}
     metric = pr["evaluation"]["lead_metric"]
     a = df[df.signal == h["signal"]].set_index("budget")[metric]
@@ -68,9 +73,11 @@ def kind_oracle(h, pr, root):
 
 def kind_sufficiency_survivors(h, pr, root):
     df = _csv(root, h["source"])
-    if df is None:
-        return "not_available", {}
-    surv = df[df["survives"].astype(bool)]["channel"].tolist() if len(df) else []
+    if df is None or len(df) == 0 or "channel" not in df or \
+            (len(df) == 1 and df["channel"].iloc[0] == "*"):
+        return "not_available", ({"why_not": str(df["why_not"].iloc[0])}
+                                 if df is not None and len(df) and "why_not" in df else {})
+    surv = df[df["survives"].astype(bool)]["channel"].tolist()
     return ("holds" if len(surv) >= h["min_survivors"] else "fails"), {
         "survivors": surv, "n_tested": int(len(df))}
 
@@ -146,6 +153,60 @@ def kind_assets_scaling(h, pr, root):
     return ("holds" if a > b else "fails"), {"ours": a, "theirs": b}
 
 
+# ------------------------------------------------------------- rb2 kinds
+def kind_design_confirm(h, pr, root):
+    d = _json(root, h["source"])
+    if not d:
+        return "not_available", {}
+    c = d["confirmed"]
+    rec = max(c.get("recovery_sync", float("nan")), c.get("recovery_imit", float("nan")))
+    lo, hi = h["spread_range"]
+    ok = (rec >= h["min_recovery"] and lo <= c["spread_rate"] <= hi
+          and c["runway_ok_rate"] >= h["min_runway"])
+    return ("holds" if ok else "fails"), {"recovery": rec, "spread_rate": c["spread_rate"],
+                                          "runway_ok_rate": c["runway_ok_rate"],
+                                          "n_seeds": d.get("n_seeds")}
+
+
+def _probe_channel(root, h):
+    d = _json(root, h["source"])
+    if not d:
+        return None
+    return d.get("identifiability", {})
+
+
+def kind_r2_gap(h, pr, root):
+    ident = _probe_channel(root, h)
+    if not ident or "meanfield" not in ident or "block" not in ident:
+        return "not_available", {}
+    mf = ident["meanfield"]["channels"][h["channel"]]["r2_on_action_marginal"]
+    bl = ident["block"]["channels"][h["channel"]]["r2_on_action_marginal"]
+    ok = mf >= h["min_meanfield_r2"] and (mf - bl) >= h["min_gap"]
+    return ("holds" if ok else "fails"), {"r2_meanfield": mf, "r2_modular": bl, "gap": mf - bl}
+
+
+def kind_residual_corr(h, pr, root):
+    ident = _probe_channel(root, h)
+    if not ident or "block" not in ident:
+        return "not_available", {}
+    r = ident["block"]["channels"][h["channel"]]["residual_corr_with_block_dispersion"]
+    if r is None or not np.isfinite(r):
+        return "not_available", {}
+    return ("holds" if abs(r) >= h["min_abs_corr"] else "fails"), {"corr": r}
+
+
+def kind_enrichment(h, pr, root):
+    ident = _probe_channel(root, h)
+    if not ident or "block" not in ident:
+        return "not_available", {}
+    es = ident["block"].get("edge_sign", {})
+    base, neg = es.get("base_cross_share"), es.get("neg_cross_share")
+    if not base or neg is None:
+        return "not_available", es
+    ratio = neg / base
+    return ("holds" if ratio >= h["min_ratio"] else "fails"), {**es, "ratio": ratio}
+
+
 KINDS = {k[5:]: v for k, v in globals().items() if k.startswith("kind_")}
 
 
@@ -174,7 +235,7 @@ def main(argv=None) -> int:
     root = Path(a.results)
     rows = adjudicate(pr, root)
     (root / "verdict.json").write_text(json.dumps(rows, indent=2, default=float))
-    lines = ["# rb1 verdict", "",
+    lines = [f"# {pr.get('id', 'rb')} verdict", "",
              "Status is computed from the result files against the locked rules; "
              "the reading is copied from the pre-registration.", "",
              "| Hypothesis | Status | Predicted | Reading |", "|---|---|---|---|"]

@@ -69,6 +69,25 @@ def oracle_signals(order_parameter: np.ndarray, snap_times: np.ndarray,
     return {"order_param": m[last], "order_param_win": win}
 
 
+def block_oracle_signals(block_order, snap_times: np.ndarray) -> dict:
+    """PRIVILEGED oracle for community events: needs the true membership.
+
+    ``block_order_max`` is the most aligned community and ``block_order_second``
+    the second most aligned, which is the quantity the spread event thresholds.
+    No behavioural detector can see these; they bound what is knowable.
+    NaN when the substrate has no communities.
+    """
+    st = np.asarray(snap_times, dtype=int)
+    if block_order is None:
+        nan = np.full(st.size, np.nan)
+        return {"block_order_max": nan, "block_order_second": nan.copy()}
+    B = np.asarray(block_order, dtype=float)
+    rows = B[np.clip(st - 1, 0, B.shape[0] - 1)]
+    srt = np.sort(rows, axis=1)[:, ::-1]
+    second = srt[:, 1] if srt.shape[1] > 1 else np.full(st.size, np.nan)
+    return {"block_order_max": srt[:, 0], "block_order_second": second}
+
+
 def add_oracle_signals(traces, window: int) -> list:
     """Attach the oracle signals to traces built before schema rb1.
 
@@ -92,9 +111,15 @@ def simulate(cfg: ExperimentConfig, sweep_value: float, seed: int):
     s = cfg.substrate
     rs = derive_seed(cfg.seed_policy.master_seed, sweep_value, seed)
     if s.name == "cws":
-        p = CwsParams(n_noise=s.n_agents, n_assets=s.n_assets, horizon=s.horizon,
-                      kappa_ratio=float(sweep_value), seed=rs,
-                      n_fund=max(1, s.n_agents // 11), **(s.extra or {}))
+        # Defaults first, then `extra`, then the swept parameter, so a config can
+        # override any field (n_fund included) and the sweep always wins. With an
+        # empty `extra` and the kappa sweep this builds exactly the old params.
+        kw = dict(n_noise=s.n_agents, n_assets=s.n_assets, horizon=s.horizon,
+                  kappa_ratio=float(sweep_value), seed=rs, n_fund=max(1, s.n_agents // 11))
+        kw.update(s.extra or {})
+        kw[s.sweep_param if s.sweep_param else "kappa_ratio"] = float(sweep_value)
+        kw["seed"] = rs
+        p = CwsParams(**kw)
         return CwsSimulator(p).simulate()
     if s.name == "vicsek":
         p = VicsekParams(n_agents=s.n_agents, horizon=s.horizon,
@@ -204,6 +229,7 @@ def run_trajectory(cfg: ExperimentConfig, sweep_value: float, seed: int) -> Trac
     snap_times, signals = geometry_signals(A, agcfg, a.snap_every, orc, scfg, flowcfg,
                                            orc_consistent=orc_c)
     signals.update(oracle_signals(out.order_parameter, snap_times, agcfg.window))
+    signals.update(block_oracle_signals(out.block_order, snap_times))
 
     have = {"actions"}
     if out.returns is not None:
@@ -232,7 +258,7 @@ def run_trajectory(cfg: ExperimentConfig, sweep_value: float, seed: int) -> Trac
         if vc["veff"].size == snap_times.size:
             signals["veff_returns_causal"] = vc["veff"]
 
-    ev = out.event_time(cfg.substrate.theta_event)
+    ev = out.event_time(cfg.substrate.theta_event, kind=cfg.substrate.event_kind)
     return TraceRecord(
         snap_times=snap_times, signals=signals,
         order_parameter=np.asarray(out.order_parameter, dtype=float),

@@ -79,6 +79,24 @@ class CwsParams:
     ws_rewire: float = 0.10
     #: Drawn from its own generator so the simulation stream is untouched.
     topology_seed: int | None = None
+    #: [rb2] Heterogeneous, seeded modular market. All off by default, and none
+    #: of them consumes the simulation stream, so every existing run is unchanged.
+    #: block_kappa   per-block multiplier on kappa (susceptibility differs by community)
+    #: seed_block    the community that receives private information
+    #: seed_asset / seed_strength / seed_time
+    #:               that information: a constant field toward one asset, from seed_time on
+    block_kappa: tuple | None = None
+    #: [rb2] Direct imitation: each step an agent copies a random neighbour's
+    #: position with this probability (moving `imitation_weight` of the way).
+    #: CWS's Metropolis dynamics make individual moves almost pure thermal noise,
+    #: so who-copies-whom is nearly invisible in behaviour; this is the channel
+    #: the clique/bridge reading of herding assumes. 0 = off, stream untouched.
+    imitation_rate: float = 0.0
+    imitation_weight: float = 1.0
+    seed_block: int | None = None
+    seed_asset: int = 0
+    seed_strength: float = 0.0
+    seed_time: int = 0
 
     @property
     def kappa(self) -> float:
@@ -97,6 +115,13 @@ def _normalise(X: np.ndarray) -> np.ndarray:
     n = np.linalg.norm(X, axis=-1, keepdims=True)
     n[n == 0] = 1.0
     return X / n
+
+
+def block_labels(p: CwsParams) -> np.ndarray:
+    """Community of each noise trader (interleaved; all zeros off the block topology)."""
+    if p.topology != "block":
+        return np.zeros(int(p.n_noise), dtype=int)
+    return np.arange(int(p.n_noise)) % max(1, int(p.n_blocks))
 
 
 def coupling_matrix(p: CwsParams) -> np.ndarray | None:
@@ -161,6 +186,16 @@ class CwsSimulator:
         # Built from its own generator before the simulation stream opens, so
         # the mean-field default consumes exactly the draws it always did.
         A_soc = coupling_matrix(p)
+        blocks = block_labels(p)
+        n_b = int(blocks.max()) + 1
+        kvec = None
+        if A_soc is not None and p.block_kappa is not None:
+            mult = np.asarray(p.block_kappa, dtype=float)
+            if mult.size != n_b:
+                raise ValueError(f"block_kappa has {mult.size} entries for {n_b} blocks")
+            kvec = (p.kappa * mult[blocks])[:, None]
+        seeded = (blocks == p.seed_block) if p.seed_block is not None else None
+        block_order = np.zeros((T, n_b))
 
         sigma = _normalise(rng.normal(size=(N, n_a)))
         prices = np.ones(n_a) * 100.0
@@ -187,7 +222,11 @@ class CwsSimulator:
                 # the single line that makes the population non-exchangeable and
                 # therefore the only line that gives the agreement graph any
                 # structure for curvature to measure.
-                m = kappa * (A_soc @ sigma) + h[None, :]
+                m = (kappa if kvec is None else kvec) * (A_soc @ sigma) + h[None, :]
+            if seeded is not None and t >= p.seed_time and p.seed_strength != 0.0:
+                # Private information reaches one community only: the origin of
+                # an information cascade, which must cross bridges to spread.
+                m[seeded, p.seed_asset] += p.seed_strength
             m = m + p.idiosyncratic * rng.normal(size=(N, n_a))
 
             upd = rng.random(N) < p.update_fraction
@@ -195,8 +234,23 @@ class CwsSimulator:
             dH = -np.einsum("ij,ij->i", m, prop - sigma)
             accept = upd & (rng.random(N) < np.exp(np.clip(-p.beta * dH, -50, 0)))
 
-            delta = np.where(accept[:, None], prop - sigma, 0.0)
-            sigma = np.where(accept[:, None], prop, sigma)
+            new_sigma = np.where(accept[:, None], prop, sigma)
+            if p.imitation_rate > 0.0:
+                # Copy a specific other agent: a neighbour on the coupling
+                # network, or anyone in mean field (a voter-model move).
+                copy = rng.random(N) < p.imitation_rate
+                if copy.any():
+                    idx = np.flatnonzero(copy)
+                    if A_soc is None:
+                        src = (idx + rng.integers(1, N, size=idx.size)) % N
+                    else:
+                        cum = np.cumsum(A_soc[idx], axis=1)
+                        u = rng.random(idx.size)[:, None]
+                        src = (cum < u).sum(axis=1)
+                    new_sigma[idx] = _normalise(new_sigma[idx] + p.imitation_weight
+                                                * (sigma[src] - new_sigma[idx]))
+            delta = new_sigma - sigma
+            sigma = new_sigma
 
             trades[t] = delta
             if p.action_mode == "trade":
@@ -240,6 +294,8 @@ class CwsSimulator:
             returns[t] = r
             prev_ret = r
             order[t] = float(np.linalg.norm(sigma.mean(axis=0)))
+            for b in range(n_b):
+                block_order[t, b] = float(np.linalg.norm(sigma[blocks == b].mean(axis=0)))
 
         return SubstrateOutput(
             actions=actions,
@@ -247,6 +303,10 @@ class CwsSimulator:
             prices=price_path,
             returns=returns,
             trades=trades,
+            block_order=block_order if A_soc is not None else None,
+            agent_block=blocks if A_soc is not None else None,
+            coupling=((A_soc > 0) & ~np.eye(N, dtype=bool)).astype(np.int8)
+                     if A_soc is not None else None,
             meta={"substrate": "cws", "kappa_ratio": p.kappa_ratio,
                   "kappa": kappa, "kappa_c": float(n_a), "seed": p.seed,
                   "supercritical": bool(p.kappa_ratio > 1.0),

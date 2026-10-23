@@ -44,7 +44,8 @@ def apply(cfg: ExperimentConfig, design: dict) -> ExperimentConfig:
             obj = getattr(obj, part)
         if not hasattr(obj, leaf):
             raise SystemExit(f"design key {key!r} does not exist in ExperimentConfig")
-        setattr(obj, leaf, list(val) if isinstance(val, list) else val)
+        setattr(obj, leaf, list(val) if isinstance(val, list)
+                else dict(val) if isinstance(val, dict) else val)
     return cfg
 
 
@@ -71,10 +72,13 @@ def main(argv=None) -> int:
     for exp_id, dname in pr["experiments"].items():
         write(ROOT / "experiments" / exp_id / "config.yaml", exp_id,
               f"rb1 {dname} design (generated from {a.prereg}).", D[dname], a.force)
-    ba = pr["before_after"]
-    write(ROOT / ba["config"], ba["experiment"],
-          "Submission design, for the rb1 before/after table only.",
-          D[ba["design"]], a.force)
+    if "before_after" in pr:
+        ba = pr["before_after"]
+        write(ROOT / ba["config"], ba["experiment"],
+              "Submission design, for the rb1 before/after table only.",
+              D[ba["design"]], a.force)
+    if pr.get("id") != "rb1":
+        return 0
     for exp_id in NON_RB1_CWS:
         write(ROOT / "experiments" / exp_id / "config.yaml", exp_id,
               "Not part of rb1: primary design, exploratory only.", D["primary"], a.force)

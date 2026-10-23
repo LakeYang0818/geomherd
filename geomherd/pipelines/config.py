@@ -118,6 +118,10 @@ class SubstrateCfg:
     n_seeds: int = 80
     theta_event: float = 0.5
     extra: dict = field(default_factory=dict)
+    #: [rb2] which order parameter defines the event: "global" (default),
+    #: "first_block" (a local herd) or "spread" (herding reached a second
+    #: community). The local kinds need a block topology in `extra`.
+    event_kind: str = "global"
 
 
 @dataclass
@@ -164,7 +168,9 @@ class ExperimentConfig:
         return {
             "substrate": {"name": s.name, "n_agents": s.n_agents, "n_assets": s.n_assets,
                           "horizon": s.horizon, "sweep_param": s.sweep_param,
-                          "theta_event": s.theta_event, "extra": s.extra},
+                          "theta_event": s.theta_event, "extra": s.extra,
+                          # only when set, so every existing cache key is unchanged
+                          **({"event_kind": s.event_kind} if s.event_kind != "global" else {})},
             "snap_every": a.snap_every,
             "agent_graph": asdict(a.agent_graph),
             "corr_graph": asdict(a.corr_graph),
@@ -231,6 +237,11 @@ class ExperimentConfig:
             errs.append("sweep_values is empty")
         if not 0 <= a.curvature.alpha < 1:
             errs.append("curvature.alpha must be in [0,1)")
+        if self.substrate.event_kind not in ("global", "first_block", "spread"):
+            errs.append("substrate.event_kind must be 'global', 'first_block' or 'spread'")
+        if self.substrate.event_kind != "global" and \
+                (self.substrate.extra or {}).get("topology", "meanfield") != "block":
+            errs.append("a local event_kind needs substrate.extra.topology: block")
         if a.curvature.consistent_metric not in ("none", "hop", "inverse"):
             errs.append("curvature.consistent_metric must be 'none', 'hop' or 'inverse'")
         if a.ricci_flow.curvature not in ("orc", "afr3"):

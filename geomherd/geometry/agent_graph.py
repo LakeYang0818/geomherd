@@ -109,6 +109,24 @@ def _agreement_cosine_raw(A: np.ndarray) -> np.ndarray:
     return np.clip(W, 0.0, None)
 
 
+def _agreement_imitation(A: np.ndarray, null_action: int = 0) -> np.ndarray:
+    """Lagged imitation: share of i's switches that land on j's previous action.
+
+    Synchronous agreement cannot tell copying from a common driver; a switch onto
+    the action a specific other held one step earlier is the behavioural trace of
+    copying. Symmetrised so the graph stays undirected.
+    """
+    A = np.asarray(A)
+    sw = (A[1:] != A[:-1]) & (A[1:] != null_action)
+    hit = A[1:][:, :, None] == A[:-1][:, None, :]
+    num = (sw[:, :, None] & hit).sum(axis=0).astype(float)
+    den = sw.sum(axis=0).astype(float)[:, None]
+    W = np.divide(num, den, out=np.zeros_like(num), where=den > 0)
+    W = 0.5 * (W + W.T)
+    np.fill_diagonal(W, 0.0)
+    return W
+
+
 def _agreement_cosine(A: np.ndarray, include_null: bool = False,
                       null_action: int = 0) -> np.ndarray:
     """Cosine similarity of the ONE-HOT lifted action sequences.
@@ -178,6 +196,8 @@ def build_agent_graph(actions_window: np.ndarray, cfg: AgentGraphConfig) -> np.n
         W = _agreement_cosine(A, cfg.include_null_action, cfg.null_action)
     elif cfg.edge_weight == "cosine_raw":
         W = _agreement_cosine_raw(A)
+    elif cfg.edge_weight == "imitation":
+        W = _agreement_imitation(A, cfg.null_action)
     else:
         W = _agreement_binary(A, cfg.include_null_action, cfg.null_action)
     return _sparsify(W, cfg)

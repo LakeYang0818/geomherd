@@ -29,6 +29,7 @@ REGISTRY: dict[str, tuple[str, str]] = {
     "E20_afr3_vs_orc": ("suite", "afr3_vs_orc"),
     "E21_negative_control": ("suite", "negative_control"),
     "E22_assets_scaling": ("suite", "assets_scaling"),
+    "E23_contagion_spread": ("lead_time", "run_recall"),
 }
 
 #: Experiments with a bespoke runner that the registry does not dispatch.

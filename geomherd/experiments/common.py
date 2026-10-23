@@ -27,7 +27,7 @@ CONTROL_SIGNALS = ["density", "aa_mi"]
 #: [REBUTTAL FIX] Controls every headline comparison must report beside curvature:
 #: the oracle (the event variable itself), the action-marginal statistics, the
 #: metric-consistent curvature and the action-side V_eff.
-ORACLE_SIGNALS = ["order_param_win", "order_param"]
+ORACLE_SIGNALS = ["order_param_win", "order_param", "block_order_second", "block_order_max"]
 ACTION_MARGINAL_SIGNALS = ["act_collision", "act_entropy", "act_top_share",
                            "act_switch_rate", "veff_actions"]
 HOP_SIGNALS = ["kappa_bar_hop", "kappa_pos_mean_hop", "beta_minus_hop"]
