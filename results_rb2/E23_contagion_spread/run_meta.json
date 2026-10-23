@@ -1,0 +1,15 @@
+{
+  "experiment_id": "E23_contagion_spread",
+  "utc": "2026-10-23T11:31:45.129135+00:00",
+  "git": "78c342fd55b06a7af684b0cd0d9181c40055faf5",
+  "git_dirty": true,
+  "geometry_hash": "eb70658d762d387b",
+  "argv": [
+    "--results",
+    "/Users/lakeyang/Desktop/lake_projects/geom-herd-traders-1/results_rb2",
+    "--cache",
+    "cache/traces",
+    "--workers",
+    "8"
+  ]
+}
