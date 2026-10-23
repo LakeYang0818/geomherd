@@ -1,0 +1,23 @@
+{
+  "pass_rule": {
+    "oracle_auroc": 0.7,
+    "oracle_lo": 0.6,
+    "recovery": 0.7,
+    "pos_lo": 0.25,
+    "pos_hi": 0.75,
+    "min_eligible": 30
+  },
+  "primary_oracle": "oracle_leader_share",
+  "settings": {
+    "seeds": 48,
+    "seed_offset": 30000,
+    "horizon": 1200,
+    "window": 100,
+    "seed_time": 300,
+    "theta": 0.7
+  },
+  "n_cells": 54,
+  "n_passing": 0,
+  "verdict": "PATH A: no cell passes; the CWS imitation family cannot host the test",
+  "passing": []
+}
