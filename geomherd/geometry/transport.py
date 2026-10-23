@@ -1,3 +1,4 @@
+
 """1-Wasserstein backends behind an injectable Protocol.
 
 The exact backend is the correctness reference. POT's network simplex is used
@@ -180,4 +181,6 @@ def make_backend(method: str = "lp", reg: float = 0.1, max_iter: int = 200) -> T
     if m in ("sinkhorn", "entropic"):
         return SinkhornTransportBackend(reg, max_iter)
     raise ValueError(f"unknown transport method {method!r}")
+
+
 

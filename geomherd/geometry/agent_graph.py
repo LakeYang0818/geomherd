@@ -1,3 +1,4 @@
+
 """Agent interaction graph built from an action stream.
 
 Nodes are individual agents -- not persona super-nodes (which average away the
@@ -92,13 +93,55 @@ def _agreement_coactive(A: np.ndarray, min_coactive: int = 1,
     return W
 
 
-def _agreement_cosine(A: np.ndarray) -> np.ndarray:
+def _agreement_cosine_raw(A: np.ndarray) -> np.ndarray:
+    """LEGACY: cosine of the raw integer action codes. Do not use for claims.
+
+    The action codes are categorical (sign x asset index), so treating them as
+    numbers makes "long asset 4" four times "long asset 1" and the opposite of
+    "short asset 4". This is what the submitted cosine ablation computed; it is
+    kept only so that number can be reproduced and explained.
+    """
     X = A.astype(np.float64)
     norms = np.linalg.norm(X, axis=0)
     norms[norms == 0] = 1.0
     W = (X.T @ X) / np.outer(norms, norms)
     np.fill_diagonal(W, 0.0)
     return np.clip(W, 0.0, None)
+
+
+def _agreement_cosine(A: np.ndarray, include_null: bool = False,
+                      null_action: int = 0) -> np.ndarray:
+    """Cosine similarity of the ONE-HOT lifted action sequences.
+
+    Each agent's window becomes a (T x K) indicator matrix flattened to a vector.
+    The dot product of two such vectors counts the steps on which the agents took
+    the same (non-null) action, and each norm is the square root of the agent's
+    number of non-null steps:
+
+        cos(i, j) = agree(i, j) / sqrt(active(i) * active(j))
+
+    On a substrate with no null action (CWS position mode) every agent is active
+    on every step, so this is EXACTLY the binary agreement frequency. The cosine
+    ablation therefore cannot "remove the herding signal" when it is computed as
+    the paper describes; the collapse the submission reported came from
+    `_agreement_cosine_raw`.
+    """
+    A = np.asarray(A)
+    vals = np.unique(A)
+    if not include_null:
+        vals = vals[vals != null_action]
+    T, N = A.shape
+    agree = np.zeros((N, N), dtype=np.float64)
+    active = np.zeros(N, dtype=np.float64)
+    for v in vals:
+        ind = (A == v).astype(np.float64)
+        agree += ind.T @ ind
+        active += ind.sum(axis=0)
+    den = np.sqrt(np.outer(active, active))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        W = np.where(den > 0, agree / den, 0.0)
+    np.fill_diagonal(W, 0.0)
+    return W
 
 
 def _sparsify(W: np.ndarray, cfg: AgentGraphConfig) -> np.ndarray:
@@ -132,7 +175,9 @@ def build_agent_graph(actions_window: np.ndarray, cfg: AgentGraphConfig) -> np.n
     if cfg.edge_semantic == "coactive_agreement":
         W = _agreement_coactive(A, cfg.min_coactive, cfg.null_action)
     elif cfg.edge_weight == "cosine":
-        W = _agreement_cosine(A)
+        W = _agreement_cosine(A, cfg.include_null_action, cfg.null_action)
+    elif cfg.edge_weight == "cosine_raw":
+        W = _agreement_cosine_raw(A)
     else:
         W = _agreement_binary(A, cfg.include_null_action, cfg.null_action)
     return _sparsify(W, cfg)
@@ -194,3 +239,5 @@ def agent_graph_trajectory(
         "kappa_pos_mean": np.asarray(kpm, dtype=float),
         "density": np.asarray(dens, dtype=float),
     }
+
+

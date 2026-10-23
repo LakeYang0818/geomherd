@@ -1,3 +1,4 @@
+
 """LaTeX table builders.
 
 Implementation lives in `latex.py`; this re-exports it so
@@ -11,3 +12,5 @@ __all__ = [
     "lead_time_table",
     "paired_table",
 ]
+
+

@@ -1,3 +1,4 @@
+
 """geomherd_ext -- the evaluation and rebuild layer over the geomherd repository.
 
     orient    which direction is alarming (re-exports the repo table)
@@ -35,3 +36,5 @@ from . import (  # noqa: F401
 
 __all__ = ["orient", "adapter", "detect", "frontier", "enhance", "audit",
            "rebuild", "mechanism", "select", "runway"]
+
+

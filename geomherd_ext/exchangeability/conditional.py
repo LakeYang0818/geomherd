@@ -1,3 +1,4 @@
+
 """WO-8 -- is the agent graph carrying geometry, or one number wearing nine hats?
 
 **The hypothesis.** `geomherd/substrates/cws.py` couples every noise trader to
@@ -256,6 +257,8 @@ def permutation_null(channel, label, control, n_bins: int, mask=None,
     return {"observed": float(obs), "null_mean": float(v.mean()), "null_sd": sd,
             "z": float((obs - v.mean()) / sd) if sd > 0 else float("nan"),
             "p_two_sided": p, "n_perm": int(v.size)}
+
+
 
 
 

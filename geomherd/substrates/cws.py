@@ -1,3 +1,4 @@
+
 """Cividino-Westphal-Sornette continuous-spin multi-asset market.
 
 Noise traders hold opinion vectors on the unit sphere S^{n-1} (their allocation
@@ -254,3 +255,5 @@ class CwsSimulator:
                   "mean_coupling_degree": (float((A_soc > 0).sum(axis=1).mean())
                                            if A_soc is not None else float(N - 1))},
         )
+
+

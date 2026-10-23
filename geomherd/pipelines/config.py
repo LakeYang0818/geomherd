@@ -1,3 +1,4 @@
+
 """Experiment configuration.
 
 Plain dataclasses rather than pydantic: one less dependency, and the validation
@@ -47,6 +48,9 @@ class CurvatureCfg:
     alpha: float = 0.5
     sinkhorn_reg: float = 0.1
     sinkhorn_max_iter: int = 200
+    #: [REBUTTAL FIX D1] Second curvature pass under a metric-consistent ground
+    #: metric, emitted as *_hop. "none" skips it (halves the geometry cost).
+    consistent_metric: str = "hop"
 
 
 @dataclass
@@ -141,7 +145,8 @@ class ExperimentConfig:
     alarm_rule: AlarmRule = field(default_factory=AlarmRule)
     baselines: dict = field(default_factory=lambda: {
         "csad_cck": True, "lsv": True, "sandhu": True, "srinivasan": True,
-        "lap_csad": True, "jiang": True, "aa_mi": True, "scheffer": True})
+        "lap_csad": True, "jiang": True, "aa_mi": True, "scheffer": True,
+        "orc_corr_mean": True, "samal_forman": True, "alg_connectivity": True})
     seed_policy: SeedPolicy = field(default_factory=SeedPolicy)
     statistics: StatsCfg = field(default_factory=StatsCfg)
 
@@ -226,6 +231,8 @@ class ExperimentConfig:
             errs.append("sweep_values is empty")
         if not 0 <= a.curvature.alpha < 1:
             errs.append("curvature.alpha must be in [0,1)")
+        if a.curvature.consistent_metric not in ("none", "hop", "inverse"):
+            errs.append("curvature.consistent_metric must be 'none', 'hop' or 'inverse'")
         if a.ricci_flow.curvature not in ("orc", "afr3"):
             errs.append("ricci_flow.curvature must be 'orc' or 'afr3'")
         if a.agent_graph.min_component < 2:
@@ -236,4 +243,6 @@ class ExperimentConfig:
 
     def signal_schema_version(self) -> str:
         return SIGNAL_SCHEMA_VERSION
+
+
 

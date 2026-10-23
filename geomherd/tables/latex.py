@@ -1,3 +1,4 @@
+
 """Table builders. Every table is a functional of a panel, never of raw geometry."""
 from __future__ import annotations
 
@@ -28,4 +29,6 @@ def paired_table(paired: pd.DataFrame) -> str:
 
 
 __all__ = ["lead_time_table", "paired_table"]
+
+
 

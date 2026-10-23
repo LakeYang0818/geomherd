@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """Emit the manuscript's ``auto/*.tex`` macro files from regenerated results.
 
@@ -97,6 +98,49 @@ def _p_str(p) -> str:
     return f"{p:.3f}\\xspace"
 
 
+#: Set by --allow-unreportable. Off by default: a lead the runway guard marks as
+#: length bias is not a number the paper may print.
+ALLOW_UNREPORTABLE = False
+
+
+def _config_macros(results: Path) -> dict:
+    """Design values read from the run record, never typed into the paper.
+
+    [REBUTTAL FIX] w0, the kappa grid, the seed counts and the CUSUM baseline
+    were hand-typed or came from a stale macro and disagreed with the code.
+    """
+    import yaml
+    out = {}
+    cu = results / "E02_lead_time_cws_recall" / "config_used.yaml"
+    if cu.exists():
+        c = yaml.safe_load(cu.read_text()) or {}
+        sub = c.get("substrate", {}) or {}
+        ar = c.get("alarm_rule", {}) or {}
+        ag = ar.get("agent_graph", {}) or {}
+        out.update({
+            "thresholdW": f"{float(ag.get('threshold', float('nan'))):g}",
+            "graphWindow": _i(ag.get("window")),
+            "snapEvery": _i(ar.get("snap_every")),
+            "baselineW": _i((ar.get("cusum", {}) or {}).get("baseline_window")),
+            "seedsCWS": _i(sub.get("n_seeds")),
+            "kappaLevels": _i(len(sub.get("sweep_values", []) or [])),
+            "kappaGrid": "\\{" + ", ".join(f"{float(v):g}" for v in sub.get("sweep_values", [])) + "\\}",
+            "nAgents": _i(sub.get("n_agents")),
+            "nAssets": _i(sub.get("n_assets")),
+        })
+    e02 = _load(results, "E02_lead_time_cws_recall")
+    if e02:
+        out.update({"nTrajectories": _i(e02.get("n_trajectories")),
+                    "nSupercritical": _i(e02.get("n_supercritical")),
+                    "nSubcritical": _i((e02.get("n_trajectories") or 0)
+                                       - (e02.get("n_supercritical") or 0)),
+                    "nEvents": _i(e02.get("n_events"))})
+    e06 = _load(results, "E06_ablations")
+    if e06 and e06.get("n_seeds_per_level"):
+        out["seedsAblation"] = ", ".join(str(v) for v in e06["n_seeds_per_level"])
+    return out
+
+
 def build_macros(results: Path) -> dict[str, dict]:
     """Return {auto_filename_stem: {macro_name: value_or_preformatted_string}}."""
     e01 = _load(results, "E01_lead_time_cws")
@@ -106,13 +150,22 @@ def build_macros(results: Path) -> dict[str, dict]:
     e07 = _load(results, "E07_augmented_cck")
 
     out: dict[str, dict] = {}
+    cm = _config_macros(results)
+    if cm:
+        out["design_macros"] = cm
 
     # ---- Recall-oriented headline (abstract) : E02, kappa_bar --------------
     if e02:
         kb = _row(e02, "kappa_bar")
+        lead_ok = bool(kb.get("lead_reportable", False)) or ALLOW_UNREPORTABLE
+        if not lead_ok:
+            print("  [guard] E02 kappa_bar lead is not reportable (runway or length "
+                  "bias): leadKappaBarLoose emitted as n/a")
         out["headline_recall_macros"] = {
-            "leadKappaBarLoose": _i(kb.get("median_lead")),
-            "leadKappaBarLooseCI": _ci(kb.get("lead_ci_lo"), kb.get("lead_ci_hi")),
+            "leadKappaBarLoose": _i(kb.get("median_lead")) if lead_ok else "n/a",
+            "leadKappaBarLooseCI": (_ci(kb.get("lead_ci_lo"), kb.get("lead_ci_hi"))
+                                    if lead_ok else "n/a"),
+            "aurocKappaBarPreEvent": kb.get("auroc_pre_event"),
             "recallKappaBarLoose": kb.get("recall"),
             "farKappaBarLoose": kb.get("far"),
             "aurocKappaBarLoose": kb.get("auroc_score"),
@@ -178,19 +231,19 @@ def build_macros(results: Path) -> dict[str, dict]:
             "betaMinusNSuper": _i(bm.get("n_events")),
             "betaMinusTauNeg": "-0.1",
         }
-        # Sign-corrected discrimination: bridge curvature goes NEGATIVE under
-        # contagion, so the raw "higher=supercritical" AUROC lands below 0.5.
-        # Scored on negative-curvature magnitude (the physically correct
-        # direction) it flips above 0.5. We report max(a, 1-a) and mirror the CI.
+        # [REBUTTAL FIX] No sign flips. The submitted emitter reported
+        # max(a, 1 - a) here, which turned the below-chance FRACTION AUROC into
+        # 0.898 and the paper then labelled it "bridge depth". The AUROC is now
+        # emitted exactly as scored, in the direction the orientation table
+        # declares, and the direction itself is emitted so the prose can say it.
+        from geomherd.evaluation.orientation import direction_for
         for dsc in e09.get("discrimination", []):
             if dsc.get("signal") == "beta_minus" and dsc.get("auroc_score") is not None:
                 a = dsc["auroc_score"]
                 ci = dsc.get("auroc_ci") or [None, None]
-                if a < 0.5:
-                    a = 1.0 - a
-                    if all(x is not None for x in ci):
-                        ci = [1.0 - ci[1], 1.0 - ci[0]]
                 out["beta_minus_macros"]["betaMinusAUROC"] = f"{a:.3f}"
+                out["beta_minus_macros"]["betaMinusDirection"] = (
+                    "lower" if direction_for("beta_minus") == "down" else "higher")
                 if all(x is not None for x in ci):
                     out["beta_minus_macros"]["betaMinusAUROCCI"] = _ci(ci[0], ci[1], 3)
                 break
@@ -201,6 +254,8 @@ def build_macros(results: Path) -> dict[str, dict]:
             "gammaThreeMedian": _sig(e07.get("gamma3_median")),
             "gammaThreeFracNeg": e07.get("frac_negative"),
             "gammaThreeNSeeds": _i(e07.get("n_seeds")),
+            "gammaThreeNSuper": _i(e07.get("n_supercritical")),
+            "gammaThreeNSub": _i(e07.get("n_subcritical")),
             "betaTwoAugMedian": e07.get("beta2_median"),
         }
 
@@ -375,11 +430,38 @@ def _provenance(path: Path, exp: str) -> None:
          "utc": datetime.now(timezone.utc).isoformat()}, indent=2))
 
 
+SOURCE_FILES = (
+    "E01_lead_time_cws/summary.json", "E02_lead_time_cws_recall/summary.json",
+    "E02_lead_time_cws_recall/config_used.yaml", "E06_ablations/summary.json",
+    "E07_augmented_cck/summary.json", "E09_beta_minus_contagion/summary.json",
+    "E12_agent_vs_price_lag/summary.json",
+)
+
+
+def _sha(path: Path) -> str:
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_source_fingerprints(results: Path, auto: Path) -> Path:
+    rec = {}
+    for rel in SOURCE_FILES:
+        p = results / rel
+        rec[rel] = _sha(p) if p.exists() else None
+    out = auto / "SOURCES.json"
+    out.write_text(json.dumps({"results_root": str(results), "files": rec}, indent=2))
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--results", default="results")
     ap.add_argument("--auto", default="auto", help="output dir the manuscript \\inputs")
+    ap.add_argument("--allow-unreportable", action="store_true",
+                    help="emit leads the runway guard marks unreportable (diagnosis only)")
     args = ap.parse_args()
+    global ALLOW_UNREPORTABLE
+    ALLOW_UNREPORTABLE = bool(args.allow_unreportable)
 
     results = Path(args.results)
     auto = Path(args.auto)
@@ -399,7 +481,13 @@ def main() -> None:
         "agentLeadPriceSteps", "agentLeadPriceNPairs", "betaMinusLead",
         "betaMinusNSub", "gammaThreeNSeeds", "leadKappaBarLoose",
         "leadKappaBarVd",
+        # design macros read from config_used.yaml (rebuttal fix)
+        "graphWindow", "snapEvery", "baselineW", "seedsCWS", "kappaLevels",
+        "nAgents", "nAssets", "nTrajectories", "nSupercritical", "nSubcritical",
+        "nEvents", "seedsAblation", "gammaThreeNSuper", "gammaThreeNSub",
     }
+    #: Emitted verbatim: fmt would print the sparsification threshold as 0.250.
+    RAW_MACROS = {"thresholdW"}
     INT_SUFFIXES = ("RcNPairs", "Rc")  # diff*Rc (whole steps) and *RcNPairs
 
     def _is_int_macro(name: str) -> bool:
@@ -414,6 +502,10 @@ def main() -> None:
         # integer-cleanup pass, in-place, matching only the INT macros above
         text = path.read_text()
         for name in macros:
+            if name in RAW_MACROS:
+                text = re.sub(rf"(\\newcommand{{\\{name}}}{{)[^}}]*(}})",
+                              lambda m, v=str(macros[name]): m.group(1) + v + m.group(2),
+                              text)
             if _is_int_macro(name):
                 text = re.sub(
                     rf"(\\newcommand{{\\{name}}}{{)(-?\d+)\.000(}})",
@@ -433,6 +525,10 @@ def main() -> None:
         path.write_text(text)
         written.append(stem)
 
+    # [REBUTTAL FIX] Fingerprint every result file the macros were read from, so
+    # scripts/check_macros_fresh.py can refuse to build a PDF whose macros are
+    # older than the results (the failure behind "361 paired trajectories").
+    write_source_fingerprints(results, auto)
     print(f"wrote {len(written)} macro files to {auto}/:")
     for s in written:
         print(f"  auto/{s}.tex  (+ .provenance.json)")
@@ -445,4 +541,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
 

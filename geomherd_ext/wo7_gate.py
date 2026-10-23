@@ -1,3 +1,4 @@
+
 """WO-7 -- the runway sweep. A13.
 
     python -m geomherd_ext.wo7_gate --cache cache/traces --out results/wo7
@@ -326,3 +327,5 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+

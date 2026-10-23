@@ -1,3 +1,4 @@
+
 """Content-hashed trace cache.
 
 [INVARIANT] One geometry pass per (sweep_value, seed); every downstream number
@@ -155,4 +156,6 @@ class TraceCache:
                          "signal_schema": schema, "n_signals": sigs,
                          "bytes": int(sum(f.stat().st_size for f in files))})
         return rows
+
+
 

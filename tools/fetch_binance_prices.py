@@ -1,3 +1,4 @@
+
 """Fetch EXTERNAL stablecoin prices from Binance klines (keyless, deep history).
 
 External is the whole point: the price baseline and the de-peg label must come
@@ -105,3 +106,5 @@ if __name__ == "__main__":
     print(f"\nwrote {out}  rows={len(df)}  cols={list(df.columns)}")
     print(f"usdc_usd min = {df['usdc_usd'].min():.4f}  "
           f"(real SVB de-peg; Binance USDC/USDT bottomed ~0.907)")
+
+

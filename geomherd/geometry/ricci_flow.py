@@ -1,3 +1,4 @@
+
 """Discrete Ricci flow used as a forecast operator.
 
 w <- w (1 - eps * kappa): positively curved (intra-clique) edges contract,
@@ -149,3 +150,5 @@ def flow_diagnostics_trace(graphs, cfg=None, orc=None) -> dict:
     if not rows:
         return {k: np.zeros(0) for k in ("tau_sing", "censored", "neck_margin")}
     return {k: np.asarray([r[k] for r in rows], dtype=float) for k in rows[0]}
+
+

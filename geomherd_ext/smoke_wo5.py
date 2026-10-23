@@ -1,3 +1,4 @@
+
 """WO-5 smoke tests: the baseline-window units fix and mechanism orientation.
 
 Imported by `geomherd_ext.smoke`. No cache, no config, no network.
@@ -170,3 +171,5 @@ TESTS = [
     t_applying_orientation_leaves_raw_intact,
     t_forman_is_warning_free_on_a_degenerate_graph,
 ]
+
+

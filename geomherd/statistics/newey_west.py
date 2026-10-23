@@ -1,3 +1,4 @@
+
 """OLS with Newey-West HAC standard errors."""
 
 from __future__ import annotations
@@ -37,4 +38,6 @@ def newey_west_ols(y, X, lags: int | None = None, add_const: bool = True):
         tv = beta / se
     p = 2 * (1 - tdist.cdf(np.abs(tv), df=max(n - k, 1)))
     return {"beta": beta, "se": se, "t": tv, "p": p, "n": int(n), "lags": int(lags)}
+
+
 

@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """Scaling of lead and discrimination with agent count N.
 
@@ -12,3 +13,5 @@ from geomherd.experiments.runner import main  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(main(Path(__file__).resolve().parent, doc=__doc__))
+
+

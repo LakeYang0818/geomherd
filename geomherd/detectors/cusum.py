@@ -1,3 +1,4 @@
+
 """One-sided CUSUM (Page 1954), the primary detector."""
 
 from __future__ import annotations
@@ -36,4 +37,6 @@ class OneSidedCUSUM(AbstractDetector):
         return DetectorResult(alarm, stat, self.h_sigma, self.mu, self.sigma,
                               {"detector": "cusum", "k_sigma": self.k_sigma,
                                "h_sigma": self.h_sigma})
+
+
 

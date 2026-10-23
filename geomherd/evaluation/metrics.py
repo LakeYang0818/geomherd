@@ -1,3 +1,4 @@
+
 """Aggregate metrics: lead, recall, false alarms, discrimination, paired tests.
 
 [CHANGED] Three additions, all of them guards on numbers that reached a
@@ -199,18 +200,28 @@ def lead_summary(panel: pd.DataFrame, signal: str, n_boot: int = 10000,
 
 
 def score_discrimination(panel: pd.DataFrame, signal: str, n_boot: int = 2000,
-                         alpha: float = 0.05) -> dict:
-    """C6: AUROC on the CONTINUOUS excursion score, supercritical vs subcritical."""
+                         alpha: float = 0.05, score_col: str = "score",
+                         label_col: str = "supercritical") -> dict:
+    """C6: AUROC on the CONTINUOUS excursion score.
+
+    Defaults reproduce the submitted figure: whole-trajectory peak against the
+    design label, which is regime classification. ``score_col="score_pre"`` with
+    ``label_col="has_event"`` is the early-warning version: only snapshots
+    before the event (or a time-matched pseudo-event) enter the score.
+    """
     d = panel[panel.signal == signal]
-    res = auroc_with_bootstrap_ci(d["score"].to_numpy(dtype=float),
-                                  d["supercritical"].to_numpy().astype(int),
+    if score_col != "score":
+        d = d[np.isfinite(d[score_col].to_numpy(dtype=float))]
+    res = auroc_with_bootstrap_ci(d[score_col].to_numpy(dtype=float),
+                                  d[label_col].to_numpy().astype(int),
                                   n_boot=n_boot, alpha=alpha)
     binv = auroc_with_bootstrap_ci(d["fired"].to_numpy().astype(float),
-                                   d["supercritical"].to_numpy().astype(int),
+                                   d[label_col].to_numpy().astype(int),
                                    n_boot=n_boot, alpha=alpha)
     return {"signal": signal, "auroc_score": res["auroc"], "auroc_ci": res["ci"],
             "n": res.get("n"), "n_pos": res.get("n_pos"), "n_neg": res.get("n_neg"),
             "auroc_binarised_alarm": binv["auroc"],
+            "score_col": score_col, "label_col": label_col,
             "note": "auroc_score is the reportable figure; the binarised value is "
                     "shown only to document how much it understates discrimination"}
 
@@ -352,3 +363,5 @@ def agent_vs_price_lag(panel: pd.DataFrame, agent_signal: str,
             "price_signals_used": have,
             "filters": filters, "reportable": reportable,
             "audit": audit}
+
+

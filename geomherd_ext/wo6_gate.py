@@ -1,3 +1,4 @@
+
 """WO-6 -- the two leaks WO-5 exposed in its own reporting, closed.
 
     python -m geomherd_ext.wo6_gate --cache cache/traces --out results/wo6
@@ -242,3 +243,5 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+

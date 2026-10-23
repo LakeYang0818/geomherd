@@ -1,3 +1,4 @@
+
 """Two signal upgrades that need no rebuild: density control, and fusion.
 
 **Density control.** Graph density beats curvature on discrimination (0.974 vs
@@ -289,3 +290,5 @@ def fusion_report(sl: Slate, cfg: detect.AlarmConfig, candidates: dict,
                      "channels": ", ".join(present),
                      "auroc": r["auroc"], "ci_lo": r["ci"][0], "ci_hi": r["ci"][1]})
     return pd.DataFrame(rows).sort_values("auroc", ascending=False)
+
+

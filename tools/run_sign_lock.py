@@ -1,3 +1,4 @@
+
 """Sign-lock runner that works BEFORE repo geometry is wired.
 
 Uses the repo curvature pass if importable, otherwise the E17 proxy, so you
@@ -51,4 +52,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
 

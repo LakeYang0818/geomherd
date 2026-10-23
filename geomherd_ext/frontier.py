@@ -1,3 +1,4 @@
+
 """Evaluation at a MATCHED false-alarm budget — the comparison that settles it.
 
 The manuscript compares detectors at one operating point chosen per detector.
@@ -238,3 +239,5 @@ def label_audit(sl: Slate, kappa_c_ratio: float = 1.0) -> pd.DataFrame:
     df.attrs["n_event_positive"] = int(has.sum())
     df.attrs["labels_agree"] = bool(rate <= 0.05)
     return df
+
+

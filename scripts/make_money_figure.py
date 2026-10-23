@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """Build the headline 'money figure' from the regenerated result summaries.
 
@@ -151,4 +152,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
 

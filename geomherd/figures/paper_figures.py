@@ -1,3 +1,4 @@
+
 """Figure builders, one per claim, each a pure function of a CSV path.
 
 Every builder takes paths and an output stem, reads nothing else, and writes a
@@ -390,3 +391,5 @@ def fig_ablation(ablations_csv, out_stem, *, method="kappa_bar",
                         f"the method by more than {gap_mark:.2f} AUROC")
     plt.close(fig)
     return res
+
+

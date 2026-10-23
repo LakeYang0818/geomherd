@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """Rebuild every paper figure from `results/` in one pass.
 
@@ -138,3 +139,5 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+

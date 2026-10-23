@@ -1,3 +1,4 @@
+
 """WO-8 -- is the agent graph carrying geometry, or one number wearing nine hats?
 
 **The hypothesis.** `geomherd/substrates/cws.py` couples every noise trader to
@@ -494,5 +495,7 @@ def mask_audit(mask, label) -> dict:
            if (y == 0).any() else np.nan}
     out["index_gap"] = out["mean_index_negative"] - out["mean_index_positive"]
     return out
+
+
 
 

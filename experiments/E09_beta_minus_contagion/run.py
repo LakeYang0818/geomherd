@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """Contagion-bridge detector on beta-minus, CUSUM OR Kendall-tau.
 
@@ -12,3 +13,5 @@ from geomherd.experiments.runner import main  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(main(Path(__file__).resolve().parent, doc=__doc__))
+
+

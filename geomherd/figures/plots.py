@@ -1,3 +1,4 @@
+
 """Figures. Import matplotlib lazily so the core stays importable without it."""
 from __future__ import annotations
 
@@ -52,4 +53,6 @@ def curvature_vs_order(trace, out_path="paper/figures/fig2_trace.png"):
 
 
 __all__ = ["lead_violin", "curvature_vs_order"]
+
+
 

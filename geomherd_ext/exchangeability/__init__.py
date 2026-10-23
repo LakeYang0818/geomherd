@@ -1,3 +1,4 @@
+
 """Conditional-inference layer (WO-8 series).
 
 Split out of a single 908-line module. Import surface is unchanged:
@@ -94,3 +95,5 @@ __all__ = [
     "DEFAULT_BINS",
     "MIN_STRATUM",
 ]
+
+

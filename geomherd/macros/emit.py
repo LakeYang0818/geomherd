@@ -1,3 +1,4 @@
+
 """LaTeX macro emission with a provenance sidecar.
 
 [INVARIANT] Every emitted macro is accompanied by a JSON record naming the file
@@ -56,4 +57,6 @@ def collect_provenance(auto_dir="paper/auto") -> dict:
     for p in Path(auto_dir).glob("*.provenance.json"):
         out[p.stem.replace(".provenance", "")] = json.loads(p.read_text())
     return out
+
+
 

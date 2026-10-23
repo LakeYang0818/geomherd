@@ -1,3 +1,4 @@
+
 """The remaining experiments, each a cheap functional of the shared cache."""
 
 from __future__ import annotations
@@ -101,6 +102,8 @@ def ablations(cfg, args, exp_id="E06_ablations"):
         "A04_threshold_0.35": {"agent_graph.threshold": 0.35},
         "A05_threshold_0.50": {"agent_graph.threshold": 0.50},
         "A06_cosine_edges": {"agent_graph.edge_weight": "cosine"},
+        # The submitted cosine row: raw integer codes, kept to explain the old number.
+        "A06b_cosine_raw_codes": {"agent_graph.edge_weight": "cosine_raw"},
         "A07_knn_sparsify": {"agent_graph.sparsification": "knn"},
         "A08_sinkhorn": {"curvature.method": "sinkhorn"},
         "A09_alpha_0.0": {"curvature.alpha": 0.0},
@@ -110,7 +113,10 @@ def ablations(cfg, args, exp_id="E06_ablations"):
     resolved = {}
     for name, patch in variants.items():
         c = copy.deepcopy(cfg)
-        c.substrate.n_seeds = max(4, cfg.substrate.n_seeds // 4)
+        # [REBUTTAL FIX] the seed count is recorded on every row and in the
+        # summary, so a caption can no longer state a different number.
+        n_abl = getattr(args, "ablation_seeds", None)
+        c.substrate.n_seeds = int(n_abl) if n_abl else max(4, cfg.substrate.n_seeds // 4)
         for key, val in patch.items():
             grp, field = key.split(".")
             setattr(getattr(c.alarm_rule, grp), field, val)
@@ -133,9 +139,11 @@ def ablations(cfg, args, exp_id="E06_ablations"):
         try:
             traces, sigs, panel = _panel(c, args, OP_RECALL)
         except Exception as exc:
-            rows.append({"variant": name, "error": str(exc)[:120], **cfgsig})
+            rows.append({"variant": name, "error": str(exc)[:120],
+                         "n_seeds_per_level": int(c.substrate.n_seeds), **cfgsig})
             continue
-        for sig in ["kappa_bar", "kappa_pos_mean", "density", "aa_mi"]:
+        for sig in ["kappa_bar", "kappa_pos_mean", "kappa_bar_hop", "density",
+                    "act_collision", "order_param_win", "aa_mi"]:
             if sig not in sigs:
                 continue
             s = lead_summary(panel, sig, n_boot=500)
@@ -143,12 +151,16 @@ def ablations(cfg, args, exp_id="E06_ablations"):
             rows.append({"variant": name, "signal": sig,
                          "median_lead": s["median_lead"], "recall": s["recall"],
                          "far": s["far"], "auroc_score": d["auroc_score"],
+                         "n_seeds_per_level": int(c.substrate.n_seeds),
+                         "n_trajectories": int(len(traces)),
                          **cfgsig})
         print(f"  {name} done  ({cfgsig['edge_weight']}/{cfgsig['sparsification']}"
               f"@{cfgsig['threshold']})")
     df = pd.DataFrame(rows)
     df.to_csv(out / "ablations.csv", index=False)
+    seeds_used = sorted({int(r["n_seeds_per_level"]) for r in rows if "n_seeds_per_level" in r})
     write_json(out / "summary.json", {"experiment_id": exp_id,
+                                      "n_seeds_per_level": seeds_used,
                                       "rows": df.to_dict(orient="records")})
     return df.to_dict(orient="records")
 
@@ -180,11 +192,20 @@ def augmented_cck(cfg, args, exp_id="E07_augmented_cck", pooled: bool = False):
     df = pd.DataFrame(rows)
     out_dir = results_dir(exp_id, args.results)
     df.to_csv(out_dir / "per_seed_cck.csv", index=False)
+    sup = df[df["sweep_value"] > 1.0] if len(df) else df
     res = {"experiment_id": exp_id,
            "gamma3_median": float(np.nanmedian(df["b3"])) if len(df) else float("nan"),
            "frac_negative": float((df["b3"] < 0).mean()) if len(df) else float("nan"),
            "beta2_median": float(np.nanmedian(df["b2"])) if len(df) else float("nan"),
            "n_seeds": int(len(df)),
+           # [REBUTTAL FIX] "400 supercritical seeds" was 240 + 160 on a different
+           # sweep; the summary now says what it spans so a caption cannot drift.
+           "n_supercritical": int(len(sup)),
+           "n_subcritical": int(len(df) - len(sup)),
+           "sweep_values": sorted({float(v) for v in df["sweep_value"]}) if len(df) else [],
+           "gamma3_median_supercritical": float(np.nanmedian(sup["b3"])) if len(sup) else float("nan"),
+           "frac_negative_supercritical": float((sup["b3"] < 0).mean()) if len(sup) else float("nan"),
+           "frac_p_below_005": float((df["p_b3"] < 0.05).mean()) if len(df) else float("nan"),
            "note": "sign-consistency of gamma3, not a per-seed hypothesis test"}
     if pooled and pooled_rows:
         P = np.asarray(pooled_rows, dtype=float)
@@ -273,7 +294,9 @@ def agent_vs_price(cfg, args, exp_id="E12_agent_vs_price_lag"):
 def vicsek_transfer(cfg, args, exp_id="E13_vicsek_transfer", lead_mode: bool = False):
     cfg = copy.deepcopy(cfg)
     cfg.substrate.name = "vicsek"
-    if not cfg.substrate.sweep_values or max(cfg.substrate.sweep_values) <= 1.0:
+    # Vicsek sweeps eta / (2 pi), so values above 1 are a CWS kappa grid that
+    # leaked in. The old test was inverted and kept exactly those values.
+    if not cfg.substrate.sweep_values or max(cfg.substrate.sweep_values) > 1.0:
         cfg.substrate.sweep_values = [0.15, 0.30, 0.45, 0.60, 0.75]
     traces, sigs, panel = _panel(cfg, args, OP_RECALL if lead_mode else OP_PRECISION)
     rows = []
@@ -378,11 +401,59 @@ def afr3_vs_orc(cfg, args, exp_id="E20_afr3_vs_orc"):
 
 
 # --------------------------------------------- negative control (recommended)
-def negative_control(cfg, args, exp_id="E21_negative_control"):
-    """Shuffle agent identities per snapshot; a real geometric signal must die.
+def shuffle_pairing(actions: np.ndarray, rng: np.random.Generator,
+                    min_shift: int = 1) -> np.ndarray:
+    """Circularly shift each agent's action series by its own random offset.
 
-    Preserves every marginal action distribution and destroys only the pairing,
-    so anything that survives was never measuring coordination.
+    Every agent keeps its own marginal and its own autocorrelation, and the
+    population keeps its action histogram over the whole run; what is destroyed
+    is who agrees with whom at the same step. Shuffling node labels WITHIN a
+    snapshot would do nothing, since every graph statistic here is invariant
+    to relabelling; the shuffle has to happen before the graph is built.
+    """
+    A = np.asarray(actions)
+    T, N = A.shape
+    out = np.empty_like(A)
+    for j in range(N):
+        k = int(rng.integers(min_shift, max(T, min_shift + 1)))
+        out[:, j] = np.roll(A[:, j], k)
+    return out
+
+
+def _pairing_null_one(job):
+    """One pairing-null trajectory: re-simulate, shuffle pairing, recompute geometry.
+
+    Module-level so a process pool can pickle it. The shuffle RNG is derived from
+    (sweep value, seed), so the null is reproducible whatever the worker count.
+    """
+    from geomherd.geometry.agent_graph import AgentGraphConfig
+    from geomherd.geometry.ollivier_ricci import OllivierRicciCurvature
+    from geomherd.geometry.sign_decomposition import SignDecompositionConfig
+    from geomherd.pipelines.trajectory import (AGENT_GRAPH_KEYS, derive_seed,
+                                               geometry_signals, simulate)
+    cfg, sweep_value, seed = job
+    ag = cfg.alarm_rule
+    agcfg = AgentGraphConfig(**{k: getattr(ag.agent_graph, k) for k in AGENT_GRAPH_KEYS})
+    orc = OllivierRicciCurvature(method=ag.curvature.method, alpha=ag.curvature.alpha)
+    scfg = SignDecompositionConfig(ag.sign_decomposition.kappa_plus,
+                                   ag.sign_decomposition.kappa_minus)
+    sim = simulate(cfg, sweep_value, seed)
+    rng = np.random.default_rng(derive_seed(cfg.seed_policy.master_seed + 7919,
+                                            sweep_value, seed))
+    A = shuffle_pairing(sim.actions, rng)
+    st, sig = geometry_signals(A, agcfg, ag.snap_every, orc, scfg, None)
+    return st, {k: sig[k] for k in ("kappa_bar", "density", "kappa_pos_mean")}
+
+
+def negative_control(cfg, args, exp_id="E21_negative_control"):
+    """Two nulls, labelled for what they are.
+
+    [REBUTTAL FIX] ``pairing``: re-simulate, shuffle agent pairing before the
+    graph is built (``shuffle_pairing``), recompute the geometry, score as usual.
+    A coordination signal must die here; one that survives was reading the
+    action marginal or the clock. ``temporal``: the submitted control, which
+    permutes each signal's snapshot order. It tests that timing matters, not
+    that pairing matters, and is reported under that name.
     """
     traces = ensure_cache(cfg, args.cache, args.workers, allow_build=not args.no_build)
     bw = cfg.alarm_rule.cusum.baseline_window
@@ -402,9 +473,43 @@ def negative_control(cfg, args, exp_id="E21_negative_control"):
     for s in ["kappa_bar", "density"]:
         a = score_discrimination(real, s, n_boot=1000)
         b = score_discrimination(sh, s, n_boot=1000)
-        rows.append({"signal": s, "auroc_real": a["auroc_score"],
-                     "auroc_shuffled": b["auroc_score"],
+        rows.append({"null": "temporal", "signal": s, "auroc_real": a["auroc_score"],
+                     "auroc_null": b["auroc_score"],
                      "passes": bool(a["auroc_score"] - b["auroc_score"] > 0.1)})
+
+    # ---- pairing null: geometry recomputed on identity-shuffled actions -----
+    # Balanced across sweep levels (the first k seeds of every level), and run in
+    # parallel: at the rb1 design this is a full geometry pass per trajectory.
+    n_max = int(getattr(args, "null_trajectories", None) or len(traces))
+    levels = sorted({float(r.sweep_value) for r in traces})
+    k = max(1, n_max // max(len(levels), 1))
+    pick = [r for r in sorted(traces, key=lambda r: (float(r.sweep_value), int(r.seed)))
+            if sorted(x.seed for x in traces if float(x.sweep_value) == float(r.sweep_value)
+                      ).index(r.seed) < k]
+    jobs = [(cfg, float(r.sweep_value), int(r.seed)) for r in pick]
+    workers = max(1, int(getattr(args, "workers", 1) or 1))
+    if workers > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            outs = list(ex.map(_pairing_null_one, jobs))
+    else:
+        outs = [_pairing_null_one(j) for j in jobs]
+    null_traces = []
+    for rec, (st, sig) in zip(pick, outs):
+        r2 = copy.deepcopy(rec)
+        r2.snap_times = st
+        r2.signals = sig
+        null_traces.append(r2)
+    sigs3 = ["kappa_bar", "kappa_pos_mean", "density"]
+    real3 = build_panel(pick, sigs3, OP_RECALL["k_sigma"], OP_RECALL["h_sigma"], bw)
+    nul3 = build_panel(null_traces, sigs3, OP_RECALL["k_sigma"], OP_RECALL["h_sigma"], bw)
+    for s in sigs3:
+        a = score_discrimination(real3, s, n_boot=1000)
+        b = score_discrimination(nul3, s, n_boot=1000)
+        rows.append({"null": "pairing", "signal": s, "auroc_real": a["auroc_score"],
+                     "auroc_null": b["auroc_score"], "n_trajectories": len(pick),
+                     "passes": bool(abs(b["auroc_score"] - 0.5) < 0.1
+                                    and a["auroc_score"] - b["auroc_score"] > 0.1)})
     out = results_dir(exp_id, args.results)
     write_json(out / "summary.json", {"experiment_id": exp_id, "rows": rows})
     print(pd.DataFrame(rows).to_string(index=False))
@@ -473,3 +578,86 @@ def not_implemented_realdata(cfg, args, exp_id="E17_realdata_retrospective"):
              "the holdings data is not redistributable with this repository",
              "docs/SUBSTRATES.md")
 
+
+
+
+
+# ------------------------------------------------- E22 asset-count scaling
+def calibrate_threshold(cfg, ratio: float = 2.0, n_calm: int = 4) -> dict:
+    """Label-free sparsification threshold: `ratio` x chance agreement on calm runs.
+
+    The headline w0 = 0.25 is twice the chance agreement of an 8-letter action
+    alphabet (4 assets x 2 signs). With more assets the alphabet grows and a
+    fixed 0.25 would mean a different thing, so the threshold is re-derived by
+    the same rule from subcritical runs only: no event label is consulted.
+    """
+    from geomherd.geometry.agent_graph import AgentGraphConfig, collision_probability
+    from geomherd.pipelines.trajectory import simulate
+
+    calm = min(cfg.substrate.sweep_values)
+    win = cfg.alarm_rule.agent_graph.window
+    agc = AgentGraphConfig(window=win)
+    qs = []
+    for seed in range(n_calm):
+        out = simulate(cfg, calm, 10_000 + seed)
+        A = out.actions
+        for t in range(win, A.shape[0] + 1, max(win, 1)):
+            qs.append(collision_probability(A[t - win:t], agc))
+    q = float(np.median(qs)) if qs else float("nan")
+    return {"calm_sweep_value": float(calm), "chance_agreement": q,
+            "ratio": float(ratio), "threshold": float(ratio * q)}
+
+
+def assets_scaling(cfg, args, exp_id="E22_assets_scaling"):
+    """[REBUTTAL FIX] Does the agent-vs-price contrast survive a real price graph?
+
+    With 4 assets the price-correlation graph has at most 6 edges, mostly empty
+    in calm windows, and a single surviving edge reads as curvature +1 (the
+    dyad artifact), so every geometric price-graph comparator is handicapped by
+    construction. This reruns the recall-point evaluation at larger asset
+    counts, recalibrating w0 by the label-free rule above, and reports the agent
+    graph, its free statistics, the oracle and the price graph side by side.
+    """
+    out = results_dir(exp_id, args.results)
+    rows, lags, cal = [], {}, {}
+    # The ratio is fixed on the headline design (its own n_assets and w0), so the
+    # rule reproduces the headline threshold exactly and only rescales it.
+    ref = calibrate_threshold(cfg, ratio=1.0)
+    ratio = float(cfg.alarm_rule.agent_graph.threshold) / max(ref["chance_agreement"], 1e-12)
+    keep = ["kappa_bar", "kappa_bar_hop", "kappa_pos_mean", "density", "act_collision",
+            "order_param_win", "sandhu", "srinivasan", "lap_csad", "orc_corr_mean"]
+    for n in (getattr(args, "n_values", None) or [4, 16]):
+        c = copy.deepcopy(cfg)
+        c.substrate.n_assets = int(n)
+        n_seeds = getattr(args, "ablation_seeds", None)
+        if n_seeds:
+            c.substrate.n_seeds = int(n_seeds)
+        cb = calibrate_threshold(c, ratio=ratio)
+        c.alarm_rule.agent_graph.threshold = cb["threshold"]
+        cal[int(n)] = cb
+        traces, sigs, panel = _panel(c, args, OP_RECALL)
+        for sname in [x for x in keep if x in sigs]:
+            l = lead_summary(panel, sname, n_boot=1000)
+            d = score_discrimination(panel, sname, n_boot=1000)
+            dp = score_discrimination(panel, sname, n_boot=1000,
+                                      score_col="score_pre", label_col="has_event")
+            rows.append({"n_assets": int(n), "threshold": cb["threshold"],
+                         "signal": sname, "auroc_score": d["auroc_score"],
+                         "auroc_pre_event": dp["auroc_score"],
+                         "recall": l["recall"], "far": l["far"],
+                         "median_lead": l["median_lead"],
+                         "lead_reportable": l["lead_reportable"]})
+        price = [x for x in PRICE_GRAPH_SIGNALS if x in sigs]
+        lags[int(n)] = {m: agent_vs_price_lag(panel, m, price, n_boot=2000)
+                        for m in ("kappa_bar", "density") if m in sigs}
+    df = pd.DataFrame(rows)
+    df.to_csv(out / "assets_scaling.csv", index=False)
+    write_json(out / "summary.json", {"experiment_id": exp_id, "calibration": cal,
+                                      "ratio_to_chance": ratio,
+                                      "reference": {"n_assets": int(cfg.substrate.n_assets),
+                                                    "threshold": float(cfg.alarm_rule.agent_graph.threshold),
+                                                    "chance_agreement": ref["chance_agreement"]},
+                                      "agent_vs_price_lag": lags,
+                                      "rows": df.to_dict(orient="records")})
+    print(df.to_string(index=False))
+    return df.to_dict(orient="records")

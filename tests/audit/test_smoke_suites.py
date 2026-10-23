@@ -1,3 +1,4 @@
+
 """Collect the audit smoke suites as ordinary tests.
 
 The suites live in `geomherd_ext` because they use that layer's fixtures, and
@@ -25,3 +26,5 @@ def test_audit_smoke(case, capsys):
     detail = case()
     with capsys.disabled():
         print(f"    {_case_id(case)}: {detail}")
+
+

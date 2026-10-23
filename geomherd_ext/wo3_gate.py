@@ -1,3 +1,4 @@
+
 """WO-3 — everything the EXISTING cache can already support. No rebuild.
 
     python -m geomherd_ext.wo3_gate --cache cache/traces --out results/wo3
@@ -295,3 +296,5 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+

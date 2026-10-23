@@ -1,3 +1,4 @@
+
 """Kendall-tau slope test: fires on a slow monotone drift a CUSUM can miss."""
 
 from __future__ import annotations
@@ -36,4 +37,6 @@ class KendallTauSlope(AbstractDetector):
                 alarm = i
         return DetectorResult(alarm, stat, self.tau_thresh, self.mu, self.sigma,
                               {"detector": "kendall_tau"})
+
+
 

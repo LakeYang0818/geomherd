@@ -1,3 +1,4 @@
+
 """E01/E02: lead time at a stated operating point, with the full metric panel.
 
 Runs both operating points and every signal, so the precision/recall trade-off
@@ -25,6 +26,7 @@ from geomherd.evaluation import (
     score_discrimination,
     write_slate,
 )
+from geomherd.pipelines.trajectory import add_oracle_signals
 from geomherd.experiments.common import (
     ALL_BASELINE_SIGNALS,
     OP_PRECISION,
@@ -39,6 +41,7 @@ from geomherd.experiments.common import (
 
 def run(cfg, args, op: dict, exp_id: str, method: str = "kappa_bar") -> dict:
     traces = ensure_cache(cfg, args.cache, args.workers, allow_build=not args.no_build)
+    add_oracle_signals(traces, cfg.alarm_rule.agent_graph.window)
     sigs = default_signals(traces)
     bw = cfg.alarm_rule.cusum.baseline_window
     panel = build_panel(traces, sigs, op["k_sigma"], op["h_sigma"], bw)
@@ -49,6 +52,11 @@ def run(cfg, args, op: dict, exp_id: str, method: str = "kappa_bar") -> dict:
     nb = cfg.statistics.n_bootstrap
     summary = [lead_summary(panel, s, n_boot=nb) for s in sigs]
     disc = [score_discrimination(panel, s, n_boot=min(nb, 2000)) for s in sigs]
+    # [REBUTTAL FIX] the early-warning AUROC: pre-event snapshots only,
+    # realised-event label, time-matched cut on runs that never tip.
+    disc_pre = [score_discrimination(panel, s, n_boot=min(nb, 2000),
+                                     score_col="score_pre", label_col="has_event")
+                for s in sigs]
     per_method = pd.DataFrame([
         {"signal": a["signal"], "median_lead": a["median_lead"],
          "lead_ci_lo": a["lead_ci_lo"], "lead_ci_hi": a["lead_ci_hi"],
@@ -56,6 +64,8 @@ def run(cfg, args, op: dict, exp_id: str, method: str = "kappa_bar") -> dict:
          "n_events": a["n_events"], "n_leading_alarms": a["n_leading_alarms"],
          "auroc_score": b["auroc_score"], "auroc_ci_lo": b["auroc_ci"][0],
          "auroc_ci_hi": b["auroc_ci"][1], "auroc_binarised": b["auroc_binarised_alarm"],
+         "auroc_pre_event": c["auroc_score"], "auroc_pre_event_ci_lo": c["auroc_ci"][0],
+         "auroc_pre_event_ci_hi": c["auroc_ci"][1], "n_pre_event_scorable": c.get("n"),
          # The guards travel with the number they qualify. A downstream reader
          # that wants only the lead can still take it; one that wants to know
          # whether the lead is anticipation or length bias no longer has to
@@ -66,7 +76,7 @@ def run(cfg, args, op: dict, exp_id: str, method: str = "kappa_bar") -> dict:
          "lead_vs_event_corr": a["lead_vs_event_corr"],
          "lead_vs_alarm_corr": a["lead_vs_alarm_corr"],
          "frac_fired_at_earliest_snapshot": a["frac_fired_at_earliest_snapshot"]}
-        for a, b in zip(summary, disc)])
+        for a, b, c in zip(summary, disc, disc_pre)])
     per_method.to_csv(out / "per_method_summary.csv", index=False)
 
     # slate.csv + runway.json + mechanism_disclosure.csv
@@ -111,3 +121,5 @@ def run_precision(cfg, args, exp_id="E01_lead_time_cws"):
 
 def run_recall(cfg, args, exp_id="E02_lead_time_cws_recall"):
     return run(cfg, args, OP_RECALL, exp_id)
+
+

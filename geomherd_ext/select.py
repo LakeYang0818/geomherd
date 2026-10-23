@@ -1,3 +1,4 @@
+
 """Choosing a channel without letting the choice contaminate its own test.
 
 **The leak this closes.** WO-5's Step 3 picked the primary channel by
@@ -250,3 +251,5 @@ def tau_star_timing(sl: Slate, baseline_w: int) -> dict:
         "reachable_fraction": reachable,
         "median_detection_window_snapshots": float(np.median(t) - baseline_w),
     }
+
+

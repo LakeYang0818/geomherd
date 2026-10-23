@@ -1,3 +1,4 @@
+
 """How much room does the design leave the detector? Answered without simulating.
 
 WO-6 measured the thing that invalidates every lead number in the study: the
@@ -277,3 +278,5 @@ def write_preregistration(path: str | Path, dp: DesignPoint, row: dict,
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(doc, indent=2))
     return p
+
+

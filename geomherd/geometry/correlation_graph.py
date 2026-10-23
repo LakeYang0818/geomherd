@@ -1,3 +1,4 @@
+
 """Price-correlation graph -- the substrate the geometric baselines read.
 
 This is deliberately the *downstream* object: it exists so Sandhu- and
@@ -46,4 +47,6 @@ def correlation_graph_trajectory(returns: np.ndarray, snap_every: int,
         times.append(t)
         t += snap_every
     return {"snap_times": np.asarray(times, dtype=int), "graphs": graphs}
+
+
 

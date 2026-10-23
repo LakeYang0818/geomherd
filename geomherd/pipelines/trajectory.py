@@ -1,3 +1,4 @@
+
 """One trajectory -> one cached trace.
 
 This is the only place geometry is computed. Everything downstream reads the
@@ -37,13 +38,47 @@ from geomherd.geometry.ollivier_ricci import OllivierRicciCurvature, augmented_f
 from geomherd.geometry.ricci_flow import RicciFlowConfig, flow_diagnostics
 from geomherd.geometry.sign_decomposition import SignDecompositionConfig, spectrum_scalars
 from geomherd.pipelines.config import ExperimentConfig
-from geomherd.pipelines.schema import GEOMETRY_SIGNAL_NAMES, SIGNAL_SCHEMA_VERSION
+from geomherd.pipelines.schema import (
+    GEOMETRY_SIGNAL_NAMES,
+    SIGNAL_SCHEMA_VERSION,
+)
+from geomherd.signals.action_marginal import action_marginal_scalars
 from geomherd.signals.veff import veff_trajectory
 from geomherd.substrates import CwsParams, CwsSimulator, VicsekParams, VicsekSimulator
 
 AGENT_GRAPH_KEYS = ("edge_semantic", "edge_weight", "window", "sparsification",
                     "threshold", "knn_k", "top_pct", "include_null_action",
                     "null_action", "min_component")
+
+
+def oracle_signals(order_parameter: np.ndarray, snap_times: np.ndarray,
+                   window: int) -> dict:
+    """The event variable read at each snapshot, causally.
+
+    ``order_param`` is the value on the last step of the graph window and
+    ``order_param_win`` its mean over that window, which matches what the agent
+    graph sees. Running the same detector on these is the oracle control: it
+    measures how early ANY monotone readout of the latent order parameter fires
+    against a threshold on that same parameter. A curvature lead is evidence of
+    anticipation only to the extent that it beats this.
+    """
+    m = np.asarray(order_parameter, dtype=float)
+    st = np.asarray(snap_times, dtype=int)
+    last = np.clip(st - 1, 0, m.size - 1)
+    win = np.asarray([m[max(0, t - window):max(t, 1)].mean() for t in st], dtype=float)
+    return {"order_param": m[last], "order_param_win": win}
+
+
+def add_oracle_signals(traces, window: int) -> list:
+    """Attach the oracle signals to traces built before schema rb1.
+
+    The cache stores the order parameter at full resolution, so this needs no
+    rebuild. Traces that already carry the signals are left untouched.
+    """
+    for r in traces:
+        if "order_param" not in r.signals:
+            r.signals.update(oracle_signals(r.order_parameter, r.snap_times, window))
+    return traces
 
 
 def derive_seed(master: int, sweep_value: float, seed: int) -> int:
@@ -73,7 +108,9 @@ def simulate(cfg: ExperimentConfig, sweep_value: float, seed: int):
 
 def geometry_signals(A: np.ndarray, agcfg: AgentGraphConfig, snap_every: int,
                      orc: OllivierRicciCurvature, scfg: SignDecompositionConfig,
-                     flowcfg: RicciFlowConfig | None = None) -> tuple[np.ndarray, dict]:
+                     flowcfg: RicciFlowConfig | None = None,
+                     orc_consistent: OllivierRicciCurvature | None = None
+                     ) -> tuple[np.ndarray, dict]:
     """The geometry pass over one action stream. Returns (snap_times, signals).
 
     Separated from `run_trajectory` so the smoke suite can drive it on a
@@ -102,6 +139,17 @@ def geometry_signals(A: np.ndarray, agcfg: AgentGraphConfig, snap_every: int,
         # control for A7 and must keep measuring exactly what it measured before.
         row.update(structure_scalars(W, agcfg.min_component))
         row["frac_direct_is_shortest"] = mdiag["frac_direct_is_shortest"]
+
+        # [REBUTTAL FIX D1] metric-consistent curvature on the same graph.
+        if orc_consistent is not None:
+            Kc = orc_consistent.compute(W)
+            vc = Kc[iu]
+            sc = spectrum_scalars(vc[np.isfinite(vc)], scfg)
+            row.update({f"{k}_hop": v for k, v in sc.items()})
+        # Graph-free action-marginal controls and the action-side V_eff.
+        am = action_marginal_scalars(A[t - agcfg.window:t], agcfg.null_action)
+        row.update(am)
+        row["veff_actions"] = float(np.exp(am["act_entropy"]))
 
         Kf = augmented_forman_ricci(W)
         vf = Kf[iu]
@@ -145,8 +193,17 @@ def run_trajectory(cfg: ExperimentConfig, sweep_value: float, seed: int) -> Trac
                               heavy_quantile=rf.heavy_quantile,
                               normalise=rf.normalise) if rf.enabled else None
 
+    orc_c = None
+    if a.curvature.consistent_metric != "none":
+        orc_c = OllivierRicciCurvature(method=a.curvature.method, alpha=a.curvature.alpha,
+                                       sinkhorn_reg=a.curvature.sinkhorn_reg,
+                                       sinkhorn_max_iter=a.curvature.sinkhorn_max_iter,
+                                       metric=a.curvature.consistent_metric)
+
     A = out.actions
-    snap_times, signals = geometry_signals(A, agcfg, a.snap_every, orc, scfg, flowcfg)
+    snap_times, signals = geometry_signals(A, agcfg, a.snap_every, orc, scfg, flowcfg,
+                                           orc_consistent=orc_c)
+    signals.update(oracle_signals(out.order_parameter, snap_times, agcfg.window))
 
     have = {"actions"}
     if out.returns is not None:
@@ -166,9 +223,14 @@ def run_trajectory(cfg: ExperimentConfig, sweep_value: float, seed: int) -> Trac
             signals[name] = np.full(snap_times.size, np.nan)
 
     if out.returns is not None:
+        # "veff" is the submitted (look-ahead) statistic, kept for before/after.
         ve = veff_trajectory(out.returns, window=agcfg.window, step=a.snap_every)
         if ve["veff"].size == snap_times.size:
             signals["veff"] = ve["veff"]
+        vc = veff_trajectory(out.returns, window=agcfg.window, step=a.snap_every,
+                             causal=True)
+        if vc["veff"].size == snap_times.size:
+            signals["veff_returns_causal"] = vc["veff"]
 
     ev = out.event_time(cfg.substrate.theta_event)
     return TraceRecord(
@@ -183,3 +245,5 @@ def run_trajectory(cfg: ExperimentConfig, sweep_value: float, seed: int) -> Trac
               "min_component": int(agcfg.min_component),
               "include_null_action": bool(agcfg.include_null_action)},
     )
+
+

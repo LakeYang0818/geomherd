@@ -1,3 +1,4 @@
+
 """WO-6 smoke tests: nested selection, control families, co-fire diagnostics."""
 
 from __future__ import annotations
@@ -160,3 +161,5 @@ TESTS = [
     t_recall_ceiling_is_structural,
     t_solver_nonconvergence_is_counted,
 ]
+
+

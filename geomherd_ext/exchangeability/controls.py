@@ -1,3 +1,4 @@
+
 """WO-8 -- is the agent graph carrying geometry, or one number wearing nine hats?
 
 **The hypothesis.** `geomherd/substrates/cws.py` couples every noise trader to
@@ -267,5 +268,7 @@ def kappa_excess(kappa_obs, density_obs, curve: pd.DataFrame) -> np.ndarray:
 
 
 # ==================================================== repo-facing wrappers
+
+
 
 

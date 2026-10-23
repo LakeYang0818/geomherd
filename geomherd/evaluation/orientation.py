@@ -1,3 +1,4 @@
+
 """Which direction is alarming, declared once for the whole project.
 
 `evaluate_trace` built `OneSidedCUSUM("up", ...)` for every signal. That is
@@ -66,11 +67,24 @@ HIGHER_IS_ALARM: dict[str, bool] = {
     "veff": False,               # effective vocabulary CONTRACTS under herding
     # --- comparators ------------------------------------------------------
     "csad_cck": False,           # herding shows as REDUCED return dispersion
-    "lap_csad": False,
+    "lap_csad": True,            # LEL rises as the correlation graph densifies (assumed)
+    "alg_connectivity": False,   # legacy submitted "lap_csad"; direction kept as submitted
     "jiang": False,              # contagion = more negative point-process curvature
     "lsv": True,
     "sandhu": True,
-    "srinivasan": True,
+    "srinivasan": True,          # largest-block share after surgery rises as assets co-move
+    "orc_corr_mean": True,       # legacy submitted "srinivasan"
+    "samal_forman": True,        # legacy submitted "sandhu"
+    # --- action-marginal controls (graph-free) ----------------------------
+    "act_collision": True,       # agents agree more often
+    "act_entropy": False,        # the pooled action histogram narrows
+    "act_top_share": True,
+    "act_switch_rate": False,    # aligned agents switch less (assumed)
+    "veff_actions": False,       # effective action vocabulary contracts
+    "veff_returns_causal": False,
+    # --- oracle: the event variable itself ---------------------------------
+    "order_param": True,
+    "order_param_win": True,
     "aa_mi": True,
     "scheffer": True,
 }
@@ -113,8 +127,13 @@ del _s
 GEOMETRY_SIGNALS = ("kappa_pos_mean", "kappa_pos_mass", "kappa_pos_frac",
                     "kappa_bar", "beta_minus", "kappa_neg_mean", "kappa_neg_mass",
                     "afr3", "tau_sing", "neck_margin")
-PRICE_GRAPH_SIGNALS = ("srinivasan", "sandhu", "lap_csad", "jiang")
-CONTROL_SIGNALS = ("density", "aa_mi", "veff")
+PRICE_GRAPH_SIGNALS = ("srinivasan", "sandhu", "lap_csad", "jiang",
+                       "orc_corr_mean", "samal_forman", "alg_connectivity")
+CONTROL_SIGNALS = ("density", "aa_mi", "veff", "veff_actions", "veff_returns_causal",
+                   "order_param", "order_param_win")
+#: Graph-free statistics of the action marginal: the sharper sufficiency control.
+ACTION_MARGINAL_SIGNALS = ("act_collision", "act_entropy", "act_top_share",
+                           "act_switch_rate")
 #: The free structural family: computable from the same graph with no transport.
 #: These are the null hypothesis for every geometry claim, not a courtesy
 #: baseline, so they are named here rather than assembled per experiment.
@@ -170,3 +189,5 @@ def mechanism_audit() -> list[dict]:
             "reading": ev["reading"],
         })
     return rows
+
+

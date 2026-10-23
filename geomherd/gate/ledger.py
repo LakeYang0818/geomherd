@@ -1,3 +1,4 @@
+
 """The claims ledger and the win rubric.
 
 Claims are data, not prose, so the gate can be evaluated mechanically and the
@@ -170,3 +171,5 @@ def gate_passes(claims) -> tuple[bool, list[str]]:
     fails = [c.cid for c in claims
              if c.necessary and c.expect == "win" and c.grade in BLOCKING_GRADES]
     return (not fails), fails
+
+

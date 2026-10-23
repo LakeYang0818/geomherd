@@ -1,3 +1,4 @@
+
 """Plan and run the one expensive rebuild, and pair its output with the old one.
 
 Three things are worth doing here rather than in a shell command.
@@ -172,3 +173,5 @@ def write_plan(p: dict, out: str | Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(p, indent=2, default=str))
     return path
+
+

@@ -1,3 +1,4 @@
+
 """Detection primitives, oriented and censoring-aware.
 
 Two things here are model upgrades rather than plumbing.
@@ -275,3 +276,5 @@ def lead_summary(alarm: np.ndarray, event: np.ndarray, horizon: int,
         "censored_mean_lead_steps": (float(censored.mean()) * stride) if censored.size else float("nan"),
         "km_median_time_to_alarm_snap": km_median(tta, obs),
     }
+
+

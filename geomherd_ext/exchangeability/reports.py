@@ -1,3 +1,4 @@
+
 """WO-8 -- is the agent graph carrying geometry, or one number wearing nine hats?
 
 **The hypothesis.** `geomherd/substrates/cws.py` couples every noise trader to
@@ -171,6 +172,8 @@ def control_collinearity(sl, families=("struct",), extra=(),
     M = collinearity_matrix({s: sl.raw[s] for s in live}, upto)
     return {"matrix": M, "effective_rank": effective_rank(M),
             "live": live, "degenerate": dead, "n_live": len(live)}
+
+
 
 
 

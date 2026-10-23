@@ -1,3 +1,4 @@
+
 """Fetch EXTERNAL stablecoin prices (CoinGecko free tier, no key).
 
 External is the whole point: the price baseline and the de-peg label must come
@@ -83,4 +84,6 @@ if __name__ == "__main__":
     df.to_csv(out, index=False)
     print(f"\nwrote {out}  rows={len(df)}")
     print(f"usdc_usd min = {df['usdc_usd'].min():.4f}  (real SVB de-peg bottomed near 0.87)")
+
+
 

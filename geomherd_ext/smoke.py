@@ -1,3 +1,4 @@
+
 """geomherd_ext smoke suite. No cache, no config, no network.
 
 WO-3 tests cover the evaluation layer; WO-4 tests (in `smoke_rebuild.py`) cover
@@ -75,9 +76,14 @@ def _write_cache(root: Path, n=40, T=60, stride=10, sub_event_frac=0.0,
 
 # ------------------------------------------------------------------ orientation
 def t_orientation_table():
-    """orient: the inverted comparators are declared, and kappa_neg is one of them"""
+    """orient: the inverted comparators are declared, and the bridge channels follow the mechanism fit"""
     assert orient.HIGHER_IS_ALARM["csad_cck"] is False
-    assert orient.HIGHER_IS_ALARM["kappa_neg_mean"] is False
+    # WO-6 re-declared the bridge channels from the label-free calm-pool fit:
+    # bridges dissolve as the graph densifies. The table and its evidence must agree.
+    from geomherd.evaluation.orientation import MECHANISM_EVIDENCE
+    assert orient.HIGHER_IS_ALARM["beta_minus"] is False
+    assert orient.HIGHER_IS_ALARM["kappa_neg_mean"] is True
+    assert MECHANISM_EVIDENCE["kappa_neg_mean"]["was_declared_higher_is_alarm"] is False
     assert orient.HIGHER_IS_ALARM["veff"] is False
     assert orient.HIGHER_IS_ALARM["tau_sing"] is False
     assert orient.HIGHER_IS_ALARM["kappa_pos_mean"] is True
@@ -212,9 +218,11 @@ def t_adapter_orients_on_load():
         _write_cache(Path(dd))
         sl = adapter.load_slate(dd)
     assert np.allclose(sl.scores["csad_cck"], -sl.raw["csad_cck"])
-    assert np.allclose(sl.scores["kappa_neg_mean"], -sl.raw["kappa_neg_mean"])
+    assert np.allclose(sl.scores["beta_minus"], -sl.raw["beta_minus"])
+    assert np.allclose(sl.scores["kappa_neg_mean"], sl.raw["kappa_neg_mean"])
     assert np.allclose(sl.scores["kappa_pos_mean"], sl.raw["kappa_pos_mean"])
-    return "csad_cck and kappa_neg_mean negated at load; raw kept for auditing"
+    return ("csad_cck and beta_minus negated at load, kappa_neg_mean kept as "
+            "re-declared; raw kept for auditing")
 
 
 # ------------------------------------------------------------------- labels/n
@@ -382,3 +390,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+

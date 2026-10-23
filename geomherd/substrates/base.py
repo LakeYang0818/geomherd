@@ -1,3 +1,4 @@
+
 """The substrate contract.
 
 Anything that emits a discrete action per agent per step can be measured by
@@ -36,4 +37,6 @@ class SubstrateOutput:
             "trades": self.trades,
             "meta": self.meta,
         }
+
+
 

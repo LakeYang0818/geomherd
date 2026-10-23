@@ -1,3 +1,4 @@
+
 """Frozen cache -> Slate. Read-only; changes nothing in the repo.
 
 The on-disk contract is fixed by `geomherd/cache/traces.py`:
@@ -258,3 +259,5 @@ def load_slate(cache: str | Path, content_hash: str | None = None,
                  seeds=np.asarray(sd, dtype=int),
                  content_hash=h, stride_warning=warn,
                  meta={"n_traces": len(recs), "truncated_to": T})
+
+

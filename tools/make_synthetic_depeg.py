@@ -1,3 +1,4 @@
+
 """Generate a synthetic de-peg episode in EXACTLY the CSV schema the real
 Dune/BigQuery pull must produce.
 
@@ -166,4 +167,6 @@ if __name__ == "__main__":
     a = ap.parse_args()
     make(Path(a.outdir), a.seed)
     _write_provenance(Path(a.outdir), a.seed)
+
+
 

@@ -1,3 +1,4 @@
+
 """WO-7 smoke tests: the runway grid, and that it reproduces the adapter exactly."""
 
 from __future__ import annotations
@@ -165,3 +166,5 @@ TESTS = [
     t_a13_threshold_is_not_a_free_pass,
     t_preregistration_names_both_outcomes,
 ]
+
+

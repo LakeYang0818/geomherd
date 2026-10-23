@@ -1,3 +1,4 @@
+
 """Per-trajectory bookkeeping, and the tripwire that makes an impossible n loud.
 
 **INT-2, stated as arithmetic.** A paired comparison can only run on
@@ -113,3 +114,5 @@ def paired_set_report(sl: Slate, claims: dict | None = None,
                                   "cofire_bound": reported_n_bound(ra, rb, elig),
                                   "ok": False})
     return out
+
+

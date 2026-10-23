@@ -1,3 +1,4 @@
+
 """WO-5 -- the frontier as the headline, on a detector that is allowed to look.
 
     python -m geomherd_ext.wo5_gate --cache cache/traces --out results/wo5
@@ -276,3 +277,5 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+

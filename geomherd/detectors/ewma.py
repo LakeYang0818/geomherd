@@ -1,3 +1,4 @@
+
 """EWMA control chart -- detector ablation."""
 
 from __future__ import annotations
@@ -34,4 +35,6 @@ class EWMADetector(AbstractDetector):
                 alarm = i
         return DetectorResult(alarm, stat, self.l_sigma, self.mu, self.sigma,
                               {"detector": "ewma"})
+
+
 

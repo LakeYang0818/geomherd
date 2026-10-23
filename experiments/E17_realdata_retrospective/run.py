@@ -1,3 +1,4 @@
+
 """E17: real-data retrospective — does agent-graph curvature lead external price?
 
 Pipeline:
@@ -407,3 +408,5 @@ def _repo_geometry_available() -> bool:
 
 if __name__ == "__main__":
     main()
+
+

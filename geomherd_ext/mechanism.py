@@ -1,3 +1,4 @@
+
 """Where a signal's alarm direction comes from, when the declaration is wrong.
 
 The WO-4 run found every negative-curvature channel far below chance:
@@ -183,3 +184,5 @@ def apply_mechanism_orientation(sl: Slate, table: pd.DataFrame) -> list[str]:
         sl.scores[nm] = -np.asarray(sl.scores[nm], dtype=float)
         flipped.append(nm)
     return flipped
+
+

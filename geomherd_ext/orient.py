@@ -1,3 +1,4 @@
+
 """Which direction is alarming, per signal.
 
 [CHANGED IN WO-4] The table itself now lives in
@@ -89,3 +90,5 @@ def orientation_audit(scores: dict, label: np.ndarray, score_fn) -> pd.DataFrame
                            and (a_flip - a_cfg) > 0.05),
         })
     return pd.DataFrame(rows)
+
+

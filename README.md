@@ -1,100 +1,87 @@
 # GeomHerd
 
-Geometric early warning on agent-action graphs, and the audit layer that tested it.
+Geometric early warning on agent-action graphs, and the audit layer that tests it.
 
 The instrument builds an interaction graph from what agents *do* rather than from
-how prices co-move, computes Ollivier-Ricci curvature on it, caches the geometry
+how prices co-move, computes Ollivier–Ricci curvature on it, caches the geometry
 once, and evaluates detectors as cheap functionals of that cache. The audit layer
-asks whether the curvature channels survive conditioning on the free statistics of
-the same graph.
+(`geomherd_ext/`) asks whether the curvature channels survive conditioning on the
+free statistics of the same graph and on the action stream itself.
 
-> **Results are not reproduced in this file.** The repository README previously
-> carried headline numbers that later audits withdrew, and defect D5 records it as
-> unsafe to ship for exactly that reason. Numbers belong in
-> `GEOMHERD_CURRENT_STATE.md`, which is provenance-tagged, or regenerated from the
-> claim ledger via `scripts/emit_paper_macros.py`. Nothing is hand-typed.
-
----
+> **No results in this file.** Numbers come from a locked, pre-registered run
+> (`prereg/rb1.json`) and are read from `results_rb1/verdict.md` and the macros it
+> emits. The July 2026 results that back the AAAI-27 submission are kept read-only
+> in `results_submission_2026-07/`; quote nothing from there as a current result.
 
 ## Install
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev,figures]"
+pip install -e ".[fast,dev]"        # fast = POT exact transport; dev = pytest, ruff
+python scripts/selftest.py          # runs every test, pytest not required
 ```
 
-Extras: `figures` (matplotlib), `transport` (POT, for exact Ollivier transport —
-there is a scipy fallback without it), `dev` (pytest, ruff).
-
-## Check the wiring
+## Moving from the old repository
 
 ```bash
-make test-audit           # 53 known-answer audit cases, no cache, no network
-make test-fast            # unit and integration, skipping substrate simulations
-make lint
+bash MIGRATE.sh /path/to/old/geom-herd-traders-1    # add --with-cache to copy cache/
 ```
 
-`make test-audit` is the fastest honest signal that the tree is sound. Each case
-returns an evidence string rather than a bare pass; read those with `-rA`.
+Copies `data/`, `figures/` and the frozen July results, deduplicates the nested
+copy of the latter, recovers the configs the old repo deleted into
+`configs_legacy/` (reference only), and makes the first commit.
 
-## Run the pipeline
+## The rb1 run
 
 ```bash
-python scripts/selftest.py                                # ~40s
-python experiments/E01_lead_time_cws/run.py --smoke       # ~3 min, wiring check
-python scripts/build_cache.py --workers 8                 # the expensive step, resumable
-python experiments/E01_lead_time_cws/run.py --workers 8   # seconds, off the cache
-python scripts/run_gate.py                                # claim ledger, non-zero exit on failure
+python scripts/rebuild_rb1.py --lock           # once: hashes prereg/rb1.json
+git add prereg/rb1.lock && git commit -m "lock rb1 pre-registration"
+python scripts/rebuild_rb1.py --dry-run        # every guard, no compute
+python scripts/rebuild_rb1.py --workers 8      # resumable; ends by freezing results_rb1/
 ```
 
-The audit layer is read-only over the cache and simulates nothing:
+It refuses to start unless the lock matches and is committed, the tree is clean,
+the July results are frozen, and every config matches its declared design. Then it
+runs the experiments, the `rb1_gate`, the macro emitter and its freshness check,
+and `scripts/adjudicate_rb1.py`, which writes `results_rb1/verdict.md` with the
+reading the pre-registration attached to each outcome.
 
-```bash
-python -m geomherd_ext.wo8_gate  --cache cache/traces --hash ea157f31545d3223 \
-    --baseline-steps 150 --n-perm 200 --out results/wo8
-python -m geomherd_ext.wo8d_gate --cache cache/traces --hash ea157f31545d3223 \
-    --baseline-steps 150 --out results/wo8d
-python scripts/substrate_probe.py --sweep-topology
-python scripts/realdata_provenance.py --actions ... --prices ...
-```
-
-**Pin `--hash`.** Unpinned runs now select on schema richness before trace count
-(`geomherd_ext.adapter.select_tranche`), which stops a stale tranche winning a tie,
-but a pinned hash is what makes a result quotable. See `docs/CHANGES.md`.
+Configs are generated from the pre-registration, never edited by hand:
+`python scripts/write_configs.py --force`.
 
 ## Layout
 
-See `docs/ARCHITECTURE.md`. In short: `geomherd/` is the core library,
-`geomherd_ext/` is the audit layer that reads its cache, `experiments/E*/` is one
-directory per experiment, and `tests/` covers unit, integration, data integrity and
-the audit suites.
-
-## Documents
-
-| file | contents |
+| Path | Contents |
 |---|---|
-| `GEOMHERD_CURRENT_STATE.md` | what was built, what it measured, every number with a provenance tag |
-| `GEOMHERD_PROPOSAL_ROADMAP.md` | the programme, the module stack, the use cases |
-| `docs/ARCHITECTURE.md` | repository layout and the invariants it encodes |
-| `docs/CHANGES.md` | what the restructure changed, and how it was verified |
+| `geomherd/` | substrates (CWS, Vicsek), agent graph, curvature, sign decomposition, Ricci flow, signals, detectors, evaluation, statistics, baselines, cache |
+| `geomherd_ext/` | the audit layer: matched-FAR frontier, runway, mechanism orientation, exchangeability gates WO-3 to WO-8e, `rb1_gate` |
+| `experiments/E*/` | one `run.py` stub and one `config.yaml` per experiment; the registry maps ids to functions |
+| `prereg/` | `rb1.json` (source of truth), `rb1.md` (explanation), `rb1.lock` once locked |
+| `scripts/` | rebuild orchestrator, adjudicator, macro emitter and freshness check, supplement packer, config writer |
+| `tests/` | unit, integration, audit and data-integrity tests |
+| `tools/` | price and synthetic-data fetchers for the on-chain track |
+| `docs/` | `REBUTTAL_FIXES.md` (what changed after the audit and why), current state, roadmap |
 
-## Invariants that must not be relitigated
+## Invariants
 
-1. One geometry pass, many detectors.
-2. Similarity **is** distance in the curvature denominator. Reversing it inverts
-   the signal. This is also defect D1: curvature magnitudes are upper bounds until
-   restated under a metric-consistent convention.
-3. Discrimination is scored on a continuous statistic, never on a binarised alarm.
-4. Exact sign-flip permutation tests, corrected across the comparator family.
-5. Every emitted number carries a provenance sidecar.
-6. Deterministic replay from a master seed, one numerical thread per trajectory.
-7. The mechanism orientation is justified by the calm-pool coefficient, never by
-   discrimination, and every gate in a comparison runs with the same setting.
+1. One geometry pass, many detectors; adding or redefining a signal bumps
+   `SIGNAL_SCHEMA_VERSION` so the cache re-keys.
+2. The legacy curvature uses similarity as distance (d = w), which is not a
+   metric. Every run also emits the metric-consistent `*_hop` curvature; claims
+   should rest on that one.
+3. Discrimination is scored on a continuous statistic, and early-warning claims
+   on the pre-event score (`auroc_pre_event`), never on the whole run.
+4. Every operating point is set on held-out runs and compared at a matched
+   false-alarm rate; a conditional lead is never reported without the censored lead.
+5. Directions come from `evaluation/orientation.py`. No AUROC is flipped.
+6. Every run writes `config_used.yaml` and `run_meta.json`; a run refuses to start
+   without a config, and refuses to write into a folder marked FROZEN.
+7. Every emitted number has a provenance sidecar; `scripts/check_macros_fresh.py`
+   stops a build whose macros are older than their results.
 8. A threshold sweep is a sensitivity curve to publish, never a point to choose.
 
 ## Data hazard
 
 `tools/make_synthetic_depeg.py` writes the exact schema a real pull produces, with
-a known lead baked in. It now writes `SYNTHETIC_PROVENANCE.json` beside its output
-and prints a banner. Run `scripts/realdata_provenance.py` before anything that will
-be called a historical result, every time.
+a known lead baked in, and drops `SYNTHETIC_PROVENANCE.json` beside its output.
+Run `scripts/realdata_provenance.py` before anything is called a historical result.

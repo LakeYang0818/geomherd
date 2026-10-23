@@ -1,3 +1,4 @@
+
 """Data-integrity checks on the artifacts a release ships.
 
 [CHANGED] Both original tests passed without checking anything.
@@ -132,3 +133,5 @@ def test_manuscript_reads_macros_rather_than_literals():
         "no \\input{auto/...} found in any .tex source. Every number in the "
         "prose is then hand-typed, which is the failure this suite exists to "
         "catch.")
+
+

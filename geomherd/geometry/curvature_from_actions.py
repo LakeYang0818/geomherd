@@ -1,3 +1,4 @@
+
 """Actions -> curvature series, in one call.
 
 This is the entry point `tests/test_sign_lock.py` was written against and could
@@ -53,3 +54,5 @@ def curvature_from_actions(actions: np.ndarray, edge_semantic: str = "action_cor
         out.append(kappa_pos_mean(v[keep], scfg))
         t += snap_every
     return np.asarray(out, dtype=float)
+
+

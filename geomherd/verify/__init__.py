@@ -1,3 +1,4 @@
+
 """Release checks.
 
 Implementation lives in `checks.py`; this re-exports it so
@@ -13,3 +14,5 @@ __all__ = [
     "macros_have_provenance",
     "no_placeholders",
 ]
+
+

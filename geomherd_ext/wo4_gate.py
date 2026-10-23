@@ -1,3 +1,4 @@
+
 """WO-4 -- the one expensive rebuild, and the gate that reads it.
 
     python -m geomherd_ext.rebuild_cli --config experiments/E01_lead_time_cws/config.yaml
@@ -447,3 +448,5 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+

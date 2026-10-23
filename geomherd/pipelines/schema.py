@@ -1,3 +1,4 @@
+
 """The signal schema, and the reason it exists.
 
 [INVARIANT] Adding a signal MUST change the cache key.
@@ -24,7 +25,13 @@ changing a definition is not.
 from __future__ import annotations
 
 #: Bumped when a signal's DEFINITION changes under an unchanged name.
-SIGNAL_SCHEMA_VERSION = "wo4.1"
+SIGNAL_SCHEMA_VERSION = "rb1"
+# rb1 (rebuttal fixes): "sandhu", "srinivasan" and "lap_csad" now compute the
+# methods they are named after (legacy versions kept as orc_corr_mean,
+# samal_forman, alg_connectivity); "cosine" edges are one-hot; new metric-
+# consistent curvature (*_hop), action-marginal controls, action V_eff, causal
+# returns V_eff and the order-parameter oracle. Every name whose definition
+# changed is listed here because the name set alone would not re-key the cache.
 
 #: Curvature spectrum scalars over the full (unguarded) edge set.
 #: These keep their pre-WO-4 names and definitions on purpose: the whole point
@@ -70,12 +77,31 @@ DIAGNOSTIC_SIGNALS = (
     "afr3",                     # Forman comparator
 )
 
+#: [REBUTTAL FIX D1] The same scalars under a metric-consistent ground metric
+#: (unit edge lengths, geodesic denominator). The legacy names keep d = w.
+METRIC_CONSISTENT_SIGNALS = tuple(f"{s}_hop" for s in CURVATURE_SIGNALS)
+
+#: Graph-free statistics of the action marginal, plus the action-side V_eff.
+#: These are the sufficiency control: on an exchangeable population every graph
+#: statistic is a functional of this marginal.
+ACTION_MARGINAL_SIGNALS = ("act_collision", "act_entropy", "act_top_share",
+                           "act_switch_rate", "veff_actions")
+
 #: Everything `run_trajectory` emits from the geometry pass. Baselines and
 #: V_eff are added on top of this and are keyed separately by `baselines`.
 GEOMETRY_SIGNAL_NAMES = tuple(sorted(
     CURVATURE_SIGNALS + GUARDED_SIGNALS + STRUCTURE_SIGNALS
-    + FLOW_SIGNALS + DIAGNOSTIC_SIGNALS
+    + FLOW_SIGNALS + DIAGNOSTIC_SIGNALS + METRIC_CONSISTENT_SIGNALS
+    + ACTION_MARGINAL_SIGNALS
 ))
+
+#: Emitted by `run_trajectory` outside the geometry pass.
+#:   order_param      the event variable at the snapshot (the ORACLE control:
+#:                    a detector on it shows how much "lead" any monotone
+#:                    readout of the same latent quantity gets for free)
+#:   order_param_win  its mean over the graph window, matched to the graph
+#:   veff_returns_causal  the returns V_eff without look-ahead
+RUN_SIGNAL_NAMES = ("order_param", "order_param_win", "veff_returns_causal")
 
 #: name -> the unguarded name it is the guarded twin of.
 GUARDED_OF = {f"{s}_guarded": s for s in CURVATURE_SIGNALS}
@@ -89,4 +115,6 @@ REPORTED_SIGNALS = ("kappa_pos_mean", "beta_minus", "kappa_bar", "density",
 def schema_fingerprint() -> dict:
     """The part of the cache key that covers WHAT is written, not HOW."""
     return {"schema_version": SIGNAL_SCHEMA_VERSION,
-            "signals": list(GEOMETRY_SIGNAL_NAMES)}
+            "signals": list(GEOMETRY_SIGNAL_NAMES) + list(RUN_SIGNAL_NAMES)}
+
+

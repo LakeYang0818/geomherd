@@ -1,9 +1,0 @@
-combination,n_channels,channels,auroc,ci_lo,ci_hi
-density (control),1,density,0.8538702948527616,0.8252953852316932,0.8796830050448007
-cohesion + mass,2,"kappa_pos_mean, kappa_pos_mass",0.7879590826802975,0.7574534015901591,0.8185616769501065
-cohesion only,1,kappa_pos_mean,0.7158150577239898,0.6801669488095747,0.7493006105996699
-cohesion + bridge(depth),1,kappa_pos_mean,0.7158150577239898,0.6801669488095747,0.7493006105996699
-full geometry,4,"kappa_pos_mean, kappa_pos_mass, beta_minus, kappa_bar",0.6895965271644147,0.653331098977565,0.7268927189552989
-geometry + flow,3,"kappa_pos_mean, kappa_pos_mass, beta_minus",0.5971410494929184,0.558249172614749,0.6364631825410226
-density-controlled,3,"kappa_pos_mean_resid, kappa_pos_mass_resid, beta_minus_resid",0.4513057586178816,0.411507921897883,0.4908091042074752
-cohesion + bridge(frac),2,"kappa_pos_mean, beta_minus",0.3268656155450736,0.28935215843037815,0.36390590058143235

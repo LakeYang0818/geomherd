@@ -1,3 +1,4 @@
+
 """Sign-lock: the single most important guard before touching real data.
 
 If the similarity/distance convention is inverted anywhere in the chain
@@ -108,4 +109,6 @@ if __name__ == "__main__":
             print(f"  ERROR: {e}")
     print(f"\n{'ALL SIGN-LOCK CHECKS PASSED' if not failures else f'{failures} CHECK(S) FAILED'}")
     sys.exit(1 if failures else 0)
+
+
 

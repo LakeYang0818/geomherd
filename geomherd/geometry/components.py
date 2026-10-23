@@ -1,3 +1,4 @@
+
 """Component structure of a snapshot graph, and the dyad guard.
 
 **The defect this closes (M-7).** For an isolated 2-node component {x, y} the
@@ -101,3 +102,5 @@ def structure_scalars(W: np.ndarray,
         "n_components": float(n_comp),
         "largest_component_frac": float(largest / n),
     }
+
+

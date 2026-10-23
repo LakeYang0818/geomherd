@@ -1,3 +1,4 @@
+
 """One table per run, carrying every number a claim is allowed to rest on.
 
 The experiment layer previously emitted eleven artifacts and left the choice of
@@ -140,3 +141,5 @@ def write_slate(panel: pd.DataFrame, out_dir, signals=None, *,
 
     pd.DataFrame(mechanism_audit()).to_csv(out / "mechanism_disclosure.csv", index=False)
     return rw
+
+

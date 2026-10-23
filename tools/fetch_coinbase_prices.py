@@ -1,3 +1,4 @@
+
 """Fetch EXTERNAL USDC prices from Coinbase Exchange (keyless, deep history).
 
 Binance USDCUSDT did not exist before 2023-03-11 14:00 (listed DURING the
@@ -87,3 +88,5 @@ if __name__ == "__main__":
     print(f"usdc_usd min={df.usdc_usd.min():.4f}  "
           f"pre-crisis median (before 03-10 12:00)="
           f"{df.loc[df.time < '2023-03-10 12:00','usdc_usd'].median():.4f}")
+
+

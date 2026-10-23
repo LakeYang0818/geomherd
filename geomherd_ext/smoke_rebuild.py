@@ -1,3 +1,4 @@
+
 """WO-4 smoke tests: the rebuild layer. No cache, no config, no network.
 
 Imported by `geomherd_ext.smoke`; run the whole suite with
@@ -196,8 +197,9 @@ def t_bridge_depth_is_never_absolute():
     d = kappa_neg_mean(v, cfg)
     assert abs(d - (-0.5)) < 1e-12, d
     assert kappa_neg_mean(np.array([0.5, 0.6]), cfg) == 0.0
-    assert HIGHER_IS_ALARM["kappa_neg_mean"] is False
-    assert direction_for("kappa_neg_mean") == "down"
+    # Direction comes from the mechanism re-declaration (WO-6), not from this test.
+    assert HIGHER_IS_ALARM["kappa_neg_mean"] is True
+    assert direction_for("kappa_neg_mean") == "up"
     return (f"depth {d:+.3f} on a mixed spectrum, 0.0 when no bridge exists; taking "
             "abs() here would silently invert the channel")
 
@@ -387,3 +389,5 @@ TESTS = [
     t_pairing_is_by_seed_not_position,
     t_trajectory_audit_regenerates_every_count,
 ]
+
+

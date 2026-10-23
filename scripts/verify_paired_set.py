@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """Show what event-conditioning does to the paired agent-vs-price set.
 
@@ -164,4 +165,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
 

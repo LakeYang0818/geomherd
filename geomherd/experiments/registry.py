@@ -1,3 +1,4 @@
+
 """Experiment registry: experiment id -> the function that runs it.
 
 One table instead of twenty near-identical launcher scripts. Each
@@ -27,6 +28,7 @@ REGISTRY: dict[str, tuple[str, str]] = {
     "E19_stylized_facts": ("suite", "stylized_facts"),
     "E20_afr3_vs_orc": ("suite", "afr3_vs_orc"),
     "E21_negative_control": ("suite", "negative_control"),
+    "E22_assets_scaling": ("suite", "assets_scaling"),
 }
 
 #: Experiments with a bespoke runner that the registry does not dispatch.
@@ -43,3 +45,5 @@ def resolve(exp_id: str):
     mod_name, fn_name = REGISTRY[exp_id]
     mod = importlib.import_module(f"geomherd.experiments.{mod_name}")
     return getattr(mod, fn_name)
+
+

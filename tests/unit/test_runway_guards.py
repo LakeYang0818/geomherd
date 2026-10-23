@@ -1,3 +1,4 @@
+
 """Locks on the three guards that were added after the manuscript audit.
 
 Each test encodes a number that reached a document in a form the evidence did
@@ -143,3 +144,5 @@ def test_mechanism_redeclarations_are_disclosed_and_applied():
     # The bridge fraction falls as the graph densifies, so down is alarming.
     assert HIGHER_IS_ALARM["beta_minus"] is False
     assert HIGHER_IS_ALARM["beta_minus_guarded"] is False
+
+

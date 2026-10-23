@@ -1,3 +1,4 @@
+
 """Camera-ready figure style, plus a self-check.
 
 Moved here from `scripts/geomherd_figstyle.py`. It lived in `scripts/` as a
@@ -315,3 +316,5 @@ if __name__ == "__main__":
     use()
     for p in sys.argv[1:]:
         print(json.dumps(check(p), indent=2))
+
+

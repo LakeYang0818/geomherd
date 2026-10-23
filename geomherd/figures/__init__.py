@@ -1,3 +1,4 @@
+
 """Figure builders.
 
 `plots.py` holds the two original trace plots and is re-exported so existing
@@ -29,3 +30,5 @@ __all__ = [
     "fig_refinement",
     "fig_ablation",
 ]
+
+

@@ -1,3 +1,4 @@
+
 """Real-data substrate: replay on-chain wallet actions as an agent action stream.
 
 Contract (confirmed against the repo dump):
@@ -311,4 +312,6 @@ def load_realdata(cfg: RealDataConfig) -> SubstrateOutput:
 #     elif name == "realdata":
 #         from geomherd.substrates.realdata import RealDataConfig, load_realdata
 #         return load_realdata(RealDataConfig(**params))
+
+
 
