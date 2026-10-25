@@ -1,3 +1,4 @@
+
 """Sequential detectors.
 
 A detector is causal: its decision at snapshot t depends only on the signal up
@@ -51,3 +52,6 @@ class AbstractDetector(abc.ABC):
 
     @abc.abstractmethod
     def detect(self, trace: np.ndarray) -> DetectorResult: ...
+
+
+

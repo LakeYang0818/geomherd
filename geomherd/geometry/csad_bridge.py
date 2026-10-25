@@ -1,3 +1,4 @@
+
 """CSAD and the mean-field bridge to mean curvature.
 
 [HEDGE -- do not upgrade] CSAD ~ sigma_xi sqrt(2/pi) (1 - kappa_bar)^(1/2) is a
@@ -23,3 +24,6 @@ def csad(returns: np.ndarray) -> np.ndarray:
 def bridge_prediction(kappa_bar: np.ndarray, sigma_xi: float = 1.0) -> np.ndarray:
     k = np.clip(np.asarray(kappa_bar, dtype=float), None, 1.0)
     return sigma_xi * np.sqrt(2.0 / np.pi) * np.sqrt(np.maximum(1.0 - k, 0.0))
+
+
+

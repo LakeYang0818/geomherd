@@ -1,3 +1,4 @@
+
 """Rolling Shewhart z-score threshold -- the naive-detector ablation."""
 
 from __future__ import annotations
@@ -27,3 +28,6 @@ class ZScoreThreshold(AbstractDetector):
                 break
         return DetectorResult(alarm, np.nan_to_num(z), self.z_thresh, self.mu, self.sigma,
                               {"detector": "zscore"})
+
+
+

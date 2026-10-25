@@ -1,3 +1,4 @@
+
 """One trajectory through the whole chain: substrate -> geometry -> cache -> panel."""
 import tempfile
 
@@ -54,3 +55,6 @@ def test_determinism_same_seed_same_trace():
     b = run_trajectory(_tiny_cfg(), 1.8, 1)
     assert np.allclose(a.signals["kappa_bar"], b.signals["kappa_bar"])
     assert a.event_t == b.event_t
+
+
+

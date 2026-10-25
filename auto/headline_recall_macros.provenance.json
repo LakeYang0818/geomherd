@@ -1,21 +1,21 @@
 {
   "source": "scripts/emit_paper_macros.py::headline_recall_macros",
-  "git": "54b9621",
-  "utc": "2026-07-21T05:43:38.752091+00:00",
+  "git": "4622315",
+  "utc": "2026-09-14T19:34:44.421093+00:00",
   "macros": {
-    "leadKappaBarLoose": "213",
-    "leadKappaBarLooseCI": "[179,\\,247]\\xspace",
-    "recallKappaBarLoose": "0.869",
-    "farKappaBarLoose": "0.912",
-    "aurocKappaBarLoose": "0.921",
-    "aurocKappaBarLooseCI": "[0.894,\\,0.946]\\xspace"
+    "leadKappaBarLoose": "165",
+    "leadKappaBarLooseCI": "[131,\\,208]\\xspace",
+    "recallKappaBarLoose": "0.626",
+    "farKappaBarLoose": "0.969",
+    "aurocKappaBarLoose": "0.924",
+    "aurocKappaBarLooseCI": "[0.899,\\,0.948]\\xspace"
   },
   "raw": {
-    "leadKappaBarLoose": "213",
-    "leadKappaBarLooseCI": "[179,\\,247]\\xspace",
-    "recallKappaBarLoose": "0.8691588785046729",
-    "farKappaBarLoose": "0.9125",
-    "aurocKappaBarLoose": "0.921171875",
-    "aurocKappaBarLooseCI": "[0.894,\\,0.946]\\xspace"
+    "leadKappaBarLoose": "165",
+    "leadKappaBarLooseCI": "[131,\\,208]\\xspace",
+    "recallKappaBarLoose": "0.6261682242990654",
+    "farKappaBarLoose": "0.96875",
+    "aurocKappaBarLoose": "0.924453125",
+    "aurocKappaBarLooseCI": "[0.899,\\,0.948]\\xspace"
   }
 }

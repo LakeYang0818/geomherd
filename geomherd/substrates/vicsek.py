@@ -1,3 +1,4 @@
+
 """Vicsek self-propelled particles -- the out-of-domain substrate.
 
 There are no prices here at all, which is the point: the price-graph
@@ -84,3 +85,6 @@ class VicsekSimulator:
                   "seed": p.seed,
                   "supercritical": bool(p.eta_ratio < p.eta_critical_ratio)},
         )
+
+
+

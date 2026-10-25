@@ -1,8 +1,16 @@
+
 #!/usr/bin/env python3
 """Populate the shared trace cache. Everything else reads from it.
 
 This is the only expensive step in the project. It is resumable: interrupt it
 and re-run, and it picks up from the traces already on disk.
+
+Since WO-4 the cache key hashes the SIGNAL SCHEMA as well as the geometry
+settings, so a run under a new schema writes to a NEW content hash and leaves
+the old tranche untouched. Nothing has to be deleted before a rebuild, and the
+old tranche is what the before/after comparison is measured against.
+
+    python scripts/build_cache.py --print-key    # which tranche would this write?
 """
 import argparse
 import sys
@@ -23,6 +31,8 @@ def main():
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--seeds", type=int, default=None, help="override n_seeds")
     ap.add_argument("--limit", type=int, default=None, help="only the first N jobs")
+    ap.add_argument("--print-key", action="store_true",
+                    help="print the content hash this config writes to, then exit")
     args = ap.parse_args()
 
     cfg = ExperimentConfig.load(args.config)
@@ -31,6 +41,23 @@ def main():
     errs = cfg.validate()
     if errs:
         raise SystemExit("config invalid:\n  - " + "\n  - ".join(errs))
+
+    ro = TraceCache(args.cache, mode="readonly")
+    new_hash = ro.key(cfg.geometry_payload(), cfg.substrate.sweep_values[0], 0).split("/")[0]
+    existing = ro.describe()
+    print(f"signal schema : {cfg.signal_schema_version()}")
+    print(f"writes to     : {args.cache}/{new_hash}/")
+    if existing:
+        print("existing tranches:")
+        for row in existing:
+            mark = "   <-- this run" if row["content_hash"] == new_hash else ""
+            print(f"  {row['content_hash']}  {row['n_traces']:>5} traces  "
+                  f"schema={row['signal_schema']:<9} {row['n_signals']:>3} signals{mark}")
+        if all(r["content_hash"] != new_hash for r in existing):
+            print("  -> a NEW tranche. The old ones are left in place deliberately: "
+                  "they are the 'before' side of the WO-4 comparison.")
+    if args.print_key:
+        return
 
     n = len(cfg.substrate.sweep_values) * cfg.substrate.n_seeds
     if not has_pot():
@@ -51,3 +78,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+

@@ -1,3 +1,4 @@
+
 """Declarative comparator registry.
 
 Adding a baseline is one registration and zero pipeline edits. A baseline
@@ -53,5 +54,10 @@ def runnable(names, have: set[str]) -> list[str]:
 
 
 PRICE_GRAPH = ("srinivasan", "sandhu", "lap_csad")
+#: The submitted implementations, under honest names, for before/after tables.
+LEGACY_PRICE_GRAPH = ("orc_corr_mean", "samal_forman", "alg_connectivity")
 PAIRED = PRICE_GRAPH + ("csad_cck",)
 PROFILE = PAIRED + ("lsv", "jiang", "aa_mi", "scheffer")
+
+
+

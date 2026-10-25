@@ -1,0 +1,61 @@
+{
+  "config": {
+    "cache": "cache/traces",
+    "hash": "ea157f31545d3223",
+    "out": "results/wo8",
+    "baseline_steps": 150,
+    "control": "density",
+    "label": "event",
+    "bins": [
+      4,
+      8,
+      16,
+      32,
+      64,
+      128
+    ],
+    "n_perm": 200,
+    "er_null": false,
+    "er_nodes": null,
+    "er_points": 21,
+    "er_samples": 3,
+    "seed": 0
+  },
+  "tranche": {
+    "hash": "ea157f31545d3223",
+    "n": 800,
+    "stride": 20,
+    "baseline_w": 8,
+    "horizon": 56
+  },
+  "control_effective_rank": 1.542289938235707,
+  "control_live": [
+    "density",
+    "n_components",
+    "largest_component_frac",
+    "dyad_node_share",
+    "dyad_edge_share"
+  ],
+  "control_degenerate": [],
+  "conditional_channels": [
+    "kappa_neg_mass",
+    "kappa_neg_mean"
+  ],
+  "reparametrisation_channels": [
+    "beta_minus",
+    "dyad_edge_share",
+    "dyad_node_share",
+    "kappa_pos_frac",
+    "largest_component_frac",
+    "n_components",
+    "neck_margin",
+    "tau_sing"
+  ],
+  "undetermined_channels": [
+    "kappa_bar",
+    "kappa_pos_mass",
+    "kappa_pos_mean"
+  ],
+  "reading_geometry": "some_geometry_is_conditional",
+  "reading_controls": "control_family_is_several_statistics"
+}

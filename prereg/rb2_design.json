@@ -1,0 +1,24 @@
+{
+  "_note": "rb2 contagion design. Selected by design_scan (192 designs, 8 seeds), refined locally (8 designs, 12 fresh seeds) and confirmed on 32 further fresh seeds (offset 9000): recovery_sync 0.703, seeded_first 0.81, spread 0.41, spread delay 441 steps, runway 1.00. The locked run re-confirms it on seeds never used before (offset 20000).",
+  "settings": {
+    "n_blocks": 4,
+    "p_in": 0.5,
+    "horizon": 1200,
+    "window": 100,
+    "baseline": 150,
+    "seed_time": 300
+  },
+  "qualifying": [
+    {
+      "imitation_rate": 0.03,
+      "imitation_weight": 1.0,
+      "proposal_scale": 0.2,
+      "p_out": 0.005,
+      "block_size": 24,
+      "kappa_ratio": 0.6,
+      "seed_strength": 3.0,
+      "theta_block": 0.7,
+      "n_agents": 96
+    }
+  ]
+}

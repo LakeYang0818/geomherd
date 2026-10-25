@@ -1,0 +1,314 @@
+{
+  "id": "rb1",
+  "title": "Rebuild rb1: what survives of geometric herding detection after the AAAI-27 audit",
+  "status": "DRAFT until scripts/rebuild_rb1.py --lock is run on a clean, committed tree",
+  "schema_version": "rb1",
+  "designs": {
+    "primary": {
+      "_why": "Runway-adequate design pre-registered in WO-7 (w25/s5/b150): median detection window 66 snapshots against 3 under the submission design.",
+      "substrate.name": "cws",
+      "substrate.n_agents": 66,
+      "substrate.n_assets": 4,
+      "substrate.horizon": 1200,
+      "substrate.sweep_values": [
+        0.6,
+        0.8,
+        1.2,
+        1.8,
+        2.4
+      ],
+      "substrate.n_seeds": 80,
+      "substrate.theta_event": 0.5,
+      "alarm_rule.snap_every": 5,
+      "alarm_rule.agent_graph.window": 25,
+      "alarm_rule.agent_graph.threshold": 0.25,
+      "alarm_rule.agent_graph.edge_weight": "binary",
+      "alarm_rule.curvature.consistent_metric": "hop",
+      "alarm_rule.cusum.baseline_window": 30
+    },
+    "submission": {
+      "_why": "The design of the submitted paper, run once for the before/after table only. No claim rests on it.",
+      "substrate.name": "cws",
+      "substrate.n_agents": 66,
+      "substrate.n_assets": 4,
+      "substrate.horizon": 1200,
+      "substrate.sweep_values": [
+        0.6,
+        0.8,
+        1.2,
+        1.8,
+        2.4
+      ],
+      "substrate.n_seeds": 80,
+      "substrate.theta_event": 0.5,
+      "alarm_rule.snap_every": 10,
+      "alarm_rule.agent_graph.window": 100,
+      "alarm_rule.agent_graph.threshold": 0.25,
+      "alarm_rule.agent_graph.edge_weight": "binary",
+      "alarm_rule.cusum.baseline_window": 10
+    }
+  },
+  "experiments": {
+    "E02_lead_time_cws_recall": "primary",
+    "E01_lead_time_cws": "primary",
+    "E06_ablations": "primary",
+    "E07_augmented_cck": "primary",
+    "E09_beta_minus_contagion": "primary",
+    "E12_agent_vs_price_lag": "primary",
+    "E19_stylized_facts": "primary",
+    "E20_afr3_vs_orc": "primary",
+    "E21_negative_control": "primary",
+    "E22_assets_scaling": "primary"
+  },
+  "before_after": {
+    "experiment": "E02_lead_time_cws_recall",
+    "design": "submission",
+    "config": "experiments/E02_lead_time_cws_recall/config_submission.yaml"
+  },
+  "run_options": {
+    "ablation_seeds": 20,
+    "null_trajectories": 200,
+    "e22_n_assets": [
+      4,
+      16
+    ]
+  },
+  "evaluation": {
+    "calibration_split": "seeds with seed % 2 == 0 set every threshold; seeds with seed % 2 == 1 are scored. Fixed before any run.",
+    "far_budgets": [
+      0.05,
+      0.1,
+      0.2,
+      0.25
+    ],
+    "label": "event",
+    "baseline_steps": 150,
+    "alarm_statistic": "cusum",
+    "k_sigma": 0.5,
+    "lead_metric": "censored_mean_lead_steps",
+    "bootstrap": 300,
+    "n_folds": 10,
+    "boot_folds": 5,
+    "block_threshold": 0.95,
+    "alpha": 0.05,
+    "min_delta_t": 3.0,
+    "seed": 0
+  },
+  "families": {
+    "agent_layer": [
+      "kappa_bar",
+      "kappa_pos_mean",
+      "kappa_pos_mass",
+      "beta_minus",
+      "kappa_bar_hop",
+      "density",
+      "act_collision"
+    ],
+    "geometry": [
+      "kappa_bar",
+      "kappa_pos_mean",
+      "kappa_pos_mass",
+      "beta_minus",
+      "kappa_bar_hop"
+    ],
+    "price_graph": [
+      "sandhu",
+      "srinivasan",
+      "lap_csad",
+      "jiang"
+    ],
+    "curvature_channels": [
+      "kappa_bar",
+      "kappa_pos_mean",
+      "kappa_pos_mass",
+      "kappa_neg_mean",
+      "kappa_neg_mass",
+      "beta_minus",
+      "kappa_bar_hop"
+    ],
+    "controls_struct": [
+      "density",
+      "n_components",
+      "largest_component_frac",
+      "dyad_node_share",
+      "dyad_edge_share"
+    ],
+    "controls_action": [
+      "act_collision",
+      "act_entropy",
+      "act_top_share",
+      "act_switch_rate"
+    ],
+    "oracle": "order_param_win"
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "claim": "Substrate pivot as coverage: the best agent-layer detector beats the best price-graph detector at held-out matched FAR.",
+      "kind": "frontier_wins",
+      "source": "rb1_gate/frontier_heldout.csv",
+      "ours": "agent_layer",
+      "theirs": "price_graph",
+      "min_budgets": 3,
+      "prediction": "holds",
+      "readings": {
+        "holds": "C1 is reported as coverage at matched false-alarm rate on the 4-asset substrate, not as lead.",
+        "fails": "C1 is withdrawn; the paper reports that the price graph matches the agent layer once operating points are matched."
+      }
+    },
+    {
+      "id": "H1b",
+      "claim": "H1 survives a non-degenerate price graph (16 assets).",
+      "kind": "assets_scaling",
+      "source": "E22_assets_scaling/summary.json",
+      "n_assets": 16,
+      "ours": [
+        "kappa_bar",
+        "density"
+      ],
+      "theirs": [
+        "sandhu",
+        "srinivasan",
+        "lap_csad"
+      ],
+      "metric": "auroc_pre_event",
+      "prediction": "none declared",
+      "readings": {
+        "holds": "C1 is not an artifact of a 4-node price graph.",
+        "fails": "C1 is an artifact of the 4-node price graph and is reported as one."
+      }
+    },
+    {
+      "id": "H2a",
+      "claim": "Curvature adds to the free graph statistics (replication of WO-8e).",
+      "kind": "sufficiency_survivors",
+      "source": "rb1_gate/sufficiency_struct.csv",
+      "min_survivors": 3,
+      "prediction": "holds",
+      "readings": {
+        "holds": "The small residual replicates on the runway-adequate design.",
+        "fails": "WO-8e does not replicate; no curvature channel adds to its own graph's free statistics."
+      }
+    },
+    {
+      "id": "H2b",
+      "claim": "Curvature adds to graph-free statistics of the action marginal.",
+      "kind": "sufficiency_survivors",
+      "source": "rb1_gate/sufficiency_action.csv",
+      "min_survivors": 3,
+      "prediction": "fails",
+      "readings": {
+        "holds": "Curvature carries information in the ARRANGEMENT of agreement, beyond the action histogram. Name the channels; this is the geometry claim.",
+        "fails": "On this exchangeable substrate curvature is a functional of the action marginal. This is the paper's central negative result, stated with the mechanism."
+      }
+    },
+    {
+      "id": "H2c",
+      "claim": "Curvature adds to graph and action-marginal controls together.",
+      "kind": "sufficiency_survivors",
+      "source": "rb1_gate/sufficiency_union.csv",
+      "min_survivors": 3,
+      "prediction": "fails",
+      "readings": {
+        "holds": "As H2b, against the strongest control set.",
+        "fails": "As H2b."
+      }
+    },
+    {
+      "id": "H3",
+      "claim": "Curvature requires who-agrees-with-whom: it collapses under the pairing null.",
+      "kind": "null_gap",
+      "source": "E21_negative_control/summary.json",
+      "null": "pairing",
+      "signal": "kappa_bar",
+      "min_gap": 0.1,
+      "prediction": "fails",
+      "readings": {
+        "holds": "The signal depends on synchrony between specific agents.",
+        "fails": "The signal survives shuffling who agrees with whom, so it reads the action marginal over time, not coordination between agents."
+      }
+    },
+    {
+      "id": "H4",
+      "claim": "Curvature anticipates beyond the event variable itself.",
+      "kind": "oracle",
+      "source": "rb1_gate/frontier_heldout.csv",
+      "signal": "kappa_bar",
+      "oracle": "order_param_win",
+      "min_budgets": 3,
+      "prediction": "fails",
+      "readings": {
+        "holds": "Curvature fires earlier than a detector on the order parameter at the same FAR: genuine anticipation, reported with the oracle row.",
+        "fails": "Any lead is what any monotone readout of the order parameter gets; 'forward-looking' is dropped."
+      }
+    },
+    {
+      "id": "H5",
+      "claim": "The non-metric d = w convention is immaterial.",
+      "kind": "d1",
+      "source": "rb1_gate/d1.json",
+      "min_spearman": 0.9,
+      "max_abs_auroc_gap": 0.03,
+      "prediction": "holds",
+      "readings": {
+        "holds": "Results are restated under the metric-consistent hop metric; legacy magnitudes are noted as upper bounds.",
+        "fails": "Both conventions are reported; claims rest on the hop metric only."
+      }
+    },
+    {
+      "id": "H6",
+      "claim": "Bridges dissolve as the graph densifies (replication of the sign reversal).",
+      "kind": "mechanism",
+      "source": "rb1_gate/mechanism.json",
+      "signal": "beta_minus",
+      "expected_sign": -1,
+      "min_consistency": 0.9,
+      "prediction": "holds",
+      "readings": {
+        "holds": "The contagion-bridge narrative is replaced by the sparsity mechanism.",
+        "fails": "The re-declaration is not stable; beta_minus is reported as undetermined."
+      }
+    },
+    {
+      "id": "H7",
+      "claim": "One-hot cosine edges reproduce the headline (the submitted cosine collapse was an encoding artefact).",
+      "kind": "ablation_gap",
+      "source": "E06_ablations/ablations.csv",
+      "variant": "A06_cosine_edges",
+      "reference": "A00_headline",
+      "signal": "kappa_bar",
+      "max_abs_gap": 0.02,
+      "prediction": "holds",
+      "readings": {
+        "holds": "The cosine row is corrected in the paper; binary edges are not load-bearing.",
+        "fails": "Investigate: on CWS the one-hot cosine equals the agreement kernel, so a gap is a pipeline fault."
+      }
+    },
+    {
+      "id": "H8",
+      "claim": "Curvature beats density on pre-event discrimination.",
+      "kind": "pre_event",
+      "source": "E02_lead_time_cws_recall/per_method_summary.csv",
+      "signal": "kappa_bar",
+      "control": "density",
+      "prediction": "fails",
+      "readings": {
+        "holds": "Curvature is the better early-warning statistic on its own graph.",
+        "fails": "Density is at least as good; curvature is not offered as a better alarm."
+      }
+    }
+  ],
+  "decision": {
+    "paper": "P1 (audit) is written whatever the outcome. H2b/H2c/H3/H4 decide whether its geometry section reports a positive residual (any holds) or a mechanism-explained negative (all fail).",
+    "stop_rule": "One locked run. A failed run is debugged only for crashes; any rerun is logged with the reason and reported."
+  },
+  "not_permitted": [
+    "editing this file after it is locked (the hash is checked before every stage)",
+    "changing designs, budgets, families, the calibration split or the survival rule after seeing any rb1 result",
+    "dropping a channel or a comparator from a family after seeing its value",
+    "reporting a conditional lead without the censored lead beside it",
+    "reporting an AUROC after flipping it; directions come from evaluation/orientation.py only",
+    "re-running with different seeds, bootstrap counts or fold counts to move a hypothesis across its threshold",
+    "quoting any number from results/ or results_submission_2026-07/ as an rb1 result"
+  ]
+}

@@ -1,3 +1,4 @@
+
 """Resampling inference.
 
 Two things here are load-bearing for the paper:
@@ -137,3 +138,6 @@ def wilson_ci(k: int, n: int, alpha: float = 0.05):
     ctr = (p + z ** 2 / (2 * n)) / den
     half = z * np.sqrt(p * (1 - p) / n + z ** 2 / (4 * n ** 2)) / den
     return (float(max(0.0, ctr - half)), float(min(1.0, ctr + half)))
+
+
+

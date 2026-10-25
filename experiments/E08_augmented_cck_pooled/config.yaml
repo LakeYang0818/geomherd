@@ -1,5 +1,5 @@
-experiment_id: E08
-description: Pooled augmented CCK with seed-clustered Liang-Zeger standard errors.
+experiment_id: E08_augmented_cck_pooled
+description: 'Not part of rb1: primary design, exploratory only.'
 substrate:
   name: cws
   n_agents: 66
@@ -10,21 +10,25 @@ substrate:
   - 0.6
   - 0.8
   - 1.2
-  - 1.5
   - 1.8
+  - 2.4
   n_seeds: 80
   theta_event: 0.5
   extra: {}
 alarm_rule:
-  snap_every: 20
+  snap_every: 5
   agent_graph:
     edge_semantic: action_corr
     edge_weight: binary
-    window: 100
+    window: 25
     sparsification: threshold
     threshold: 0.25
     knn_k: 20
     top_pct: 0.1
+    min_coactive: 1
+    include_null_action: false
+    null_action: 0
+    min_component: 3
   corr_graph:
     window: 100
     threshold: 0.3
@@ -35,17 +39,27 @@ alarm_rule:
     alpha: 0.5
     sinkhorn_reg: 0.1
     sinkhorn_max_iter: 200
+    consistent_metric: hop
   sign_decomposition:
     kappa_plus: 0.1
     kappa_minus: -0.1
+  ricci_flow:
+    enabled: true
+    eps: 0.1
+    max_iter: 30
+    neck_kappa: 0.05
+    weight_sigma: 2.0
+    curvature: afr3
+    heavy_quantile: 0.9
+    normalise: true
   cusum:
     direction: up
-    baseline_window: 10
+    baseline_window: 30
     k_sigma: 2.0
     h_sigma: 4.0
   kendall_tau:
     direction: up
-    baseline_window: 10
+    baseline_window: 20
     tau_window: 30
     tau_thresh: 0.5
 baselines:
@@ -57,6 +71,9 @@ baselines:
   jiang: true
   aa_mi: true
   scheffer: true
+  orc_corr_mean: true
+  samal_forman: true
+  alg_connectivity: true
 seed_policy:
   master_seed: 42
   numpy_thread_limit: 1

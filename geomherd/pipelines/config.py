@@ -1,3 +1,4 @@
+
 """Experiment configuration.
 
 Plain dataclasses rather than pydantic: one less dependency, and the validation
@@ -12,6 +13,8 @@ from pathlib import Path
 
 import yaml
 
+from geomherd.pipelines.schema import SIGNAL_SCHEMA_VERSION, schema_fingerprint
+
 
 @dataclass
 class AgentGraphCfg:
@@ -19,9 +22,16 @@ class AgentGraphCfg:
     edge_weight: str = "binary"
     window: int = 100
     sparsification: str = "threshold"
-    threshold: float = 0.5
+    threshold: float = 0.25
     knn_k: int = 20
     top_pct: float = 0.10
+    min_coactive: int = 1
+    #: M-8: mutual inactivity is not agreement. Inert on CWS (the null action
+    #: never occurs there); load-bearing on any sparse real substrate.
+    include_null_action: bool = False
+    null_action: int = 0
+    #: M-7: components smaller than this are masked for the *_guarded scalars.
+    min_component: int = 3
 
 
 @dataclass
@@ -38,12 +48,35 @@ class CurvatureCfg:
     alpha: float = 0.5
     sinkhorn_reg: float = 0.1
     sinkhorn_max_iter: int = 200
+    #: [REBUTTAL FIX D1] Second curvature pass under a metric-consistent ground
+    #: metric, emitted as *_hop. "none" skips it (halves the geometry cost).
+    consistent_metric: str = "hop"
 
 
 @dataclass
 class SignCfg:
     kappa_plus: float = 0.1
     kappa_minus: float = -0.1
+
+
+@dataclass
+class RicciFlowCfg:
+    """Contribution 3. Off before WO-4 because nothing called it.
+
+    `curvature="afr3"` is the default for trajectory work: the flow needs a
+    curvature evaluation per iteration, and driving it with Ollivier costs
+    max_iter times the most expensive operation in the project. The WO-4 gate
+    measures the agreement between the two backends on a subsample rather than
+    assuming the substitution is free.
+    """
+    enabled: bool = True
+    eps: float = 0.1
+    max_iter: int = 30
+    neck_kappa: float = 0.05
+    weight_sigma: float = 2.0
+    curvature: str = "afr3"
+    heavy_quantile: float = 0.90
+    normalise: bool = True
 
 
 @dataclass
@@ -69,6 +102,7 @@ class AlarmRule:
     corr_graph: CorrGraphCfg = field(default_factory=CorrGraphCfg)
     curvature: CurvatureCfg = field(default_factory=CurvatureCfg)
     sign_decomposition: SignCfg = field(default_factory=SignCfg)
+    ricci_flow: RicciFlowCfg = field(default_factory=RicciFlowCfg)
     cusum: CusumCfg = field(default_factory=CusumCfg)
     kendall_tau: KendallCfg = field(default_factory=KendallCfg)
 
@@ -84,6 +118,10 @@ class SubstrateCfg:
     n_seeds: int = 80
     theta_event: float = 0.5
     extra: dict = field(default_factory=dict)
+    #: [rb2] which order parameter defines the event: "global" (default),
+    #: "first_block" (a local herd) or "spread" (herding reached a second
+    #: community). The local kinds need a block topology in `extra`.
+    event_kind: str = "global"
 
 
 @dataclass
@@ -111,7 +149,8 @@ class ExperimentConfig:
     alarm_rule: AlarmRule = field(default_factory=AlarmRule)
     baselines: dict = field(default_factory=lambda: {
         "csad_cck": True, "lsv": True, "sandhu": True, "srinivasan": True,
-        "lap_csad": True, "jiang": True, "aa_mi": True, "scheffer": True})
+        "lap_csad": True, "jiang": True, "aa_mi": True, "scheffer": True,
+        "orc_corr_mean": True, "samal_forman": True, "alg_connectivity": True})
     seed_policy: SeedPolicy = field(default_factory=SeedPolicy)
     statistics: StatsCfg = field(default_factory=StatsCfg)
 
@@ -129,14 +168,22 @@ class ExperimentConfig:
         return {
             "substrate": {"name": s.name, "n_agents": s.n_agents, "n_assets": s.n_assets,
                           "horizon": s.horizon, "sweep_param": s.sweep_param,
-                          "theta_event": s.theta_event, "extra": s.extra},
+                          "theta_event": s.theta_event, "extra": s.extra,
+                          # only when set, so every existing cache key is unchanged
+                          **({"event_kind": s.event_kind} if s.event_kind != "global" else {})},
             "snap_every": a.snap_every,
             "agent_graph": asdict(a.agent_graph),
             "corr_graph": asdict(a.corr_graph),
             "curvature": asdict(a.curvature),
             "sign": asdict(a.sign_decomposition),
+            "ricci_flow": asdict(a.ricci_flow),
             "baselines": sorted(self.enabled_baselines),
             "master_seed": self.seed_policy.master_seed,
+            # [INVARIANT] The key must cover WHAT is written, not only HOW it is
+            # computed. Without this, adding a signal leaves the hash unchanged,
+            # every existing trace stays a cache hit, and the new signal never
+            # appears -- silently. See geomherd/pipelines/schema.py.
+            **schema_fingerprint(),
         }
 
     def to_dict(self) -> dict:
@@ -152,6 +199,7 @@ class ExperimentConfig:
             corr_graph=CorrGraphCfg(**(ar.get("corr_graph", {}) or {})),
             curvature=CurvatureCfg(**(ar.get("curvature", {}) or {})),
             sign_decomposition=SignCfg(**(ar.get("sign_decomposition", {}) or {})),
+            ricci_flow=RicciFlowCfg(**(ar.get("ricci_flow", {}) or {})),
             cusum=CusumCfg(**(ar.get("cusum", {}) or {})),
             kendall_tau=KendallCfg(**(ar.get("kendall_tau", {}) or {})),
         )
@@ -189,4 +237,23 @@ class ExperimentConfig:
             errs.append("sweep_values is empty")
         if not 0 <= a.curvature.alpha < 1:
             errs.append("curvature.alpha must be in [0,1)")
+        if self.substrate.event_kind not in ("global", "first_block", "spread"):
+            errs.append("substrate.event_kind must be 'global', 'first_block' or 'spread'")
+        if self.substrate.event_kind != "global" and \
+                (self.substrate.extra or {}).get("topology", "meanfield") != "block":
+            errs.append("a local event_kind needs substrate.extra.topology: block")
+        if a.curvature.consistent_metric not in ("none", "hop", "inverse"):
+            errs.append("curvature.consistent_metric must be 'none', 'hop' or 'inverse'")
+        if a.ricci_flow.curvature not in ("orc", "afr3"):
+            errs.append("ricci_flow.curvature must be 'orc' or 'afr3'")
+        if a.agent_graph.min_component < 2:
+            errs.append("agent_graph.min_component must be at least 2")
+        if not 0.0 < a.ricci_flow.heavy_quantile < 1.0:
+            errs.append("ricci_flow.heavy_quantile must be in (0,1)")
         return errs
+
+    def signal_schema_version(self) -> str:
+        return SIGNAL_SCHEMA_VERSION
+
+
+

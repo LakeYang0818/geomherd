@@ -1,0 +1,39 @@
+{
+  "cws": {
+    "csad_simple": {
+      "diff": -20.857142857142833,
+      "p_value": 0.807,
+      "ci_lower": -178.57857142857137,
+      "ci_upper": 144.57142857142858,
+      "n_pairs": 7
+    },
+    "geomherd_tau_sing": {
+      "diff": NaN,
+      "p_value": NaN,
+      "ci_lower": NaN,
+      "ci_upper": NaN,
+      "n_pairs": 0
+    },
+    "srinivasan2026": {
+      "diff": 351.6666666666667,
+      "p_value": 0.0,
+      "ci_lower": 198.3333333333334,
+      "ci_upper": 501.70833333333337,
+      "n_pairs": 6
+    },
+    "sandhu2016": {
+      "diff": 90.0,
+      "p_value": 0.4495,
+      "ci_lower": -124.0,
+      "ci_upper": 314.0,
+      "n_pairs": 5
+    },
+    "gong2023": {
+      "diff": 232.5,
+      "p_value": 0.056,
+      "ci_lower": 85.0,
+      "ci_upper": 507.5,
+      "n_pairs": 4
+    }
+  }
+}

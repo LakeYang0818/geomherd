@@ -1,3 +1,4 @@
+
 """Critical slowing down (Scheffer 2009) -- the traditional early-warning control.
 
 Fires only when *both* hallmarks appear together: lag-1 autocorrelation above
@@ -54,3 +55,6 @@ class SchefferCSD(AbstractDetector):
                 alarm = i
         return DetectorResult(alarm, stat, self.ar1_thresh, float("nan"), float("nan"),
                               {"detector": "scheffer_csd"})
+
+
+

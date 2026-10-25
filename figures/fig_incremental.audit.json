@@ -1,0 +1,14 @@
+{
+  "file": "figures/fig_incremental.png",
+  "effective_ppi": 577.9,
+  "smallest_text_pt_estimate": 8.83,
+  "text_ok_9pt": false,
+  "dpi_ok_300": true,
+  "low_contrast_colours": [],
+  "contrast_ok_4.5": true,
+  "tone_ladder_spread": 72.0,
+  "tone_levels_present": 3,
+  "grayscale_spread_chromatic_only": 0.0,
+  "grayscale_ok": true,
+  "PASS": false
+}

@@ -1,6 +1,5 @@
 # Citation metadata (https://citation-file-format.github.io/).
 # NOTE: authors/affiliations are intentionally placeholders — complete them for
-# the PUBLIC repository only (omit for the anonymised AAAI supplementary upload).
 cff-version: 1.2.0
 message: "If you use this software, please cite the accompanying paper."
 title: "GeomHerd: A Forward-looking Herding Quantification via Ricci Flow Geometry on Agent Interactive Simulations"

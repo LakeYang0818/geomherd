@@ -1,7 +1,7 @@
 {
   "source": "scripts/emit_paper_macros.py::cck_augmented_macros",
-  "git": "54b9621",
-  "utc": "2026-07-21T05:43:38.955640+00:00",
+  "git": "4622315",
+  "utc": "2026-09-14T19:34:44.537571+00:00",
   "macros": {
     "gammaThreeMedian": "-0.000",
     "gammaThreeFracNeg": "0.670",

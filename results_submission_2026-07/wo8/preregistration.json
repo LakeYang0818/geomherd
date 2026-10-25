@@ -1,0 +1,26 @@
+{
+  "written_utc": "2026-08-04T08:45:04.542396+00:00",
+  "readings_declared_in_advance": {
+    "all_geometry_is_reparametrisation": "The agent graph on this substrate carries one degree of freedom. A7 and A14 were not winnable here and their failure is explained rather than merely observed. The contribution is the substrate pivot plus the exchangeability result; the geometry claim moves to a substrate whose agents have a network. WO-10 becomes the headline experiment.",
+    "some_geometry_is_conditional": "At least one curvature channel separates the label at matched density. That is the A14 claim in its correct form -- a decomposition claim, not a horse race -- and it is what the paper should report instead of the censored-lead comparison. Name the channels and carry them forward.",
+    "control_family_is_one_statistic": "The structure family has effective rank near one. 'Loses to five free statistics' must be restated as 'ties with one statistic reported five times', in the abstract and in the dominance table.",
+    "control_family_is_several_statistics": "The structure controls are genuinely distinct, so the 0-of-4 dominance result stands as written and is not an artifact of counting one control five times."
+  },
+  "not_permitted": [
+    "reading a residual's AUROC as evidence of conditional information (nonlinearity and the peak statistic both manufacture it)",
+    "choosing the bin count after seeing which one helps",
+    "declaring a channel CONDITIONAL on the coarse end of the refinement curve",
+    "treating a non-zero kappa_excess as structure while the ER null is binary-weight and the observed graph is not"
+  ],
+  "bins": [
+    4,
+    8,
+    16,
+    32,
+    64,
+    128
+  ],
+  "chance_band": 0.55,
+  "control": "density",
+  "label": "event"
+}

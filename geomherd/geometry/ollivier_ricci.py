@@ -1,3 +1,4 @@
+
 """Ollivier-Ricci curvature on weighted graphs.
 
 kappa(x,y) = 1 - W1(mu_x, mu_y) / d(x,y)
@@ -6,6 +7,18 @@ kappa(x,y) = 1 - W1(mu_x, mu_y) / d(x,y)
 not 1-w and not -log w. Reversing this convention inverts the sign of the herding
 signal, because a denser agreement clique would then read as *longer* edges. The
 only 1-w anywhere in the pipeline is the curvature formula above.
+
+[REBUTTAL FIX D1] ``metric`` selects the ground metric. ``"similarity"`` is the
+legacy convention above and stays the default so every cached number keeps its
+meaning. It is not a metric: a strong edge is a long edge, and the direct edge is
+the shortest path on only about three quarters of edges, so its magnitudes are
+upper bounds. The metric-consistent alternatives use the graph geodesic as the
+denominator, which makes ``frac_direct_is_shortest`` equal 1 by construction:
+
+    "hop"       unit edge lengths; the lazy walk is still weighted by w
+    "inverse"   length 1/w, so strong agreement is a SHORT edge
+    "custom"    lengths passed to ``compute(W, L=...)`` (used by the
+                correlation-distance baseline of Sandhu et al.)
 """
 
 from __future__ import annotations
@@ -26,6 +39,8 @@ from geomherd.geometry.transport import (
 __all__ = [
     "OllivierRicciCurvature",
     "curvature_matrix",
+    "augmented_forman_ricci",
+    "augmented_forman_ricci_reference",
     "ExactTransportBackend",
     "SinkhornTransportBackend",
     "TransportBackend",
@@ -47,12 +62,40 @@ class OllivierRicciCurvature:
     sinkhorn_reg: float = 0.1
     sinkhorn_max_iter: int = 200
     backend: TransportBackend | None = None
+    #: "similarity" (legacy, d = w) | "hop" | "inverse" | "custom"
+    metric: str = "similarity"
 
     def __post_init__(self) -> None:
         if self.backend is None:
             self.backend = make_backend(self.method, self.sinkhorn_reg, self.sinkhorn_max_iter)
         if not 0.0 <= self.alpha < 1.0:
             raise ValueError("alpha must be in [0, 1)")
+        if self.metric not in ("similarity", "hop", "inverse", "custom"):
+            raise ValueError(f"unknown metric {self.metric!r}")
+
+    def lengths(self, W: np.ndarray, L: np.ndarray | None = None) -> np.ndarray:
+        """Edge lengths for the ground metric, zero off the support of W."""
+        W = np.asarray(W, dtype=np.float64)
+        sup = W > 0
+        if self.metric == "custom":
+            if L is None:
+                raise ValueError("metric='custom' needs a length matrix L")
+            L = np.asarray(L, dtype=np.float64)
+            return np.where(sup, np.maximum(L, 1e-12), 0.0)
+        if self.metric == "hop":
+            return sup.astype(np.float64)
+        if self.metric == "inverse":
+            with np.errstate(divide="ignore"):
+                return np.where(sup, 1.0 / np.where(sup, W, 1.0), 0.0)
+        return W  # legacy: similarity is the length
+
+    def _denominators(self, W: np.ndarray, D: np.ndarray) -> np.ndarray:
+        """d(x, y) in the curvature formula.
+
+        Legacy keeps d = w. Every other metric uses the geodesic, so the
+        numerator and the denominator live in the same metric space.
+        """
+        return W if self.metric == "similarity" else D
 
     def _measure(self, W: np.ndarray, x: int) -> tuple[np.ndarray, np.ndarray]:
         nbr = np.flatnonzero(W[x] > 0)
@@ -85,9 +128,12 @@ class OllivierRicciCurvature:
         ky = my > 1e-15
         return ix[kx], mx[kx], iy[ky], my[ky]
 
-    def edge_curvature(self, W: np.ndarray, D: np.ndarray, x: int, y: int) -> float:
-        d_xy = W[x, y]
-        if d_xy <= 0:
+    def edge_curvature(self, W: np.ndarray, D: np.ndarray, x: int, y: int,
+                       denom: np.ndarray | None = None) -> float:
+        if W[x, y] <= 0:
+            return float("nan")
+        d_xy = float((W if denom is None else denom)[x, y])
+        if not np.isfinite(d_xy) or d_xy <= 0:
             return float("nan")
         ix, mx = self._measure(W, x)
         iy, my = self._measure(W, y)
@@ -116,21 +162,73 @@ class OllivierRicciCurvature:
             memo[key] = w1
         return float(1.0 - w1 / d_xy)
 
-    def compute(self, W: np.ndarray) -> np.ndarray:
-        """Return a dense symmetric curvature matrix; NaN off the edge set."""
+    def compute(self, W: np.ndarray, L: np.ndarray | None = None) -> np.ndarray:
+        """Return a dense symmetric curvature matrix; NaN off the edge set.
+
+        ``W`` sets the lazy-walk measures; ``L`` (metric='custom' only) sets
+        the edge lengths of the ground metric.
+        """
         self._memo = {}
         W = np.asarray(W, dtype=np.float64)
         n = W.shape[0]
         K = np.full((n, n), np.nan)
         if n < 2 or not np.any(W > 0):
             return K
-        D = shortest_path(W, method="D", directed=False, unweighted=False)
+        Lw = self.lengths(W, L)
+        D = shortest_path(Lw, method="D", directed=False, unweighted=False)
+        den = self._denominators(W, D)
         xs, ys = np.triu_indices(n, k=1)
         edges = [(int(x), int(y)) for x, y in zip(xs, ys) if W[x, y] > 0]
         for x, y in edges:
-            k = self.edge_curvature(W, D, x, y)
+            k = self.edge_curvature(W, D, x, y, den)
             K[x, y] = K[y, x] = k
         return K
+
+    def compute_with_diagnostics(self, W: np.ndarray, tol: float = 1e-9):
+        """Curvature plus the metric-consistency diagnostic, from one pass.
+
+        Returns ``(K, diagnostics)``. The diagnostic answers M-6 and costs
+        nothing: the numerator W1 is measured in the weighted *shortest-path*
+        metric while the denominator is the *direct* edge weight, and the two
+        agree only where the direct edge IS the geodesic. Under d = w a strong
+        edge is a LONG edge, so every edge with w > 2*w0 has a cheaper two-hop
+        detour -- and in a forming clique w tends to 1, which puts the defect
+        exactly where the signal is claimed. `shortest_path` is already computed
+        inside `compute`; this method simply keeps it instead of discarding it.
+
+        `frac_direct_is_shortest` near 1 means the reported |kappa| is faithful;
+        below 1 it is an upper bound, and `mean_overstatement` says by how much.
+        """
+        self._memo = {}
+        W = np.asarray(W, dtype=np.float64)
+        n = W.shape[0]
+        K = np.full((n, n), np.nan)
+        empty = {"frac_direct_is_shortest": float("nan"), "n_edges": 0,
+                 "mean_overstatement": float("nan"), "max_overstatement": float("nan")}
+        if n < 2 or not np.any(W > 0):
+            return K, empty
+        Lw = self.lengths(W)
+        D = shortest_path(Lw, method="D", directed=False, unweighted=False)
+        den = self._denominators(W, D)
+        xs, ys = np.triu_indices(n, k=1)
+        edges = [(int(x), int(y)) for x, y in zip(xs, ys) if W[x, y] > 0]
+        for x, y in edges:
+            K[x, y] = K[y, x] = self.edge_curvature(W, D, x, y, den)
+        # The diagnostic compares the denominator actually used with the geodesic.
+        w = np.asarray([den[x, y] for x, y in edges], dtype=float)
+        d = np.asarray([D[x, y] for x, y in edges], dtype=float)
+        ok = np.isfinite(d) & (d > 0)
+        # ratio > 1 means the denominator used (w) exceeds the true geodesic (d),
+        # which inflates |1 - W1/d_used| for that edge.
+        ratio = np.divide(w, d, out=np.ones_like(w), where=ok)
+        consistent = ok & (w <= d + tol)
+        diag = {
+            "frac_direct_is_shortest": float(consistent.mean()) if w.size else float("nan"),
+            "n_edges": int(w.size),
+            "mean_overstatement": float(ratio[ok].mean()) if ok.any() else float("nan"),
+            "max_overstatement": float(ratio[ok].max()) if ok.any() else float("nan"),
+        }
+        return K, diag
 
     def edge_values(self, W: np.ndarray) -> np.ndarray:
         K = self.compute(W)
@@ -148,7 +246,53 @@ def augmented_forman_ricci(W: np.ndarray) -> np.ndarray:
 
     Cheaper than Ollivier (no transport problem per edge) and used as the
     curvature-notion ablation that answers "why Ollivier and not Forman?".
+
+    Vectorised. The reference implementation below loops over every node pair in
+    Python and costs ~20 ms on a 66-node graph, which is invisible at one call
+    per snapshot and fatal at thirty calls per snapshot -- and thirty per
+    snapshot is exactly what the discrete Ricci flow needs. With
+    S = W^(-1/2) on the support of W and A the 0/1 support:
+
+        triangles  ->  W * (S @ S)
+        parallels  ->  sqrt(W) * (rowsum(S) - S @ A - S), symmetrised
+
+    Both identities are exact, and `augmented_forman_ricci_reference` is kept so
+    the smoke suite can assert equality on random graphs rather than trusting
+    the derivation.
     """
+    W = np.asarray(W, dtype=np.float64)
+    n = W.shape[0]
+    K = np.full((n, n), np.nan)
+    if n < 2 or not np.any(W > 0):
+        return K
+    A = (W > 0)
+    deg = W.sum(axis=1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        S = np.where(A, 1.0 / np.sqrt(np.where(A, W, 1.0)), 0.0)
+    rowS = S.sum(axis=1)
+    SA = S @ A.astype(np.float64)
+    tri = S @ S                                   # sum_t S[x,t] S[t,y]
+    par = (rowS[:, None] + rowS[None, :]) - (SA + SA.T) - 2.0 * S
+    den = deg[:, None] + deg[None, :]
+    den = np.where(den > 1e-12, den, 1e-12)
+    sq = np.sqrt(np.where(A, W, 0.0))
+    # Compute ON THE SUPPORT ONLY. Off-edge entries of `tri` and `par` can be
+    # large or infinite when some weight is near zero, and 0 * inf is NaN --
+    # harmless here because those cells are masked out immediately afterwards,
+    # but it raises a RuntimeWarning on every snapshot and, with
+    # sparsification="none", the contamination can reach a real edge. Zeroing
+    # off-support first makes the arithmetic exact rather than merely masked.
+    triS = np.where(A, tri, 0.0)
+    parS = np.where(A, par, 0.0)
+    val = (deg[:, None] + deg[None, :] - W * sq * parS) / den
+    out = val + W * triS / den
+    K = np.where(A, out, np.nan)
+    np.fill_diagonal(K, np.nan)
+    return 0.5 * (K + K.T)
+
+
+def augmented_forman_ricci_reference(W: np.ndarray) -> np.ndarray:
+    """The original loop implementation, kept as the equality oracle."""
     W = np.asarray(W, dtype=np.float64)
     n = W.shape[0]
     K = np.full((n, n), np.nan)
@@ -167,3 +311,6 @@ def augmented_forman_ricci(W: np.ndarray) -> np.ndarray:
         val = w * (deg[x] / w + deg[y] / w - float(par_x + par_y)) / max(deg[x] + deg[y], 1e-12)
         K[x, y] = K[y, x] = val + tri_term / max(deg[x] + deg[y], 1e-12)
     return K
+
+
+

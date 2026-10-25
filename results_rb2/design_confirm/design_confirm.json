@@ -1,0 +1,53 @@
+{
+  "bars": {
+    "recovery_imit": 0.7,
+    "seeded_first_rate": 0.7,
+    "spread_rate": 0.6,
+    "spontaneous_spread_max": 0.25,
+    "runway_ok_rate": 0.7,
+    "spread_delay_min": 50
+  },
+  "settings": {
+    "seeds": 32,
+    "n_blocks": 4,
+    "p_in": 0.5,
+    "horizon": 1200,
+    "window": 100,
+    "baseline": 150,
+    "seed_time": 300,
+    "seed_offset": 20000
+  },
+  "n_seeds": 32,
+  "scanned": {
+    "recovery_sync": null,
+    "recovery_imit": null,
+    "seeded_first_rate": null,
+    "spread_rate": null,
+    "spread_delay_steps": null,
+    "spontaneous_first_rate": null,
+    "spontaneous_spread_rate": null,
+    "global_rate": null,
+    "runway_ok_rate": null
+  },
+  "confirmed": {
+    "imitation_rate": 0.03,
+    "imitation_weight": 1.0,
+    "proposal_scale": 0.2,
+    "p_out": 0.005,
+    "block_size": 24,
+    "kappa_ratio": 0.6,
+    "seed_strength": 3.0,
+    "theta_block": 0.7,
+    "n_agents": 96,
+    "recovery_sync": 0.7015653150541067,
+    "recovery_imit": 0.6860452673477443,
+    "seeded_first_rate": 0.65625,
+    "spread_rate": 0.34375,
+    "spontaneous_first_rate": 0.8125,
+    "spontaneous_spread_rate": 0.0,
+    "global_rate": 0.03125,
+    "runway_ok_rate": 1.0,
+    "spread_delay_steps": 330.0,
+    "qualifies": false
+  }
+}

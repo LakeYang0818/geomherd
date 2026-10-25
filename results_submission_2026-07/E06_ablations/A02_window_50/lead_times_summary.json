@@ -1,0 +1,52 @@
+{
+  "cws": {
+    "csad_simple": {
+      "median_lead": 174.0,
+      "ci_lower": 133.4875,
+      "ci_upper": 205.0,
+      "detection_rate": 1.0,
+      "n": 90,
+      "n_total": 90
+    },
+    "geomherd_kappa_bar": {
+      "median_lead": NaN,
+      "ci_lower": NaN,
+      "ci_upper": NaN,
+      "detection_rate": 0.0,
+      "n": 0,
+      "n_total": 90
+    },
+    "geomherd_tau_sing": {
+      "median_lead": 120.0,
+      "ci_lower": -11.0,
+      "ci_upper": 203.56249999999966,
+      "detection_rate": 0.36666666666666664,
+      "n": 33,
+      "n_total": 90
+    },
+    "srinivasan2026": {
+      "median_lead": -30.0,
+      "ci_lower": -131.0,
+      "ci_upper": 49.0,
+      "detection_rate": 0.7666666666666667,
+      "n": 69,
+      "n_total": 90
+    },
+    "sandhu2016": {
+      "median_lead": 78.0,
+      "ci_lower": 25.0,
+      "ci_upper": 113.0,
+      "detection_rate": 0.9444444444444444,
+      "n": 85,
+      "n_total": 90
+    },
+    "gong2023": {
+      "median_lead": -57.0,
+      "ci_lower": -117.0,
+      "ci_upper": -10.0,
+      "detection_rate": 0.8555555555555555,
+      "n": 77,
+      "n_total": 90
+    }
+  }
+}

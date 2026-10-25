@@ -4,14 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geomherd"
-version = "2.0.0"
-description = "Forward-looking herding quantification via Ricci-flow geometry on agent interaction graphs"
+version = "3.0.0"
+description = "Agent-graph geometry for herding detection, and the audit layer that tests it"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 dependencies = [
     "numpy>=1.24",
-    "POT>=0.9",
     "scipy>=1.11",
     "pandas>=2.0",
     "pyyaml>=6.0",
@@ -19,12 +18,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-fast = ["POT>=0.9"]
+fast = ["POT>=0.9"]          # exact optimal transport, much faster than the scipy fallback
 figures = ["matplotlib>=3.7"]
-dev = ["pytest>=7.4", "pytest-cov>=4.1"]
+dev = ["pytest>=7.4", "ruff>=0.4"]
 
 [tool.setuptools.packages.find]
-include = ["geomherd*"]
+include = ["geomherd*", "geomherd_ext*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

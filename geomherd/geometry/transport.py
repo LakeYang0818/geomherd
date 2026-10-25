@@ -1,3 +1,4 @@
+
 """1-Wasserstein backends behind an injectable Protocol.
 
 The exact backend is the correctness reference. POT's network simplex is used
@@ -52,6 +53,29 @@ def _marginal_constraints(n: int, m: int):
     return A
 
 
+#: Counters for transport problems that did not solve to optimality. POT emits a
+#: UserWarning ("numItermax reached before optimality") and then returns the
+#: best iterate it has, so a non-converged solve is indistinguishable downstream
+#: from a converged one -- the curvature value is simply slightly wrong and
+#: nothing says so. One appeared in the 800-trajectory rebuild. Counting them
+#: turns "I saw a warning scroll past" into a number that can be reported.
+SOLVER_STATS = {"exact_calls": 0, "exact_nonconverged": 0,
+                "sinkhorn_calls": 0, "sinkhorn_nonconverged": 0}
+
+
+def solver_stats() -> dict:
+    """Snapshot of the transport-solver convergence counters."""
+    total = SOLVER_STATS["exact_calls"] + SOLVER_STATS["sinkhorn_calls"]
+    bad = SOLVER_STATS["exact_nonconverged"] + SOLVER_STATS["sinkhorn_nonconverged"]
+    return {**SOLVER_STATS, "total_calls": total, "total_nonconverged": bad,
+            "nonconvergence_rate": (bad / total) if total else 0.0}
+
+
+def reset_solver_stats() -> None:
+    for k in SOLVER_STATS:
+        SOLVER_STATS[k] = 0
+
+
 def _emd2_scipy(p: np.ndarray, q: np.ndarray, D: np.ndarray) -> float:
     """Exact balanced optimal transport cost by linear programming.
 
@@ -76,8 +100,10 @@ def _emd2_scipy(p: np.ndarray, q: np.ndarray, D: np.ndarray) -> float:
         return float(p @ D[:, 0])
     A = _marginal_constraints(n, m)
     b = np.concatenate([p, q])[:-1]
+    SOLVER_STATS["exact_calls"] += 1
     res = linprog(D.ravel(), A_eq=A, b_eq=b, bounds=(0, None), method="highs")
     if not res.success:
+        SOLVER_STATS["exact_nonconverged"] += 1
         raise RuntimeError(f"transport LP failed: {res.message}")
     return float(res.fun)
 
@@ -114,11 +140,19 @@ class ExactTransportBackend:
 
     def emd2(self, p, q, D) -> float:
         if has_pot():
+            import warnings
+
             import ot
             p = np.ascontiguousarray(np.asarray(p, dtype=np.float64).ravel())
             q = np.ascontiguousarray(np.asarray(q, dtype=np.float64).ravel())
             p, q = p / p.sum(), q / q.sum()
-            return float(ot.emd2(p, q, np.ascontiguousarray(D, dtype=np.float64)))
+            SOLVER_STATS["exact_calls"] += 1
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                val = float(ot.emd2(p, q, np.ascontiguousarray(D, dtype=np.float64)))
+            if any("optimality" in str(w.message) for w in caught):
+                SOLVER_STATS["exact_nonconverged"] += 1
+            return val
         return _emd2_scipy(p, q, D)
 
 
@@ -147,3 +181,6 @@ def make_backend(method: str = "lp", reg: float = 0.1, max_iter: int = 200) -> T
     if m in ("sinkhorn", "entropic"):
         return SinkhornTransportBackend(reg, max_iter)
     raise ValueError(f"unknown transport method {method!r}")
+
+
+

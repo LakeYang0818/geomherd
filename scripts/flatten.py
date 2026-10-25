@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 r"""Flatten a multi-file LaTeX document into ONE self-contained .tex by
 recursively inlining every ``\input{...}``.
@@ -81,3 +82,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+
