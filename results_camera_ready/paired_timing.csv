@@ -1,0 +1,6 @@
+source,agent,comparator,comparator_signals,n_paired,median_lag,ci_lo,ci_hi,frac_agent_first,p_value,audit_n_trajectories,audit_n_supercritical,audit_n_eligible,audit_n_cofire,audit_n_dropped_post_event,audit_n_paired,audit_cofire_bound,audit_bound_violated
+E12 (rebuttal),kappa_bar,earliest price-side alarm,srinivasan+sandhu+lap_csad+jiang,108,30.0,20.0,40.0,0.6018518518518519,0.00016999830001699983,400,240,213,209,101,108,213,False
+before_after,kappa_bar,earliest price-side alarm,srinivasan+sandhu+lap_csad+jiang,115,30.0,10.0,50.0,0.6608695652173913,0.005119948800511995,400,240,213,211,96,115,213,False
+before_after,kappa_bar,graph density,density,179,0.0,0.0,0.0,0.2569832402234637,0.0019199808001919981,400,240,213,213,34,179,213,False
+before_after,kappa_bar,order-parameter oracle,order_param,180,0.0,-10.0,0.0,0.11666666666666667,9.99990000099999e-06,400,240,213,213,33,180,213,False
+before_after,density,earliest price-side alarm,srinivasan+sandhu+lap_csad+jiang,117,40.0,20.0,65.0,0.7350427350427351,9.99990000099999e-06,400,240,213,211,94,117,213,False

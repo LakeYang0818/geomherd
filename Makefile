@@ -1,24 +1,29 @@
 PY ?= python
+WORKERS ?= 8
+E02 = experiments/E02_lead_time_cws_recall
 
-.PHONY: test test-fast selftest configs dry-run rebuild lint
+.PHONY: test selftest paper-assets cr-runs figures lint
 
 test:            ## full test suite (needs pytest)
 	$(PY) -m pytest -q
 
-test-fast:       ## unit tests only
-	$(PY) -m pytest -q tests/unit
-
 selftest:        ## same tests without pytest
 	$(PY) scripts/selftest.py
 
-configs:         ## regenerate every experiment config from prereg/rb1.json
-	$(PY) scripts/write_configs.py --force
+paper-assets:    ## every number, table and figure in the paper, from frozen results
+	$(PY) scripts/camera_ready_analyses.py
+	$(PY) scripts/emit_camera_ready.py
+	$(PY) scripts/make_money_figure.py
+	$(PY) scripts/make_fig_trace.py
+	mkdir -p paper/figures && cp figures/fig1_trace.pdf figures/fig2_money.pdf paper/figures/
+	$(PY) scripts/check_macros_fresh.py --auto paper/auto --results .
 
-dry-run:         ## every rb1 guard, no compute
-	$(PY) scripts/rebuild_rb1.py --dry-run
-
-rebuild:         ## the locked rb1 run
-	$(PY) scripts/rebuild_rb1.py --workers $${WORKERS:-8}
+cr-runs:         ## the camera-ready runs that need the geometry cache
+	$(PY) $(E02)/run.py --config $(E02)/config_cr_one_minus_w.yaml --results results_camera_ready_runs/one_minus_w --cache cache/traces --workers $(WORKERS)
+	$(PY) $(E02)/run.py --config $(E02)/config_cr_neg_log_w.yaml --results results_camera_ready_runs/neg_log_w --cache cache/traces --workers $(WORKERS)
+	$(PY) $(E02)/run.py --config $(E02)/config_cr_chance_adjusted.yaml --results results_camera_ready_runs/chance_adjusted --cache cache/traces --workers $(WORKERS)
+	$(PY) experiments/E05_calibration_sweep/run.py --config experiments/E05_calibration_sweep/config_cr_submission.yaml --results results_camera_ready_runs/calibration --cache cache/traces --workers $(WORKERS)
+	$(PY) scripts/matched_far_lead.py --cache cache/traces --hash 42b06532a0bfd139
 
 lint:
 	$(PY) -m ruff check geomherd geomherd_ext scripts tests

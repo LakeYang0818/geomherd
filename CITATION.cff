@@ -2,19 +2,19 @@
 # NOTE: authors/affiliations are intentionally placeholders — complete them for
 cff-version: 1.2.0
 message: "If you use this software, please cite the accompanying paper."
-title: "GeomHerd: A Forward-looking Herding Quantification via Ricci Flow Geometry on Agent Interactive Simulations"
+title: "Curvature Precedes Price: GeomHerd for Upstream Herding Detection on Agent-Interaction Graphs"
 authors:
   - family-names: "[LAST]"
     given-names: "[FIRST]"
     # affiliation: "[ORG — public repo only]"
 preferred-citation:
   type: article
-  title: "GeomHerd: A Forward-looking Herding Quantification via Ricci Flow Geometry on Agent Interactive Simulations"
+  title: "Curvature Precedes Price: GeomHerd for Upstream Herding Detection on Agent-Interaction Graphs"
   year: 2026
   identifiers:
     - type: other
       value: "arXiv:2605.11645"
       description: "arXiv preprint"
   url: "https://arxiv.org/abs/2605.11645"
-version: "1.0.0"
+version: "3.0.0"
 license: MIT

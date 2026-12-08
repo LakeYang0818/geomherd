@@ -162,6 +162,33 @@ def _agreement_cosine(A: np.ndarray, include_null: bool = False,
     return W
 
 
+def _agreement_chance_adjusted(A: np.ndarray, include_null: bool = False,
+                               null_action: int = 0) -> np.ndarray:
+    """Agreement frequency corrected for the agents' own action marginals.
+
+    Camera-ready control for the action-frequency confound: two independent
+    agents that both mostly hold agree often without coordinating. With
+    p_i(a) the share of the window agent i spent on action a, the chance rate is
+    e_ij = sum_a p_i(a) p_j(a) over the same actions the binary kernel counts,
+    and the weight is the Cohen-style excess (w_ij - e_ij) / (1 - e_ij),
+    clipped at zero so that sparsification keeps only above-chance pairs.
+    """
+    T, N = A.shape
+    W = _agreement_binary(A, include_null, null_action)
+    vals = np.unique(A)
+    if not include_null:
+        vals = vals[vals != null_action]
+    E = np.zeros((N, N), dtype=np.float64)
+    for v in vals:
+        p = (A == v).mean(axis=0)
+        E += np.outer(p, p)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        K = np.where(E < 1.0, (W - E) / (1.0 - E), 0.0)
+    K = np.clip(np.nan_to_num(K, nan=0.0), 0.0, 1.0)
+    np.fill_diagonal(K, 0.0)
+    return K
+
+
 def _sparsify(W: np.ndarray, cfg: AgentGraphConfig) -> np.ndarray:
     S = W.copy()
     mode = cfg.sparsification
@@ -198,6 +225,8 @@ def build_agent_graph(actions_window: np.ndarray, cfg: AgentGraphConfig) -> np.n
         W = _agreement_cosine_raw(A)
     elif cfg.edge_weight == "imitation":
         W = _agreement_imitation(A, cfg.null_action)
+    elif cfg.edge_weight == "chance_adjusted":
+        W = _agreement_chance_adjusted(A, cfg.include_null_action, cfg.null_action)
     else:
         W = _agreement_binary(A, cfg.include_null_action, cfg.null_action)
     return _sparsify(W, cfg)

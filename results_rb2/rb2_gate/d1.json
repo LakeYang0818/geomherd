@@ -1,7 +1,0 @@
-{
-  "available": true,
-  "median_within_trajectory_spearman": 0.9961722488038277,
-  "auroc_similarity": 0.5081380208333334,
-  "auroc_hop": 0.5143229166666666,
-  "abs_auroc_gap": 0.006184895833333259
-}

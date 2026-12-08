@@ -1,0 +1,86 @@
+\section{Experiments}
+\label{sec:results}
+
+\paragraph{Scope.} Every comparison here is within one generative process. The event $\tau^\star$ is itself a summary of the same actions, so a lead over $\tau^\star$ says that one functional of the action history crosses its threshold before another; it is not forecasting of an independent future quantity. The comparison that crosses an observation layer is against detectors built on returns, which the simulator generates downstream of the actions. We ask four questions. \textbf{(RQ1)}~Does the agent-graph score separate coordinating from non-coordinating runs before the event, and how does it compare with price-graph, flow and dispersion detectors at a matched false-alarm rate? \textbf{(RQ2)}~On the same event, does its alarm fire before price-side alarms? \textbf{(RQ3)}~What does it add beyond graph density, the action marginal and the order parameter itself? \textbf{(RQ4)}~Is it directionally consistent with CSAD?
+
+\subsection{Setup}
+\label{sec:setup}
+
+\paragraph{Substrate.} CWS~\citep{CividinoWestphalSornette2023} is a financial agent-based model in the Ising/O($n$) family: each of $N=\nAgents{}$ heterogeneous agents positions itself over $n_a=\nAssets{}$ assets under a private signal, the coupling-weighted average position of the others and idiosyncratic noise, and cleared trades move prices through linear impact. We sweep $\kappa/\kappa_c\in\kappaGrid{}$ with \seedsCWS{} seeds per level over $\horizon{}$ steps: \nTrajectories{} runs, \nSupercritical{} supercritical, of which \nEvents{} reach the event. Simulated returns show the stylised facts of \citet{cont2001empirical}.
+
+\paragraph{Detectors.} Price-graph detectors run on rolling return correlations of the $n_a$ assets: Ollivier--Ricci curvature on correlation distance~\citep{SandhuRicciFlow2016}, Ricci flow with surgery~\citep{Srinivasan2026} and a Laplacian-energy measure~\citep{HuangLapCSAD2023}; we add a co-exceedance proxy in the spirit of \citet{Jiang2023}, CSAD~\citep{ChangChengKhorana2000}, LSV~\citep{LSV1992}, the critical-slowing-down statistic~\citep{Scheffer2009} and action-agreement mutual information (AA-MI) adapted from \citet{Tessera2026}. The submitted version ran Forman curvature~\citep{Forman2003} and a mean Ollivier--Ricci curvature under the first two names; both are reported in the technical appendix and behave identically. Three \emph{controls} are not competitors: graph density, the collision probability of the action histogram (no graph), and a CUSUM on the order parameter $V_a$ itself (an oracle).
+
+\paragraph{Metrics.} AUROC (supercritical against subcritical) is computed on the maximum standardised CUSUM excursion. \emph{Whole run} uses every snapshot, post-event included, and measures regime separation; \emph{pre-event} uses only snapshots before $\tau^\star$, with a time-matched pseudo-cut for runs without an event, and is the early-warning statistic. For a matched false-alarm rate we set each detector's threshold on the subcritical runs with even seeds and score the odd seeds (realised FAR \mfFarMin--\mfFarMax{} at a budget of 0.10). Same-event leads use exact sign-flip tests with \nBoot{} bootstrap resamples for intervals.
+
+\subsection{Result 1: regime separation and matched false-alarm rate (RQ1)}
+\label{sec:rq1-result}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig2_money.pdf}
+  \caption{\textbf{(a)}~Pre-event AUROC (bars, 95\% CI) and whole-run AUROC (circles). Price-graph detectors separate the regimes only once the post-event price moves are scored. \textbf{(b)}~Same-event lead of the agent-graph alarm over the earliest price-side alarm, on runs where both fire before $\tau^\star$: the run quoted in the review discussion and its replication on the headline design.}
+  \label{fig:money}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Detector slate on the headline design. AUROC before the event and over the whole run, and recall at a held-out false-alarm budget of 0.10 (realised FAR \mfFarMin--\mfFarMax{}; $n=\mfNevents{}$ events, $\mfNneg{}$ subcritical runs). PG: price graph. $^\dagger$Scored in its declared direction (lower is alarming; Section~\ref{sec:rq3-result}).}
+\label{tab:slate}
+\input{auto/cr_slate_table}
+\end{table}
+
+Scored over the whole run, $\bar\kappa$ separates supercritical from subcritical runs at AUROC \aucKb{} (95\% CI~$\aucKbCI$). That score includes the post-event period, where the price-graph detectors also separate the regimes (\aucPriceMin--\aucPriceMax), so it is a statement about regimes, not early warning. Before the event, $\bar\kappa$ reaches \aucPreKb{} ($\aucPreKbCI$) while the price-graph detectors fall to \aucPrePriceMin--\aucPrePriceMax{} and CSAD, LSV and the slowing-down statistic stay near chance (Table~\ref{tab:slate}, Figure~\ref{fig:money}a). At a held-out false-alarm rate of 0.10, $\bar\kappa$ recalls \mfRecallKb{} of events ($\mfRecallKbCI$) against at most \mfRecallPriceMax{} for the price-graph detectors; its censored mean lead at that budget is \mfLeadKb{} steps against \mfLeadPriceMax{}. The operating point used for the paired tests below, $(k_\sigma,h_\sigma)=(\kRecall{},\hRecall{})$, does not control false alarms: it recalls \recallKb{} of events at a subcritical alarm rate of \farKb{}, a balanced accuracy of \baccKb{}, so we do not quote its lead (\leadKb{} steps) as an early-warning figure. The full operating-point sweep, precision, F1 and AUPRC are in the technical appendix. \textbf{RQ1}: the agent-graph score separates the regimes before the event where price-graph detectors do not, and recalls several times more events at the same false-alarm rate.
+
+\subsection{Result 2: same-event precedence across layers (RQ2)}
+\label{sec:rq2-result}
+
+For each supercritical run in which both the $\bar\kappa$ alarm and at least one price-side alarm (the earliest of the four price-graph and co-exceedance detectors) fire before $\tau^\star$, we take the difference of the two alarm times. On the run quoted in the review discussion, the agent-graph alarm comes first in \pairRebutFirst\% of $n=\pairRebutN{}$ paired runs, a median \pairRebutLag{} steps earlier (95\% CI~$\pairRebutCI$, sign-flip $p=\pairRebutP$). That run used $\kappa/\kappa_c\in\eTwelveGrid{}$ and $\Delta t=\eTwelveStride{}$; on the headline design the result replicates: \pairRepFirst\% of $n=\pairRepN{}$, median \pairRepLag{} steps ($\pairRepCI$, $p=\pairRepP$). The lead does not concentrate near the transition: per coupling level the median is \pairRepByKMin--\pairRepByKMax{} steps (technical appendix). The comparison is conditional on both alarms firing, so it measures relative timing given detection; Result~1 gives the unconditional view. \textbf{RQ2}: on the same event, the agent-graph alarm precedes the price side.
+
+\subsection{Result 3: what the edge statistic adds (RQ3)}
+\label{sec:rq3-result}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\caption{Controls and variants on the headline design (AUROC, pre-event / whole run) and same-event timing of the $\bar\kappa$ alarm against controls (median lead in steps, share of runs where $\bar\kappa$ fires first).}
+\label{tab:controls}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Variant or control} & \textbf{Pre-event} & \textbf{Whole run} \\
+\midrule
+$\bar\kappa$, $d=w$ (headline) & \aucPreKb & \aucKb \\
+$\bar\kappa$, hop metric & \aucPreHop & \aucHop \\
+$\bar\kappa$, $d=1-w$ & \aucPreOneMinusW & \aucOneMinusW \\
+$\bar\kappa$, $d=-\log w$ & \aucPreNegLogW & \aucNegLogW \\
+$\bar\kappa$, chance-adjusted edges & \aucPreChance & \aucChance \\
+Graph density & \aucPreDens & \aucDens \\
+Action collision (no graph) & \aucPreColl & \aucColl \\
+\midrule
+\textbf{Timing of the $\bar\kappa$ alarm vs.} & \textbf{Median} & \textbf{First} \\
+\midrule
+Graph density & \pairVsDensLag & \pairVsDensFirst\% \\
+Order-parameter oracle & \pairVsOracleLag & \pairVsOracleFirst\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Density.} Graph density separates the regimes at least as well as $\bar\kappa$ before the event (\aucPreDens{} against \aucPreKb{}) and at a matched false-alarm rate (recall \mfRecallDens{} against \mfRecallKb{}); the two pre-event scores correlate at \densCorr{}. Regressing the curvature score on density leaves a residual with AUROC \densResidAuc{}, and adding $\bar\kappa$ to density changes held-out AUROC by \densIncrement{}. A per-snapshot test with a fixed survival rule, run on a separate design (technical appendix), finds a small increment over density and other free graph statistics ($\Delta$AUROC~\snapDelta{}, $\snapDeltaCI$) and none over the action histogram ($\Delta$AUROC~\snapActDelta{}). We therefore claim no detection beyond density.
+
+\paragraph{Action marginal and oracle.} The collision probability of the action histogram, which uses no graph, matches $\bar\kappa$ (pre-event \aucPreColl{}), and the $\bar\kappa$ alarm does not precede a CUSUM on the order parameter (median \pairVsOracleLag{} steps; first in \pairVsOracleFirst\% of runs). On this substrate the edge statistic tracks how much agents agree rather than how their agreement is arranged.
+
+\paragraph{Metric and chance.} Replacing $d=w$ by the hop metric lowers pre-event AUROC from \aucPreKb{} to \aucPreHop{}; the variants $d=1-w$, $d=-\log w$ and chance-adjusted edges are in Table~\ref{tab:controls}. Of the sign-conditioned summaries, $\bar\kappa^{+}$ is weaker (pre-event \aucPreKpos{}) and $\beta_{-}$ falls as the graph densifies (calm-period slope \bmSlope{} against density, $R^2=\bmRsq{}$): it behaves as a sparsity statistic, not as a contagion channel, and we make no contagion claim. \textbf{RQ3}: the evidence supports the observation layer, not the geometry.
+
+\subsection{Result 4: consistency with CSAD (RQ4)}
+\label{sec:rq4-result}
+
+We estimate the augmented CCK regression
+\begin{equation}
+  \mathrm{CSAD}_t = \alpha + \gamma_1|R_{m,t}| + \gamma_2 R_{m,t}^2 + \gamma_3\,\bar\kappa(t) + \varepsilon_t
+  \label{eq:augmented-cck}
+\end{equation}
+per run with HAC standard errors. Across all \gammaThreeN{} runs the median $\hat\gamma_3$ is \gammaThreeMedian{} and the sign is negative in \gammaThreeFracNeg{} of them (exact binomial $p=\gammaThreeBinomP$ against one half), the direction of Table~\ref{tab:herding-mapping}. Both sides are driven by the same order parameter, so this is an association, not an identified channel. \textbf{RQ4}: $\bar\kappa$ moves against return dispersion.
+
+\paragraph{Ablation.} On an ablation tranche (\seedsAblation{} seeds per level; technical appendix) the whole-run AUROC is stable for $w_0\in\{0.15, 0.25, 0.35\}$ (\ablWFifteen, \ablHead, \ablWThirtyFive), the window $T_w\in\{50, 200\}$ (\ablTFifty, \ablTTwoHundred), the lazy-walk parameter and the transport solver (Sinkhorn: $\Delta=\ablSinkhornDelta$), and collapses for $w_0=0.50$ (\ablWFifty) and $k$-NN sparsification (\ablKnn) while density stays above 0.95: the signal needs a dense agreement graph. A one-hot cosine edge weight equals binary agreement by construction; the cosine ablation in the submitted version used raw integer action codes and is withdrawn.

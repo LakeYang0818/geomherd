@@ -1,0 +1,11 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Herding measurement and the observability gap.}
+Classical herding measures are aggregate statistics on the trading track, such as the LSV imbalance~\citep{LSV1992}, or on the return track, such as CSAD~\citep{ChangChengKhorana2000}. Agent-level action sequences are rarely observable in real markets, so upstream signals are testable mainly on simulators with transparent agent ecosystems, including recent LLM-driven ones~\citep{TwinMarket2025,FCLAgent2025}, and on public order flow.
+
+\paragraph{Discrete curvature on graphs.}
+Ollivier~\citep{Ollivier2009} and Forman~\citep{Forman2003} curvature have been applied to financial networks to detect fragility and crashes~\citep{SandhuRicciFlow2016,SamalRicci2021,Jiang2023}, almost always on price-correlation graphs and aggregated into one global scalar. Their sign is read as community versus bridge structure~\citep{Sia2019,Ni2019} and, in graph learning, as a diagnostic of over-smoothing and over-squashing~\citep{Nguyen2023ORC}; these readings assume a metric ground space. We apply the transport construction to the agent-action graph with a non-metric edge length and report metric-consistent variants beside it.
+
+\paragraph{Early-warning signals.}
+Traditional early-warning signals rely on rising variance or autocorrelation~\citep{Scheffer2009,Bury2021}, and topological approaches~\citep{TopologicalEWS2025} remain largely descriptive. We evaluate the agent-graph score with one-sided CUSUM detectors~\citep{Page1954} at matched false-alarm rates, the standard comparison for change detectors.
