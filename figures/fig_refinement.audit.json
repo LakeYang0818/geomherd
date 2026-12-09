@@ -1,0 +1,14 @@
+{
+  "file": "figures/fig_refinement.png",
+  "effective_ppi": 577.3,
+  "smallest_text_pt_estimate": 11.43,
+  "text_ok_9pt": true,
+  "dpi_ok_300": true,
+  "low_contrast_colours": [],
+  "contrast_ok_4.5": true,
+  "tone_ladder_spread": 176.0,
+  "tone_levels_present": 8,
+  "grayscale_spread_chromatic_only": 26.2,
+  "grayscale_ok": true,
+  "PASS": true
+}

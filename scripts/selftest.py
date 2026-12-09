@@ -33,10 +33,15 @@ def _params(fn):
     return None
 
 
+<<<<<<< HEAD
 def _fallback(patterns=None) -> int:
     files = sorted(ROOT.glob("tests/**/test_*.py"))
     if patterns:
         files = [f for f in files if any(pat in f.as_posix() for pat in patterns)]
+=======
+def _fallback() -> int:
+    files = sorted(ROOT.glob("tests/**/test_*.py"))
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
     passed = failed = skipped = 0
     failures = []
     for f in files:
@@ -44,9 +49,14 @@ def _fallback(patterns=None) -> int:
         try:
             mod = importlib.import_module(mod_name)
         except BaseException as exc:  # noqa: BLE001
+<<<<<<< HEAD
             if type(exc).__name__ == "Skipped" or (
                     isinstance(exc, ModuleNotFoundError) and exc.name == "pytest"):
                 skipped += 1          # module needs pytest itself; run it under pytest
+=======
+            if type(exc).__name__ == "Skipped":
+                skipped += 1
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
                 continue
             failed += 1
             failures.append((mod_name, traceback.format_exc()))
@@ -79,9 +89,12 @@ def _fallback(patterns=None) -> int:
 
 
 def main() -> int:
+<<<<<<< HEAD
     patterns = sys.argv[1:]          # optional substrings selecting test files
     if patterns:
         return _fallback(patterns)
+=======
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
     rc = _with_pytest()
     return _fallback() if rc is None else rc
 

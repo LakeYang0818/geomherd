@@ -17,8 +17,11 @@ denominator, which makes ``frac_direct_is_shortest`` equal 1 by construction:
 
     "hop"       unit edge lengths; the lazy walk is still weighted by w
     "inverse"   length 1/w, so strong agreement is a SHORT edge
+<<<<<<< HEAD
     "one_minus_w"  length 1 - w (camera-ready metric comparison)
     "neg_log_w"    length -log w (camera-ready metric comparison)
+=======
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
     "custom"    lengths passed to ``compute(W, L=...)`` (used by the
                 correlation-distance baseline of Sandhu et al.)
 """
@@ -51,6 +54,7 @@ __all__ = [
 ]
 
 
+<<<<<<< HEAD
 #: Ground metrics accepted by OllivierRicciCurvature.
 METRICS = ("similarity", "hop", "inverse", "one_minus_w", "neg_log_w", "custom")
 #: Floor for metric edge lengths: 1 - w and -log w vanish on a perfect-agreement
@@ -58,6 +62,8 @@ METRICS = ("similarity", "hop", "inverse", "one_minus_w", "neg_log_w", "custom")
 _MIN_LENGTH = 1e-6
 
 
+=======
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
 @dataclass
 class OllivierRicciCurvature:
     """Edge curvature of a weighted adjacency matrix.
@@ -71,8 +77,12 @@ class OllivierRicciCurvature:
     sinkhorn_reg: float = 0.1
     sinkhorn_max_iter: int = 200
     backend: TransportBackend | None = None
+<<<<<<< HEAD
     #: "similarity" (legacy, d = w) | "hop" | "inverse" | "one_minus_w" |
     #: "neg_log_w" | "custom"
+=======
+    #: "similarity" (legacy, d = w) | "hop" | "inverse" | "custom"
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
     metric: str = "similarity"
 
     def __post_init__(self) -> None:
@@ -80,7 +90,11 @@ class OllivierRicciCurvature:
             self.backend = make_backend(self.method, self.sinkhorn_reg, self.sinkhorn_max_iter)
         if not 0.0 <= self.alpha < 1.0:
             raise ValueError("alpha must be in [0, 1)")
+<<<<<<< HEAD
         if self.metric not in METRICS:
+=======
+        if self.metric not in ("similarity", "hop", "inverse", "custom"):
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
             raise ValueError(f"unknown metric {self.metric!r}")
 
     def lengths(self, W: np.ndarray, L: np.ndarray | None = None) -> np.ndarray:
@@ -97,11 +111,14 @@ class OllivierRicciCurvature:
         if self.metric == "inverse":
             with np.errstate(divide="ignore"):
                 return np.where(sup, 1.0 / np.where(sup, W, 1.0), 0.0)
+<<<<<<< HEAD
         if self.metric == "one_minus_w":
             return np.where(sup, np.maximum(1.0 - W, _MIN_LENGTH), 0.0)
         if self.metric == "neg_log_w":
             with np.errstate(divide="ignore"):
                 return np.where(sup, np.maximum(-np.log(np.where(sup, W, 1.0)), _MIN_LENGTH), 0.0)
+=======
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
         return W  # legacy: similarity is the length
 
     def _denominators(self, W: np.ndarray, D: np.ndarray) -> np.ndarray:

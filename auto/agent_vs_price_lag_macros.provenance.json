@@ -1,0 +1,19 @@
+{
+  "source": "scripts/emit_paper_macros.py::agent_vs_price_lag_macros",
+  "git": "4622315",
+  "utc": "2026-09-14T19:34:44.491892+00:00",
+  "macros": {
+    "agentLeadPriceSteps": "30.000",
+    "agentLeadPriceCI": "[20,\\,40]\\xspace",
+    "agentLeadPriceNPairs": "108",
+    "agentLeadPriceFracFirst": "0.602",
+    "agentLeadPriceP": "\\ensuremath{<10^{-3}}\\xspace"
+  },
+  "raw": {
+    "agentLeadPriceSteps": "30",
+    "agentLeadPriceCI": "[20,\\,40]\\xspace",
+    "agentLeadPriceNPairs": "108",
+    "agentLeadPriceFracFirst": "0.6018518518518519",
+    "agentLeadPriceP": "\\ensuremath{<10^{-3}}\\xspace"
+  }
+}

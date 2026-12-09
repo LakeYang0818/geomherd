@@ -123,9 +123,13 @@ condensed_py_sh_yaml.txt
 
 # Per-experiment acceptance stubs (local / CI-generated; do not push)
 /experiments/**/expected_results.json
+<<<<<<< HEAD
 
 # LaTeX build outputs
 paper/*.aux
 paper/*.log
 paper/*.out
 paper/*.blg
+=======
+results_rb1/
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f

@@ -242,10 +242,15 @@ class ExperimentConfig:
         if self.substrate.event_kind != "global" and \
                 (self.substrate.extra or {}).get("topology", "meanfield") != "block":
             errs.append("a local event_kind needs substrate.extra.topology: block")
+<<<<<<< HEAD
         if a.curvature.consistent_metric not in ("none", "hop", "inverse",
                                                  "one_minus_w", "neg_log_w"):
             errs.append("curvature.consistent_metric must be 'none', 'hop', 'inverse', "
                         "'one_minus_w' or 'neg_log_w'")
+=======
+        if a.curvature.consistent_metric not in ("none", "hop", "inverse"):
+            errs.append("curvature.consistent_metric must be 'none', 'hop' or 'inverse'")
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
         if a.ricci_flow.curvature not in ("orc", "afr3"):
             errs.append("ricci_flow.curvature must be 'orc' or 'afr3'")
         if a.agent_graph.min_component < 2:

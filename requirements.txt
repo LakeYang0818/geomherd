@@ -4,5 +4,8 @@ scipy>=1.11
 pandas>=2.0
 pyyaml>=6.0
 networkx>=3.0
+<<<<<<< HEAD
 scikit-learn>=1.3
+=======
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
 POT>=0.9

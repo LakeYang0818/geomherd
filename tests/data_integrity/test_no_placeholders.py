@@ -75,6 +75,7 @@ def test_emitted_macros_have_provenance():
         f"cannot verify provenance for macros that are not there.")
     tex = sorted(auto.glob("*.tex"))
     assert tex, f"{auto.relative_to(ROOT)} contains no .tex macro files"
+<<<<<<< HEAD
     sources = auto / "SOURCES.json"
     if sources.exists():
         # The camera-ready emitter (scripts/emit_camera_ready.py) writes one record
@@ -93,6 +94,8 @@ def test_emitted_macros_have_provenance():
         assert not stale, (f"{len(stale)} macro source file(s) missing or changed since "
                            f"emission: {stale}. Rerun scripts/emit_camera_ready.py.")
         return
+=======
+>>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
     missing = [t.name for t in tex if not t.with_suffix(".provenance.json").exists()]
     assert not missing, (
         f"{len(missing)} of {len(tex)} macro file(s) have no provenance sidecar: "

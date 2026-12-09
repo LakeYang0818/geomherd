@@ -1,0 +1,257 @@
+{
+  "id": "rb2",
+  "title": "rb2: does curvature carry information where the interaction network has structure?",
+  "status": "DRAFT until scripts/rebuild_rb2.py --lock is run on a clean, committed tree",
+  "schema_version": "rb2",
+  "depends_on": {
+    "rb1": "results_rb1 must be FROZEN: rb1 is the mean-field null case and is not re-run"
+  },
+  "designs": {
+    "contagion": {
+      "_why": "Imitation on a 4-community network (96 agents). Every run is seeded, so the label is whether herding actually crosses to a second community (about 41% of runs), not whether a run was seeded.",
+      "substrate.name": "cws",
+      "substrate.n_agents": 96,
+      "substrate.n_assets": 4,
+      "substrate.horizon": 1200,
+      "substrate.sweep_param": "kappa_ratio",
+      "substrate.sweep_values": [
+        0.6
+      ],
+      "substrate.n_seeds": 160,
+      "substrate.theta_event": 0.7,
+      "substrate.event_kind": "spread",
+      "substrate.extra": {
+        "topology": "block",
+        "n_blocks": 4,
+        "p_in": 0.5,
+        "p_out": 0.005,
+        "imitation_rate": 0.03,
+        "imitation_weight": 1.0,
+        "proposal_scale": 0.2,
+        "seed_block": 0,
+        "seed_asset": 0,
+        "seed_strength": 3.0,
+        "seed_time": 300,
+        "n_fund": 4
+      },
+      "alarm_rule.snap_every": 20,
+      "alarm_rule.agent_graph.window": 100,
+      "alarm_rule.agent_graph.threshold": 0.25,
+      "alarm_rule.agent_graph.edge_weight": "binary",
+      "alarm_rule.curvature.consistent_metric": "hop",
+      "alarm_rule.cusum.baseline_window": 8
+    }
+  },
+  "experiments": {
+    "E23_contagion_spread": "contagion"
+  },
+  "design_file": "prereg/rb2_design.json",
+  "run_options": {
+    "confirm_seeds": 32,
+    "confirm_seed_offset": 20000,
+    "probe_seeds": 12,
+    "probe_window": 100,
+    "probe_stride": 50
+  },
+  "evaluation": {
+    "calibration_split": "seeds with seed % 2 == 0 set every threshold; odd seeds are scored",
+    "far_budgets": [
+      0.05,
+      0.1,
+      0.2,
+      0.25
+    ],
+    "label": "event",
+    "baseline_steps": 160,
+    "alarm_statistic": "cusum",
+    "k_sigma": 0.5,
+    "lead_metric": "censored_mean_lead_steps",
+    "bootstrap": 300,
+    "n_folds": 10,
+    "boot_folds": 5,
+    "block_threshold": 0.95,
+    "alpha": 0.05,
+    "min_delta_t": 3.0,
+    "seed": 0
+  },
+  "families": {
+    "agent_layer": [
+      "kappa_bar",
+      "kappa_bar_hop",
+      "kappa_pos_mass",
+      "beta_minus",
+      "kappa_neg_mean",
+      "density",
+      "act_collision",
+      "act_entropy",
+      "act_top_share",
+      "act_switch_rate"
+    ],
+    "geometry": [
+      "kappa_bar",
+      "kappa_bar_hop",
+      "kappa_pos_mass",
+      "beta_minus",
+      "kappa_neg_mean"
+    ],
+    "action_free": [
+      "density",
+      "act_collision",
+      "act_entropy",
+      "act_top_share",
+      "act_switch_rate"
+    ],
+    "price_graph": [
+      "sandhu",
+      "srinivasan",
+      "lap_csad",
+      "jiang"
+    ],
+    "curvature_channels": [
+      "kappa_bar",
+      "kappa_pos_mean",
+      "kappa_pos_mass",
+      "kappa_neg_mean",
+      "kappa_neg_mass",
+      "beta_minus",
+      "kappa_bar_hop"
+    ],
+    "controls_struct": [
+      "density",
+      "n_components",
+      "largest_component_frac",
+      "dyad_node_share",
+      "dyad_edge_share"
+    ],
+    "controls_action": [
+      "act_collision",
+      "act_entropy",
+      "act_top_share",
+      "act_switch_rate"
+    ],
+    "oracle": "block_order_second"
+  },
+  "hypotheses": [
+    {
+      "id": "P0",
+      "claim": "The design re-confirms on seeds never used: the graph sees the communities and herding crosses in a balanced share of runs.",
+      "kind": "design_confirm",
+      "source": "design_confirm/design_confirm.json",
+      "min_recovery": 0.7,
+      "spread_range": [
+        0.25,
+        0.75
+      ],
+      "min_runway": 0.7,
+      "prediction": "holds",
+      "readings": {
+        "holds": "The substrate can express the logic; P1 to P7 are interpretable.",
+        "fails": "The substrate cannot express the logic on fresh seeds. Report it; P1 to P7 are not interpretable."
+      }
+    },
+    {
+      "id": "P1",
+      "claim": "Identifiability: curvature is a function of the action histogram in mean field and not with communities.",
+      "kind": "r2_gap",
+      "source": "probe/summary.json",
+      "channel": "kappa_bar",
+      "min_meanfield_r2": 0.98,
+      "min_gap": 0.03,
+      "prediction": "holds",
+      "readings": {
+        "holds": "Geometry has room exactly where structure exists, as the corrected logic says.",
+        "fails": "Even with communities, curvature is (almost) a function of the action histogram: the logic's premise fails on this substrate."
+      }
+    },
+    {
+      "id": "P2",
+      "claim": "What curvature carries beyond the histogram is about the communities.",
+      "kind": "residual_corr",
+      "source": "probe/summary.json",
+      "channel": "kappa_bar",
+      "min_abs_corr": 0.2,
+      "prediction": "holds",
+      "readings": {
+        "holds": "The extra information tracks how unevenly the communities have aligned.",
+        "fails": "Whatever curvature carries beyond the histogram is not about the communities."
+      }
+    },
+    {
+      "id": "P3",
+      "claim": "Sign reading: negatively curved edges are over-represented between communities.",
+      "kind": "enrichment",
+      "source": "probe/summary.json",
+      "min_ratio": 1.1,
+      "prediction": "holds",
+      "readings": {
+        "holds": "Negative curvature marks between-community agreement, as the clique/bridge reading says.",
+        "fails": "The sign of curvature does not separate within- from between-community edges here."
+      }
+    },
+    {
+      "id": "P4",
+      "claim": "Before herding crosses communities, curvature adds to the graph-free action statistics.",
+      "kind": "sufficiency_survivors",
+      "source": "rb2_gate/sufficiency_action.csv",
+      "min_survivors": 1,
+      "prediction": "holds",
+      "readings": {
+        "holds": "The core claim of the corrected logic: geometry carries contagion information the action histogram does not. Name the channels.",
+        "fails": "Even on a modular imitation network, curvature adds nothing to the action histogram for the contagion target."
+      }
+    },
+    {
+      "id": "P5",
+      "claim": "As an alarm, the geometry family beats the graph-free action family at held-out matched FAR.",
+      "kind": "frontier_wins",
+      "source": "rb2_gate/frontier_heldout.csv",
+      "ours": "geometry",
+      "theirs": "action_free",
+      "min_budgets": 3,
+      "prediction": "holds",
+      "readings": {
+        "holds": "Geometry is the better contagion alarm, not just a carrier of extra information.",
+        "fails": "Any extra information does not make curvature the better alarm; density or the histogram is at least as good."
+      }
+    },
+    {
+      "id": "P6",
+      "claim": "Curvature beats the privileged community oracle (second-most-aligned community).",
+      "kind": "oracle",
+      "source": "rb2_gate/frontier_heldout.csv",
+      "signal": "kappa_bar",
+      "oracle": "block_order_second",
+      "min_budgets": 3,
+      "prediction": "fails",
+      "readings": {
+        "holds": "Curvature anticipates the crossing earlier than the true community alignment does.",
+        "fails": "The oracle, which knows the communities, stays ahead; the gap is what behaviour alone cannot see."
+      }
+    },
+    {
+      "id": "P7",
+      "claim": "The action layer beats the price graph on the contagion target (C1 on a new target).",
+      "kind": "frontier_wins",
+      "source": "rb2_gate/frontier_heldout.csv",
+      "ours": "agent_layer",
+      "theirs": "price_graph",
+      "min_budgets": 3,
+      "prediction": "holds",
+      "readings": {
+        "holds": "The substrate pivot replicates on the contagion target.",
+        "fails": "On the contagion target the price graph keeps up with the action layer."
+      }
+    }
+  ],
+  "decision": {
+    "paper": "If P0 holds: P1 to P5 decide whether the paper's geometry claim is positive (P1 and P4 hold) or the mechanism-explained negative of rb1 extends to structured populations (P1 or P4 fails).",
+    "stop_rule": "One locked run. Crashes may be fixed and resumed; any rerun is logged with its reason and reported."
+  },
+  "not_permitted": [
+    "editing this file or prereg/rb2_design.json after the lock",
+    "changing the design, budgets, families, the calibration split or any threshold after seeing an rb2 result",
+    "dropping a channel or comparator from a family after seeing its value",
+    "re-running with different seeds to move a hypothesis across its threshold",
+    "quoting an rb1 number as an rb2 result, or an rb2 number for the mean-field case"
+  ]
+}

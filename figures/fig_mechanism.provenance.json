@@ -1,0 +1,14 @@
+{
+  "figure": "fig_mechanism",
+  "utc": "2026-09-14T19:18:48.217492+00:00",
+  "git": "4622315",
+  "sources": [
+    {
+      "path": "results/wo6/mechanism_orientation.csv",
+      "exists": true,
+      "sha256_16": "6a39cce2e101b789",
+      "bytes": 4249
+    }
+  ],
+  "note": "hatched bars are channels whose measured direction contradicts the direction previously declared"
+}

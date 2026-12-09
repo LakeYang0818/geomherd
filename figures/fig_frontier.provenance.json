@@ -1,0 +1,14 @@
+{
+  "figure": "fig_frontier",
+  "utc": "2026-09-14T19:18:45.781489+00:00",
+  "git": "4622315",
+  "sources": [
+    {
+      "path": "results/wo6/frontier.csv",
+      "exists": true,
+      "sha256_16": "b9fd648aeeaeea7f",
+      "bytes": 24935
+    }
+  ],
+  "note": "best signal per family at each budget; family map from geomherd.evaluation.slate.family_of"
+}
