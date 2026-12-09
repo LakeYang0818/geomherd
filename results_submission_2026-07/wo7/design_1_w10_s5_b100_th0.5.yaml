@@ -1,7 +1,0 @@
-# runway: dead time 110 steps (10 window + 100 baseline)
-substrate:
-  theta_event: 0.5
-alarm_rule:
-  snap_every: 5
-  agent_graph:
-    window: 10

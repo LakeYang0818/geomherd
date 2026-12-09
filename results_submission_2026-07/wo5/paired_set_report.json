@@ -1,9 +1,0 @@
-{
-  "label": "event",
-  "n_traces": 800,
-  "n_eligible": 419,
-  "n_label_positive": 419,
-  "max_possible_paired_n": 419,
-  "checks": [],
-  "violations": []
-}

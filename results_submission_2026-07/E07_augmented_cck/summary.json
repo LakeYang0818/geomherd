@@ -1,8 +1,0 @@
-{
-  "experiment_id": "E07_augmented_cck",
-  "gamma3_median": -0.0002604573059049816,
-  "frac_negative": 0.67,
-  "beta2_median": 6.031029152854478,
-  "n_seeds": 400,
-  "note": "sign-consistency of gamma3, not a per-seed hypothesis test"
-}

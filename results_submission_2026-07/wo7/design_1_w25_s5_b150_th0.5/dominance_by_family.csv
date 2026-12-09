@@ -1,5 +1,0 @@
-budget,ours,ours_value,best_struct,best_struct_signal,beats_struct,best_price,best_price_signal,beats_price,best_flow,best_flow_signal,beats_flow
-0.05,kappa_neg_mass,6.5393794749403344,12.744630071599046,largest_component_frac,False,7.4463007159904535,csad_cck,False,5.68019093078759,neck_margin,True
-0.1,kappa_neg_mass,15.131264916467781,18.042959427207638,density,False,11.16945107398568,csad_cck,True,12.69689737470167,neck_margin,True
-0.2,kappa_neg_mass,29.451073985680193,36.085918854415276,density,False,23.293556085918855,csad_cck,True,19.331742243436754,tau_sing,True
-0.25,kappa_neg_mass,40.0,44.48687350835322,density,False,28.305489260143197,csad_cck,True,32.124105011933175,tau_sing,True

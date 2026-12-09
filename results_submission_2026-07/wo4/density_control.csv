@@ -1,6 +1,0 @@
-signal,density,n_scored,auroc_density_only,auroc_density_plus_curvature,delta_auc,curvature_earns_its_place,note
-kappa_pos_mean,density,400,0.836624459853281,0.830268314742237,-0.006356145111044098,False,out-of-fold by seed block; no in-fold number is returned
-kappa_pos_mass,density,400,0.836624459853281,0.8493367500753694,0.012712290222088307,True,out-of-fold by seed block; no in-fold number is returned
-beta_minus,density,400,0.836624459853281,0.9140036177268617,0.07737915787358063,True,out-of-fold by seed block; no in-fold number is returned
-kappa_neg_mean,density,400,0.836624459853281,0.8469751783740328,0.010350718520751756,True,out-of-fold by seed block; no in-fold number is returned
-kappa_pos_mean_guarded,density,400,0.836624459853281,0.8302431916390313,-0.00638126821424978,False,out-of-fold by seed block; no in-fold number is returned
