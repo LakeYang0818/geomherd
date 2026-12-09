@@ -1,0 +1,43 @@
+{
+  "experiment_id": "E21_negative_control",
+  "rows": [
+    {
+      "null": "temporal",
+      "signal": "kappa_bar",
+      "auroc_real": 0.941953125,
+      "auroc_null": 0.40682291666666665,
+      "passes": true
+    },
+    {
+      "null": "temporal",
+      "signal": "density",
+      "auroc_real": 0.9859114583333334,
+      "auroc_null": 0.3569791666666667,
+      "passes": true
+    },
+    {
+      "null": "pairing",
+      "signal": "kappa_bar",
+      "auroc_real": 0.9358333333333333,
+      "auroc_null": 0.5848958333333333,
+      "n_trajectories": 200,
+      "passes": true
+    },
+    {
+      "null": "pairing",
+      "signal": "kappa_pos_mean",
+      "auroc_real": 0.7052083333333333,
+      "auroc_null": 0.5878125,
+      "n_trajectories": 200,
+      "passes": true
+    },
+    {
+      "null": "pairing",
+      "signal": "density",
+      "auroc_real": 0.9833333333333333,
+      "auroc_null": 0.5666666666666667,
+      "n_trajectories": 200,
+      "passes": true
+    }
+  ]
+}

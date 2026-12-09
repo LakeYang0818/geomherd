@@ -1,0 +1,10 @@
+ours,other,budget,n_eligible,recall_ours,recall_other,n_paired,cofire_bound,mean_advantage_steps,median_advantage_steps,p_raw,p_floor,p_holm,reachable,n_exceeds_bound
+kappa_pos_mean,srinivasan,0.1,214,0.02336448598130841,0.009345794392523364,1,1,100.0,100.0,1.0,1.0,1.0,False,False
+kappa_pos_mean,sandhu,0.1,214,0.02336448598130841,0.009345794392523364,1,1,100.0,100.0,1.0,1.0,1.0,False,False
+kappa_pos_mean,lap_csad,0.1,214,0.02336448598130841,0.0,0,0,,,,,,False,False
+kappa_pos_mean,jiang,0.1,214,0.02336448598130841,0.018691588785046728,0,3,,,,,,False,False
+kappa_pos_mean,csad_cck,0.1,214,0.02336448598130841,0.018691588785046728,0,3,,,,,,False,False
+kappa_pos_mean,lsv,0.1,214,0.02336448598130841,0.028037383177570093,1,5,20.0,20.0,1.0,1.0,1.0,False,False
+kappa_pos_mean,aa_mi,0.1,214,0.02336448598130841,0.0,0,0,,,,,,False,False
+kappa_pos_mean,veff,0.1,214,0.02336448598130841,0.009345794392523364,0,1,,,,,,False,False
+kappa_pos_mean,density,0.1,214,0.02336448598130841,0.04205607476635514,2,5,10.0,10.0,1.0,0.5,1.0,False,False

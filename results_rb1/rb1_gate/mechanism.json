@@ -1,0 +1,10 @@
+{
+  "signal": "beta_minus",
+  "slope": -0.27858688304845014,
+  "r2": 0.019802458063232997,
+  "sign_consistency": 0.27,
+  "n_points": 12000,
+  "determined": false,
+  "implied_higher_is_alarm": null,
+  "verdict": "UNDETERMINED"
+}

@@ -1,0 +1,131 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.coverage
+.coverage.*
+htmlcov/
+
+# Environments (dot-venv variants: .venv, .venv-patchtest, …)
+.venv*/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+.cursorignore
+
+# Local-only markdown scratch (handoff notes, todo lists, ad-hoc drafts).
+# Long-form docs under docs/*.md are not committed (maintainer local copies).
+# Per-experiment READMEs stay on disk but are not pushed (local maintainer copies).
+/docs/*.md
+/experiments/**/README.md
+HANDOFF*.md
+NOTES*.md
+TODO*.md
+*.local.md
+full_*.txt
+*.swp
+*.swo
+.DS_Store
+
+# LLM kickstart / snapshot dumps (not build artefacts)
+code_directory_files.txt
+condensed_geomherd_code.txt
+
+
+
+# One-off PDF build (fpdf2 vendor dir)
+golden/_pdfdeps/
+
+# Project artifacts (v34d layout)
+/results/
+/cache/
+/data/abm_corpus.npz
+/data/*.npz
+/data/*.parquet
+
+.cache/
+*.log
+
+# # Local paper snapshot (not the canonical paper/ tree)
+# paper backup/
+
+# One-off cleanup / migration scratch space
+.cleanup_tmp/
+
+# # LaTeX build outputs (compile paper/main.tex locally; regenerated every build)
+# paper/*.aux
+# paper/*.out
+# paper/*.toc
+# paper/*.lof
+# paper/*.lot
+# paper/*.bbl
+# paper/*.blg
+# paper/*.synctex.gz
+# paper/*.fdb_latexmk
+# paper/*.fls
+# paper/*.bcf
+# paper/*.run.xml
+# paper/main.pdf
+
+wandb/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+
+# Notebooks
+.ipynb_checkpoints/
+*.ipynb
+
+# Distribution
+*.tar.gz
+*.zip
+
+# Generated source bundle (python condense_sources.py)
+condensed_py_sh_yaml.txt
+
+# -----------------------------------------------------------------------------
+# public branch: keep Git tracking scoped (avoid re-adding local-only trees)
+# -----------------------------------------------------------------------------
+# Big or local-only top-level trees (still browseable on disk; just not pushed).
+# NOTE: The legacy capital-G `GeomHerd/` tree was archived under
+# archive/legacy_GeomHerd/ during the v34d refactor; do NOT re-add a
+# `/GeomHerd/` rule here -- on case-insensitive filesystems (macOS APFS) it
+# would also ignore the new lowercase `geomherd/` package.
+/archive/
+/cloud/
+/golden/
+/.env.example
+
+# Internal-only ops scripts (EC2 launch, smoke-pack, verify, legacy migration).
+# The public-facing entry point is the top-level run.sh; orchestration/ is
+# kept locally for maintainers but never pushed.
+/orchestration/
+
+# Per-experiment generated artefacts
+/experiments/**/results/
+/experiments/**/_logs_*/
+/experiments/**/cache/
+
+# Per-experiment acceptance stubs (local / CI-generated; do not push)
+/experiments/**/expected_results.json
+
+# LaTeX build outputs
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.blg

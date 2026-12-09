@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geomherd"
+version = "3.0.0"
+description = "Agent-graph geometry for herding detection, and the audit layer that tests it"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Lake Yang"}, {name = "Junwei Su"}, {name = "Jingfeng Zeng"},
+           {name = "Wenhao Lu"}, {name = "Xingzhi Qian"}, {name = "Weitong Zhang"},
+           {name = "Chuan Wu"}, {name = "Dunhong Jin"}]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.11",
+    "pandas>=2.0",
+    "pyyaml>=6.0",
+    "networkx>=3.0",
+    "scikit-learn>=1.3",
+]
+
+[project.urls]
+Repository = "https://github.com/LakeYang0818/geom-herd-traders"
+Paper = "https://arxiv.org/abs/2605.11645"
+
+[project.optional-dependencies]
+fast = ["POT>=0.9"]          # exact optimal transport, much faster than the scipy fallback
+figures = ["matplotlib>=3.7"]
+dev = ["pytest>=7.4", "ruff>=0.4"]
+
+[tool.setuptools.packages.find]
+include = ["geomherd*", "geomherd_ext*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: long-running tests"]

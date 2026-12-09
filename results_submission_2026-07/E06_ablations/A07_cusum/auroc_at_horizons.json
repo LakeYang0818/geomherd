@@ -1,0 +1,46 @@
+{
+  "cws": {
+    "horizon_4": {
+      "auroc": NaN,
+      "ci_lower": NaN,
+      "ci_upper": NaN,
+      "n_pos": 0,
+      "n_neg": 150
+    },
+    "horizon_8": {
+      "auroc": NaN,
+      "ci_lower": NaN,
+      "ci_upper": NaN,
+      "n_pos": 0,
+      "n_neg": 150
+    },
+    "horizon_12": {
+      "auroc": NaN,
+      "ci_lower": NaN,
+      "ci_upper": NaN,
+      "n_pos": 0,
+      "n_neg": 150
+    },
+    "horizon_16": {
+      "auroc": NaN,
+      "ci_lower": NaN,
+      "ci_upper": NaN,
+      "n_pos": 0,
+      "n_neg": 150
+    },
+    "horizon_20": {
+      "auroc": NaN,
+      "ci_lower": NaN,
+      "ci_upper": NaN,
+      "n_pos": 0,
+      "n_neg": 150
+    },
+    "horizon_24": {
+      "auroc": 0.959731543624161,
+      "ci_lower": 0.9256756756756757,
+      "ci_upper": 0.9865771812080537,
+      "n_pos": 1,
+      "n_neg": 149
+    }
+  }
+}

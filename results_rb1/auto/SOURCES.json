@@ -1,0 +1,12 @@
+{
+  "results_root": "results_rb1",
+  "files": {
+    "E01_lead_time_cws/summary.json": "76f181a36228980dfd69952e54662ae09387224b621dc9ea7e3be333e8b5c28b",
+    "E02_lead_time_cws_recall/summary.json": "3c876518c773a2d91d375b9ec83c5b272d88c49e13a8f24f2f064ff21a6171d6",
+    "E02_lead_time_cws_recall/config_used.yaml": "cff372c3965da952590d75f46326b3e19d31b359e606af9c8bc4bc67a9293d7d",
+    "E06_ablations/summary.json": "435009801cebdb1fcd30ad643adc1e5a6e8514d80ca61636f244387eae05c474",
+    "E07_augmented_cck/summary.json": "87dc3896d8c13ef829081759ab5e0b1e2320e7fb0edaefd67885d1d0ac1a3705",
+    "E09_beta_minus_contagion/summary.json": "06f8aceb8aa6aea2273f08b6b68a449f05a53f1529060e2cc246034fa8d00394",
+    "E12_agent_vs_price_lag/summary.json": "fe8ed74837ebe72a602433f8379be289a23df91ae42f0658bb24735bb768d2bf"
+  }
+}

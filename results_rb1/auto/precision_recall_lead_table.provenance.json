@@ -1,0 +1,5 @@
+{
+  "source": "scripts/emit_paper_macros.py::write_tables",
+  "experiment": "E01_lead_time_cws",
+  "utc": "2026-10-23T05:40:04.884847+00:00"
+}

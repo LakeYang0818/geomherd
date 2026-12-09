@@ -1,0 +1,186 @@
+{
+  "experiment_id": "E12_agent_vs_price_lag",
+  "operating_points": {
+    "precision": {
+      "kappa_bar": {
+        "n_paired": 13,
+        "median_lag": -55.0,
+        "ci_lo": -140.0,
+        "ci_hi": -15.0,
+        "frac_agent_first": 0.15384615384615385,
+        "p_value": 0.485107421875,
+        "price_signals_used": [
+          "srinivasan",
+          "lap_csad",
+          "jiang"
+        ],
+        "filters": {
+          "supercritical_only": true,
+          "require_event": true,
+          "require_pre_event": true
+        },
+        "reportable": true,
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 103,
+          "n_dropped_post_event": 90,
+          "n_paired": 13,
+          "cofire_bound": 213,
+          "bound_violated": false
+        }
+      },
+      "kappa_pos_mean": {
+        "n_paired": 5,
+        "median_lag": -85.0,
+        "ci_lo": -375.0,
+        "ci_hi": 55.0,
+        "frac_agent_first": 0.2,
+        "p_value": 0.125,
+        "price_signals_used": [
+          "srinivasan",
+          "lap_csad",
+          "jiang"
+        ],
+        "filters": {
+          "supercritical_only": true,
+          "require_event": true,
+          "require_pre_event": true
+        },
+        "reportable": true,
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 50,
+          "n_dropped_post_event": 45,
+          "n_paired": 5,
+          "cofire_bound": 213,
+          "bound_violated": false
+        }
+      },
+      "density": {
+        "n_paired": 25,
+        "median_lag": -5.0,
+        "ci_lo": -35.0,
+        "ci_hi": 100.0,
+        "frac_agent_first": 0.44,
+        "p_value": 0.36370636293637065,
+        "price_signals_used": [
+          "srinivasan",
+          "lap_csad",
+          "jiang"
+        ],
+        "filters": {
+          "supercritical_only": true,
+          "require_event": true,
+          "require_pre_event": true
+        },
+        "reportable": true,
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 110,
+          "n_dropped_post_event": 85,
+          "n_paired": 25,
+          "cofire_bound": 213,
+          "bound_violated": false
+        }
+      }
+    },
+    "recall": {
+      "kappa_bar": {
+        "n_paired": 187,
+        "median_lag": 0.0,
+        "ci_lo": -10.0,
+        "ci_hi": 0.0,
+        "frac_agent_first": 0.3048128342245989,
+        "p_value": 9.99990000099999e-06,
+        "price_signals_used": [
+          "srinivasan",
+          "sandhu",
+          "lap_csad",
+          "jiang"
+        ],
+        "filters": {
+          "supercritical_only": true,
+          "require_event": true,
+          "require_pre_event": true
+        },
+        "reportable": true,
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 213,
+          "n_dropped_post_event": 26,
+          "n_paired": 187,
+          "cofire_bound": 213,
+          "bound_violated": false
+        }
+      },
+      "kappa_pos_mean": {
+        "n_paired": 169,
+        "median_lag": -25.0,
+        "ci_lo": -35.0,
+        "ci_hi": -15.0,
+        "frac_agent_first": 0.21301775147928995,
+        "p_value": 9.99990000099999e-06,
+        "price_signals_used": [
+          "srinivasan",
+          "sandhu",
+          "lap_csad",
+          "jiang"
+        ],
+        "filters": {
+          "supercritical_only": true,
+          "require_event": true,
+          "require_pre_event": true
+        },
+        "reportable": true,
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 213,
+          "n_dropped_post_event": 44,
+          "n_paired": 169,
+          "cofire_bound": 213,
+          "bound_violated": false
+        }
+      },
+      "density": {
+        "n_paired": 192,
+        "median_lag": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 5.0,
+        "frac_agent_first": 0.4583333333333333,
+        "p_value": 0.7597424025759743,
+        "price_signals_used": [
+          "srinivasan",
+          "sandhu",
+          "lap_csad",
+          "jiang"
+        ],
+        "filters": {
+          "supercritical_only": true,
+          "require_event": true,
+          "require_pre_event": true
+        },
+        "reportable": true,
+        "audit": {
+          "n_trajectories": 400,
+          "n_supercritical": 240,
+          "n_eligible": 213,
+          "n_cofire": 213,
+          "n_dropped_post_event": 21,
+          "n_paired": 192,
+          "cofire_bound": 213,
+          "bound_violated": false
+        }
+      }
+    }
+  }
+}

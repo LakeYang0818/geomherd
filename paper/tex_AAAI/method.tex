@@ -1,0 +1,69 @@
+\section{Method}
+\label{sec:method}
+
+We represent the interactions among $N$ agents at simulator step $t$ as a weighted graph $G_t=(V,E_t,w_t)$ with $|V|=N$ and no self-loops. The pipeline has three stages: graph construction, an edge statistic and a sequential detector.
+
+\subsection{Agent graph construction}
+\label{sec:graph-construction}
+
+Let $a_i(t)\in\mathcal{A}$ be agent $i$'s action at step $t$. On CWS an action is the asset an agent is dominantly exposed to and the sign of that exposure, $a_i(t)\in\{\pm1,\dots,\pm n_a\}$, so $|\mathcal{A}|=2n_a=\nActions{}$. The edge weight is the windowed agreement frequency
+\begin{equation}
+  w_t(i, j) \;=\; \frac{1}{T_w} \sum_{s = t - T_w + 1}^{t}
+    \mathbf{1}\bigl[a_i(s) = a_j(s)\bigr] \;\in\; [0, 1],
+  \label{eq:edge-weight}
+\end{equation}
+with window $T_w=\graphWindow{}$. A null action, if present, never counts as agreement. We keep edges with $w_t(i,j)\ge w_0=\thresholdW{}$, twice the agreement rate $1/|\mathcal{A}|$ of independent agents that choose actions uniformly. Agents whose actions are concentrated on a few choices also agree often by chance, so Section~\ref{sec:rq3-result} reports a chance-adjusted kernel as well. The graph is rebuilt every $\Delta t=\snapEvery{}$ steps, so consecutive windows overlap by \overlapPct\%. Isolated nodes contribute no edges, and a snapshot with no edges gives zero for every summary below. Nodes are individual agents; taking assets as nodes would recreate a price-correlation graph~\citep{SandhuRicciFlow2016}.
+
+\subsection{Signed edge statistic}
+\label{sec:curvature-and-signs}
+
+Each node carries the lazy-walk kernel
+\begin{equation}
+  \mu_i^t(j) \;=\; \alpha\,\delta_{ij} \;+\; (1 - \alpha)\,\frac{w_t(i, j)}{\sum_k w_t(i, k)},
+  \label{eq:lazy-walk}
+\end{equation}
+with $\alpha=\alphaLazy{}$ as in \citet{SandhuRicciFlow2016}, and each edge $(i,j)\in E_t$ the statistic
+\begin{equation}
+  \kappa(i, j; t) \;=\; 1 \;-\; \frac{W_1(\mu_i^t,\, \mu_j^t)}{d_t(i, j)},
+  \label{eq:orc}
+\end{equation}
+where $W_1$ is the 1-Wasserstein distance, solved exactly by linear programming~\citep{flamary2021pot}, under the shortest-path ground metric induced by the edge lengths. We set both the edge length and the denominator to $d_t(i,j)=w_t(i,j)$. This is Ollivier's construction~\citep{Ollivier2009} with a non-metric distance: a strongly agreeing pair gets a long edge and, for the same transport cost, a larger $\kappa$. Because $d_t$ violates the triangle inequality, $\kappa$ is a signed edge statistic and not curvature on a metric-measure space. We therefore do not claim the geometric readings of its sign that assume a metric, such as community versus bridge edges~\citep{Sia2019,Ni2019} or over-squashing in graph learning~\citep{Nguyen2023ORC}. Section~\ref{sec:rq3-result} reports the metric-consistent alternatives $d=1-w$, $d=-\log w$ and the hop metric, each with the geodesic distance as denominator.
+
+We monitor the mean $\bar\kappa(t)$ over all edges in $E_t$. We also report two sign-conditioned summaries, the mean $\bar\kappa^{+}(t)$ over edges with $\kappa>0.1$ and the share of negative edges $\beta_{-}(t)=|\{e:\kappa(e)<-0.1\}|/|E_t|$. Figure~\ref{fig:trace} shows the pipeline on one run.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig1_trace.pdf}
+  \caption{One supercritical CWS trajectory ($\kappa/\kappa_c=1.8$). \textbf{(a)}~Action stream of the $\nAgents{}$ agents. \textbf{(b)}~All-edge mean $\bar\kappa(t)$ and its one-sided CUSUM at the recall-oriented point ($k_\sigma=\kRecall{}$, $h_\sigma=\hRecall{}$; grey: the baseline window). \textbf{(c)}~Order parameter $V_a(t)$; the event $\tau^\star$ is its first crossing of $\thetaEvent{}$. Blue and red lines mark the alarm and $\tau^\star$; the arrow gives the lead in steps, which in this run equals the median lead at this operating point.}
+  \label{fig:trace}
+\end{figure}
+
+\subsection{Detection}
+\label{sec:detection}
+
+We run a one-sided CUSUM~\citep{Page1954} on $\bar\kappa(t)$,
+\begin{equation}
+  S_t = \max\bigl(0,\, S_{t-1} + z_t - k_\sigma\bigr),\qquad A_t=\mathbf{1}[S_t>h_\sigma],
+\end{equation}
+where $z_t$ standardises $\bar\kappa(t)$ by the mean and standard deviation of the first $\baselineW{}$ snapshots of the same run, so no label enters the baseline, and alarms count only after those snapshots. The herding event is $\tau^\star=\min\{t:V_a(t)>\theta_{\text{event}}\}$ with $\theta_{\text{event}}=\thetaEvent{}$, where the order parameter $V_a(t)=\lVert N^{-1}\sum_i\sigma_i(t)\rVert$ is the alignment of the agents' spin vectors in the simulator, and the lead is $\tau^\star$ minus the time of the first alarm. Every detector in Section~\ref{sec:results} runs through the same CUSUM. We use CUSUM rather than a Shewhart-style rolling $z$-score because the signal drifts slowly; on a standard drift benchmark at a matched false-alarm rate, CUSUM detects earlier (\appendixref{}).
+
+\subsection{Relation to CSAD}
+\label{sec:csad-bridge}
+
+The return-dispersion statistic CSAD~\citep{ChangChengKhorana2000} falls when returns concentrate. If agreement among actions reaches returns through price impact, $\bar\kappa$ and CSAD should move in opposite directions (Table~\ref{tab:herding-mapping}). This is an expected direction, not a derived identity, and Section~\ref{sec:rq4-result} tests it as an empirical association.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\caption{Expected direction of return dispersion (CSAD) and of the agreement-graph statistic $\bar\kappa$ under strong and weak herding.}
+\label{tab:herding-mapping}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Herding} & \textbf{CSAD} & $\bar\kappa$ \\
+\midrule
+Strong: agents follow the crowd & Low & High \\
+Weak: agents decide alone & High & Low \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,90 @@
+{
+  "kappa_bar": {
+    "auroc_pre_event": 0.7210526315789474,
+    "auroc_pre_event_density": 0.7948099415204679,
+    "auroc_residual_on_density": 0.5100511695906433,
+    "heldout_auroc_density_only": 0.7840653153153153,
+    "heldout_auroc_density_plus_signal": 0.7798423423423423,
+    "heldout_increment": -0.004222972972973027,
+    "corr_with_density": 0.7530619667802615,
+    "n": 334
+  },
+  "kappa_pos_mean": {
+    "auroc_pre_event": 0.5501279239766083,
+    "auroc_pre_event_density": 0.7948099415204679,
+    "auroc_residual_on_density": 0.46122076023391817,
+    "heldout_auroc_density_only": 0.7840653153153153,
+    "heldout_auroc_density_plus_signal": 0.7964527027027026,
+    "heldout_increment": 0.012387387387387316,
+    "corr_with_density": 0.32944569977289423,
+    "n": 334
+  },
+  "kappa_bar_hop": {
+    "auroc_pre_event": 0.6885233918128655,
+    "auroc_pre_event_density": 0.7948099415204679,
+    "auroc_residual_on_density": 0.5073830409356725,
+    "heldout_auroc_density_only": 0.7840653153153153,
+    "heldout_auroc_density_plus_signal": 0.7839245495495496,
+    "heldout_increment": -0.00014076576576571576,
+    "corr_with_density": 0.6663124420622533,
+    "n": 334
+  },
+  "rb1_per_snapshot": [
+    {
+      "channel": "kappa_bar_hop",
+      "delta": 0.0133275624810991,
+      "lo": 0.007813000694758,
+      "hi": 0.0203940701436832,
+      "p_holm": 0.0232558139534883,
+      "survives": true,
+      "control_representatives": "density,n_components,dyad_node_share,snapshot_index"
+    },
+    {
+      "channel": "kappa_bar",
+      "delta": 0.0129408785719987,
+      "lo": 0.0072469188596576,
+      "hi": 0.0197846347604575,
+      "p_holm": 0.0232558139534883,
+      "survives": true,
+      "control_representatives": "density,n_components,dyad_node_share,snapshot_index"
+    },
+    {
+      "channel": "kappa_pos_mean",
+      "delta": 0.008096872956075,
+      "lo": 0.002821566996372,
+      "hi": 0.013132396700587,
+      "p_holm": 0.0232558139534883,
+      "survives": true,
+      "control_representatives": "density,n_components,dyad_node_share,snapshot_index"
+    }
+  ],
+  "rb1_per_snapshot_action": [
+    {
+      "channel": "kappa_bar_hop",
+      "delta": 0.0014270844810569,
+      "lo": 0.0002726793503672,
+      "hi": 0.0033036547795693,
+      "p_holm": 0.0697674418604651,
+      "survives": false,
+      "control_representatives": "act_collision,act_top_share,act_switch_rate,snapshot_index"
+    },
+    {
+      "channel": "kappa_bar",
+      "delta": 0.0010999331138011,
+      "lo": 7.622621762036208e-05,
+      "hi": 0.0029520038790631,
+      "p_holm": 0.1162790697674418,
+      "survives": false,
+      "control_representatives": "act_collision,act_top_share,act_switch_rate,snapshot_index"
+    },
+    {
+      "channel": "kappa_pos_mean",
+      "delta": 0.0002972308669504,
+      "lo": -0.0003574118883021,
+      "hi": 0.0017404987896805,
+      "p_holm": 0.8106312292358804,
+      "survives": false,
+      "control_representatives": "act_collision,act_top_share,act_switch_rate,snapshot_index"
+    }
+  ]
+}

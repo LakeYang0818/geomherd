@@ -1,0 +1,20 @@
+{
+  "experiment_id": "E07_augmented_cck",
+  "gamma3_median": -0.0002156563779589665,
+  "frac_negative": 0.645,
+  "beta2_median": 6.326809507957536,
+  "n_seeds": 400,
+  "n_supercritical": 240,
+  "n_subcritical": 160,
+  "sweep_values": [
+    0.6,
+    0.8,
+    1.2,
+    1.8,
+    2.4
+  ],
+  "gamma3_median_supercritical": -0.0003236327106374095,
+  "frac_negative_supercritical": 0.7375,
+  "frac_p_below_005": 0.145,
+  "note": "sign-consistency of gamma3, not a per-seed hypothesis test"
+}

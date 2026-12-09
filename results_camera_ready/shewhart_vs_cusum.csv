@@ -1,0 +1,3 @@
+detector,threshold,far_realised,detected_after_cp,false_alarm_before_cp,median_delay,n_paths,slope_per_step,baseline_window
+CUSUM (k=0.5),8.92641770977753,0.1,0.9415,0.058,50.0,2000,0.02,20
+Shewhart z-score,3.720899312749966,0.1,0.526,0.0555,72.0,2000,0.02,20

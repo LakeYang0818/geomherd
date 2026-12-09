@@ -1,0 +1,810 @@
+{
+  "n_runs": 400,
+  "n_events": 207,
+  "n_supercritical": 240,
+  "seeds": [
+    80,
+    159
+  ],
+  "operating_point": {
+    "k_sigma": 0.5,
+    "h_sigma": 2.0,
+    "baseline": 10
+  },
+  "paired": {
+    "kappa_bar_vs_price": {
+      "n_paired": 116,
+      "median_lag": 10.0,
+      "ci_lo": 10.0,
+      "ci_hi": 20.0,
+      "frac_agent_first": 0.603448275862069,
+      "p_value": 5.999940000599994e-05
+    },
+    "density_vs_price": {
+      "n_paired": 116,
+      "median_lag": 20.0,
+      "ci_lo": 10.0,
+      "ci_hi": 30.0,
+      "frac_agent_first": 0.6379310344827587,
+      "p_value": 1.999980000199998e-05
+    },
+    "original_kappa_bar_vs_price": {
+      "n_paired": 115,
+      "median_lag": 30.0,
+      "ci_lo": 10.0,
+      "ci_hi": 50.0,
+      "frac_agent_first": 0.6608695652173913,
+      "p_value": 0.0051199488005119
+    }
+  },
+  "table": [
+    {
+      "metric": "pre-event AUROC",
+      "signal": "aa_mi",
+      "original": 0.4873839009287926,
+      "replication": 0.46532269974892926,
+      "ci_lo": 0.403707045623292,
+      "ci_hi": 0.5213792800545072
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "aa_mi",
+      "original": 0.397109375,
+      "replication": 0.367734375,
+      "ci_lo": 0.3103524902141897,
+      "ci_hi": 0.4218394038360589
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "aa_mi",
+      "original": 0.1041666666666666,
+      "replication": 0.05405405405405406,
+      "ci_lo": 0.0296228075522613,
+      "ci_hi": 0.09662838204128929
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "aa_mi",
+      "original": 0.1351351351351351,
+      "replication": 0.09210526315789473,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "aa_mi",
+      "original": 0.1145833333333333,
+      "replication": 0.07027027027027027,
+      "ci_lo": 0.04152295900807136,
+      "ci_hi": 0.1165009146002592
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "aa_mi",
+      "original": 0.1621621621621621,
+      "replication": 0.125,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "aa_mi",
+      "original": 0.1666666666666666,
+      "replication": 0.12432432432432433,
+      "ci_lo": 0.08429024804030347,
+      "ci_hi": 0.17964257228396038
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "aa_mi",
+      "original": 0.2027027027027027,
+      "replication": 0.18421052631578946,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "act_collision",
+      "original": 0.7197523219814241,
+      "replication": 0.7403337763993502,
+      "ci_lo": 0.6873962537508098,
+      "ci_hi": 0.7870779656785545
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "act_collision",
+      "original": 0.9296354166666667,
+      "replication": NaN,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "act_collision",
+      "original": 0.1354166666666666,
+      "replication": 0.11351351351351352,
+      "ci_lo": 0.07545368763448693,
+      "ci_hi": 0.16729734334659027
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "act_collision",
+      "original": 0.0135135135135135,
+      "replication": 0.019736842105263157,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "act_collision",
+      "original": 0.2916666666666667,
+      "replication": 0.23243243243243245,
+      "ci_lo": 0.1773870432005193,
+      "ci_hi": 0.29836367055561114
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "act_collision",
+      "original": 0.0945945945945946,
+      "replication": 0.06578947368421052,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "act_collision",
+      "original": 0.4895833333333333,
+      "replication": 0.4540540540540541,
+      "ci_lo": 0.38397115619218336,
+      "ci_hi": 0.5260062390992735
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "act_collision",
+      "original": 0.2162162162162162,
+      "replication": 0.18421052631578946,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "csad_cck",
+      "original": 0.4919504643962848,
+      "replication": 0.5031162309850834,
+      "ci_lo": 0.4459376674848645,
+      "ci_hi": 0.5645603256846778
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "csad_cck",
+      "original": 0.5199479166666666,
+      "replication": 0.544375,
+      "ci_lo": 0.4864610724440814,
+      "ci_hi": 0.6023457792207791
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "csad_cck",
+      "original": 0.0729166666666666,
+      "replication": 0.04864864864864865,
+      "ci_lo": 0.025802366653230144,
+      "ci_hi": 0.08985792826872711
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "csad_cck",
+      "original": 0.1486486486486486,
+      "replication": 0.08552631578947369,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "csad_cck",
+      "original": 0.1145833333333333,
+      "replication": 0.0972972972972973,
+      "ci_lo": 0.062433664258423144,
+      "ci_hi": 0.14854468270787408
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "csad_cck",
+      "original": 0.1891891891891892,
+      "replication": 0.10526315789473684,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "csad_cck",
+      "original": 0.15625,
+      "replication": 0.15675675675675677,
+      "ci_lo": 0.11141631124499478,
+      "ci_hi": 0.21606187710882901
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "csad_cck",
+      "original": 0.2027027027027027,
+      "replication": 0.15789473684210525,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "density",
+      "original": 0.7780804953560372,
+      "replication": 0.7775217840791612,
+      "ci_lo": 0.7269280078055305,
+      "ci_hi": 0.8243077271036255
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "density",
+      "original": 0.9805989583333333,
+      "replication": NaN,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "density",
+      "original": 0.3333333333333333,
+      "replication": 0.17297297297297298,
+      "ci_lo": 0.12527214079409718,
+      "ci_hi": 0.23397873157450663
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "density",
+      "original": 0.0405405405405405,
+      "replication": 0.02631578947368421,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "density",
+      "original": 0.5,
+      "replication": 0.42702702702702705,
+      "ci_lo": 0.3579463087614072,
+      "ci_hi": 0.4990766131720831
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "density",
+      "original": 0.1081081081081081,
+      "replication": 0.08552631578947369,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "density",
+      "original": 0.59375,
+      "replication": 0.5297297297297298,
+      "ci_lo": 0.45793544682761494,
+      "ci_hi": 0.6003144738661486
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "density",
+      "original": 0.2162162162162162,
+      "replication": 0.19078947368421054,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "jiang",
+      "original": 0.46924148606811145,
+      "replication": 0.49914340570078275,
+      "ci_lo": 0.43783414836801754,
+      "ci_hi": 0.5586161937093366
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "jiang",
+      "original": 0.45770833333333333,
+      "replication": 0.4393229166666667,
+      "ci_lo": 0.38172962464286475,
+      "ci_hi": 0.49522068877597386
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "jiang",
+      "original": 0.0416666666666666,
+      "replication": 0.07027027027027027,
+      "ci_lo": 0.04152295900807136,
+      "ci_hi": 0.1165009146002592
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "jiang",
+      "original": 0.0675675675675675,
+      "replication": 0.03289473684210526,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "jiang",
+      "original": 0.1041666666666666,
+      "replication": 0.10270270270270271,
+      "ci_lo": 0.06673971310782904,
+      "ci_hi": 0.1548295285300615
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "jiang",
+      "original": 0.1216216216216216,
+      "replication": 0.07236842105263158,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "jiang",
+      "original": 0.21875,
+      "replication": 0.20540540540540542,
+      "ci_lo": 0.15346667826261243,
+      "ci_hi": 0.2693295621355513
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "jiang",
+      "original": 0.2432432432432432,
+      "replication": 0.1513157894736842,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "kappa_bar",
+      "original": 0.7158823529411765,
+      "replication": 0.7559887756609068,
+      "ci_lo": 0.7047588441404932,
+      "ci_hi": 0.8033624822443182
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "kappa_bar",
+      "original": 0.9274739583333333,
+      "replication": NaN,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "kappa_bar",
+      "original": 0.21875,
+      "replication": 0.17297297297297298,
+      "ci_lo": 0.12527214079409718,
+      "ci_hi": 0.23397873157450663
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "kappa_bar",
+      "original": 0.0945945945945946,
+      "replication": 0.05263157894736842,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "kappa_bar",
+      "original": 0.4166666666666667,
+      "replication": 0.31351351351351353,
+      "ci_lo": 0.2510310884486849,
+      "ci_hi": 0.3835830453813454
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "kappa_bar",
+      "original": 0.1486486486486486,
+      "replication": 0.08552631578947369,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "kappa_bar",
+      "original": 0.5416666666666666,
+      "replication": 0.5351351351351351,
+      "ci_lo": 0.463279986619061,
+      "ci_hi": 0.6055608287462956
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "kappa_bar",
+      "original": 0.2297297297297297,
+      "replication": 0.17105263157894737,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "lap_csad",
+      "original": 0.5420433436532508,
+      "replication": 0.5157583813321518,
+      "ci_lo": 0.47242081859743235,
+      "ci_hi": 0.5589134890810747
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "lap_csad",
+      "original": 0.860078125,
+      "replication": 0.8669791666666666,
+      "ci_lo": 0.8301037978948135,
+      "ci_hi": 0.8989886208704204
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "lap_csad",
+      "original": 0.0104166666666666,
+      "replication": 0.04864864864864865,
+      "ci_lo": 0.025802366653230144,
+      "ci_hi": 0.08985792826872711
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "lap_csad",
+      "original": 0.054054054054054,
+      "replication": 0.05263157894736842,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "lap_csad",
+      "original": 0.0729166666666666,
+      "replication": 0.08108108108108109,
+      "ci_lo": 0.04974987065026492,
+      "ci_hi": 0.12945579230125231
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "lap_csad",
+      "original": 0.1216216216216216,
+      "replication": 0.125,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "lap_csad",
+      "original": 0.3229166666666667,
+      "replication": 0.2594594594594595,
+      "ci_lo": 0.20164289446727535,
+      "ci_hi": 0.32706229264682174
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "lap_csad",
+      "original": 0.2432432432432432,
+      "replication": 0.2236842105263158,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "lsv",
+      "original": 0.5764860681114551,
+      "replication": 0.5785112981834293,
+      "ci_lo": 0.5200029805406695,
+      "ci_hi": 0.6381854264681649
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "lsv",
+      "original": 0.45526041666666667,
+      "replication": 0.4582291666666667,
+      "ci_lo": 0.4027614682498169,
+      "ci_hi": 0.5162620192307692
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "lsv",
+      "original": 0.0625,
+      "replication": 0.07567567567567568,
+      "ci_lo": 0.04561083069467514,
+      "ci_hi": 0.12300393758524875
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "lsv",
+      "original": 0.054054054054054,
+      "replication": 0.07236842105263158,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "lsv",
+      "original": 0.15625,
+      "replication": 0.14054054054054055,
+      "ci_lo": 0.0977470087990806,
+      "ci_hi": 0.19795849553996325
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "lsv",
+      "original": 0.1081081081081081,
+      "replication": 0.08552631578947369,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "lsv",
+      "original": 0.34375,
+      "replication": 0.24324324324324326,
+      "ci_lo": 0.18705128707108518,
+      "ci_hi": 0.30988121602823193
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "lsv",
+      "original": 0.2027027027027027,
+      "replication": 0.1513157894736842,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "order_param",
+      "original": 0.7628173374613003,
+      "replication": 0.7603603603603604,
+      "ci_lo": 0.7106726623641249,
+      "ci_hi": 0.8058110164801376
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "order_param",
+      "original": 0.929296875,
+      "replication": NaN,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "order_param",
+      "original": 0.3125,
+      "replication": 0.23783783783783785,
+      "ci_lo": 0.18221262794606685,
+      "ci_hi": 0.3041289804816569
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "order_param",
+      "original": 0.0675675675675675,
+      "replication": 0.06578947368421052,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "order_param",
+      "original": 0.4479166666666667,
+      "replication": 0.34054054054054056,
+      "ci_lo": 0.27611722138239175,
+      "ci_hi": 0.4114513858056052
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "order_param",
+      "original": 0.1351351351351351,
+      "replication": 0.1118421052631579,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "order_param",
+      "original": 0.53125,
+      "replication": 0.5027027027027027,
+      "ci_lo": 0.43133562686719673,
+      "ci_hi": 0.5739598204686
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "order_param",
+      "original": 0.2297297297297297,
+      "replication": 0.18421052631578946,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "sandhu",
+      "original": 0.5441640866873065,
+      "replication": 0.5194062915374391,
+      "ci_lo": 0.47558259295114813,
+      "ci_hi": 0.5637893938554965
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "sandhu",
+      "original": 0.8555078125,
+      "replication": 0.864921875,
+      "ci_lo": 0.8276813428734541,
+      "ci_hi": 0.8968382425607593
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "sandhu",
+      "original": 0.0208333333333333,
+      "replication": 0.04864864864864865,
+      "ci_lo": 0.025802366653230144,
+      "ci_hi": 0.08985792826872711
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "sandhu",
+      "original": 0.054054054054054,
+      "replication": 0.05263157894736842,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "sandhu",
+      "original": 0.0833333333333333,
+      "replication": 0.08648648648648649,
+      "ci_lo": 0.053935745073525665,
+      "ci_hi": 0.1358608125495849
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "sandhu",
+      "original": 0.1351351351351351,
+      "replication": 0.125,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "sandhu",
+      "original": 0.3229166666666667,
+      "replication": 0.2648648648648649,
+      "ci_lo": 0.20653111170102945,
+      "ci_hi": 0.332764970084661
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "sandhu",
+      "original": 0.2432432432432432,
+      "replication": 0.2236842105263158,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "scheffer",
+      "original": 0.4987770897832817,
+      "replication": 0.46282676118741695,
+      "ci_lo": 0.40623181423206245,
+      "ci_hi": 0.5229180675338034
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "scheffer",
+      "original": 0.48430989583333334,
+      "replication": 0.49125,
+      "ci_lo": 0.4324361519592765,
+      "ci_hi": 0.5499237869151964
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "scheffer",
+      "original": 0.0520833333333333,
+      "replication": 0.06486486486486487,
+      "ci_lo": 0.03749137236000596,
+      "ci_hi": 0.10994160657673127
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "scheffer",
+      "original": 0.0945945945945946,
+      "replication": 0.03289473684210526,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "scheffer",
+      "original": 0.125,
+      "replication": 0.10270270270270271,
+      "ci_lo": 0.06673971310782904,
+      "ci_hi": 0.1548295285300615
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "scheffer",
+      "original": 0.1351351351351351,
+      "replication": 0.07236842105263158,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "scheffer",
+      "original": 0.1979166666666666,
+      "replication": 0.25405405405405407,
+      "ci_lo": 0.19676668615775905,
+      "ci_hi": 0.3213476062847447
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "scheffer",
+      "original": 0.2972972972972973,
+      "replication": 0.21710526315789475,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "pre-event AUROC",
+      "signal": "srinivasan",
+      "original": 0.5424767801857585,
+      "replication": 0.5160685275439374,
+      "ci_lo": 0.47304258615733225,
+      "ci_hi": 0.5591886263929381
+    },
+    {
+      "metric": "whole-run AUROC",
+      "signal": "srinivasan",
+      "original": 0.85921875,
+      "replication": 0.8680208333333334,
+      "ci_lo": 0.8312554759281603,
+      "ci_hi": 0.8999784112445154
+    },
+    {
+      "metric": "recall at budget 0.05",
+      "signal": "srinivasan",
+      "original": 0.0104166666666666,
+      "replication": 0.04864864864864865,
+      "ci_lo": 0.025802366653230144,
+      "ci_hi": 0.08985792826872711
+    },
+    {
+      "metric": "realised FAR at budget 0.05",
+      "signal": "srinivasan",
+      "original": 0.054054054054054,
+      "replication": 0.05263157894736842,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.10",
+      "signal": "srinivasan",
+      "original": 0.0833333333333333,
+      "replication": 0.08648648648648649,
+      "ci_lo": 0.053935745073525665,
+      "ci_hi": 0.1358608125495849
+    },
+    {
+      "metric": "realised FAR at budget 0.10",
+      "signal": "srinivasan",
+      "original": 0.1351351351351351,
+      "replication": 0.125,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    },
+    {
+      "metric": "recall at budget 0.20",
+      "signal": "srinivasan",
+      "original": 0.3229166666666667,
+      "replication": 0.2594594594594595,
+      "ci_lo": 0.20164289446727535,
+      "ci_hi": 0.32706229264682174
+    },
+    {
+      "metric": "realised FAR at budget 0.20",
+      "signal": "srinivasan",
+      "original": 0.2432432432432432,
+      "replication": 0.2236842105263158,
+      "ci_lo": NaN,
+      "ci_hi": NaN
+    }
+  ]
+}

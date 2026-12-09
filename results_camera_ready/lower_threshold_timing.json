@@ -1,0 +1,51 @@
+{
+  "source_panel": "results_rb1/before_after/E02_lead_time_cws_recall/per_trajectory.csv",
+  "config": "experiments/E02_lead_time_cws_recall/config_submission.yaml",
+  "event_t_mismatches": 0,
+  "rows": [
+    {
+      "signal": "kappa_bar",
+      "theta_low": 0.3,
+      "n": 181,
+      "median_lead_steps": -31.0,
+      "frac_first": 0.3701657458563536,
+      "frac_first_lo": 0.3032036628573991,
+      "frac_first_hi": 0.4425243772702627,
+      "frac_tied": 0.0,
+      "p_signflip": 0.2887871121288787
+    },
+    {
+      "signal": "kappa_bar",
+      "theta_low": 0.4,
+      "n": 181,
+      "median_lead_steps": 62.0,
+      "frac_first": 0.7679558011049724,
+      "frac_first_lo": 0.7012769754214759,
+      "frac_first_hi": 0.8234970694214351,
+      "frac_tied": 0.0,
+      "p_signflip": 9.99990000099999e-06
+    },
+    {
+      "signal": "density",
+      "theta_low": 0.3,
+      "n": 189,
+      "median_lead_steps": -15.0,
+      "frac_first": 0.4021164021164021,
+      "frac_first_lo": 0.3348346644221837,
+      "frac_first_hi": 0.47329788017548524,
+      "frac_tied": 0.005291005291005291,
+      "p_signflip": 0.3928560714392856
+    },
+    {
+      "signal": "density",
+      "theta_low": 0.4,
+      "n": 189,
+      "median_lead_steps": 85.0,
+      "frac_first": 0.8095238095238095,
+      "frac_first_lo": 0.7475939712134247,
+      "frac_first_hi": 0.8591220364101628,
+      "frac_tied": 0.0,
+      "p_signflip": 9.99990000099999e-06
+    }
+  ]
+}

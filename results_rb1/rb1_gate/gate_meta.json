@@ -1,0 +1,26 @@
+{
+  "gate": "rb1",
+  "utc": "2026-10-23T05:40:04.089275+00:00",
+  "prereg_sha256": "2db7ab787a8eab3b078fb579b8a8fd376c6d0a1e20f482330f990cf7553e5ed0",
+  "content_hash": "d46d78f29841aeeb",
+  "n_traces": 400,
+  "n_calibration": 200,
+  "n_evaluation": 200,
+  "baseline": {
+    "baseline_w": 30,
+    "n_snapshots": 236,
+    "stride": 5,
+    "fraction_of_trajectory": 0.1271186440677966,
+    "source": "150 steps at stride 5",
+    "post_baseline_snapshots": 206,
+    "requested_baseline_w": 30,
+    "clamped": false,
+    "too_large": false
+  },
+  "bootstrap_used": 300,
+  "survivors": {
+    "struct": 6,
+    "action": 0,
+    "union": 0
+  }
+}

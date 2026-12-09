@@ -1,0 +1,184 @@
+[
+  {
+    "id": "H1",
+    "claim": "Substrate pivot as coverage: the best agent-layer detector beats the best price-graph detector at held-out matched FAR.",
+    "status": "holds",
+    "prediction": "holds",
+    "prediction_met": true,
+    "reading": "C1 is reported as coverage at matched false-alarm rate on the 4-asset substrate, not as lead.",
+    "detail": {
+      "budgets": [
+        0.05,
+        0.1,
+        0.2,
+        0.25
+      ],
+      "ours": [
+        15.235849056603774,
+        23.20754716981132,
+        39.009433962264154,
+        47.35849056603773
+      ],
+      "theirs": [
+        9.10377358490566,
+        18.77358490566038,
+        33.5377358490566,
+        35.613207547169814
+      ],
+      "wins": 4
+    }
+  },
+  {
+    "id": "H1b",
+    "claim": "H1 survives a non-degenerate price graph (16 assets).",
+    "status": "holds",
+    "prediction": "none declared",
+    "prediction_met": null,
+    "reading": "C1 is not an artifact of a 4-node price graph.",
+    "detail": {
+      "ours": 0.8454918032786886,
+      "theirs": 0.5334016393442623
+    }
+  },
+  {
+    "id": "H2a",
+    "claim": "Curvature adds to the free graph statistics (replication of WO-8e).",
+    "status": "holds",
+    "prediction": "holds",
+    "prediction_met": true,
+    "reading": "The small residual replicates on the runway-adequate design.",
+    "detail": {
+      "survivors": [
+        "kappa_bar_hop",
+        "kappa_bar",
+        "kappa_pos_mass",
+        "kappa_pos_mean",
+        "beta_minus",
+        "kappa_neg_mean"
+      ],
+      "n_tested": 7
+    }
+  },
+  {
+    "id": "H2b",
+    "claim": "Curvature adds to graph-free statistics of the action marginal.",
+    "status": "fails",
+    "prediction": "fails",
+    "prediction_met": true,
+    "reading": "On this exchangeable substrate curvature is a functional of the action marginal. This is the paper's central negative result, stated with the mechanism.",
+    "detail": {
+      "survivors": [],
+      "n_tested": 7
+    }
+  },
+  {
+    "id": "H2c",
+    "claim": "Curvature adds to graph and action-marginal controls together.",
+    "status": "fails",
+    "prediction": "fails",
+    "prediction_met": true,
+    "reading": "As H2b.",
+    "detail": {
+      "survivors": [],
+      "n_tested": 7
+    }
+  },
+  {
+    "id": "H3",
+    "claim": "Curvature requires who-agrees-with-whom: it collapses under the pairing null.",
+    "status": "holds",
+    "prediction": "fails",
+    "prediction_met": false,
+    "reading": "The signal depends on synchrony between specific agents.",
+    "detail": {
+      "auroc_real": 0.9358333333333333,
+      "auroc_null": 0.5848958333333333,
+      "gap": 0.3509375
+    }
+  },
+  {
+    "id": "H4",
+    "claim": "Curvature anticipates beyond the event variable itself.",
+    "status": "holds",
+    "prediction": "fails",
+    "prediction_met": false,
+    "reading": "Curvature fires earlier than a detector on the order parameter at the same FAR: genuine anticipation, reported with the oracle row.",
+    "detail": {
+      "budgets": [
+        0.05,
+        0.1,
+        0.2,
+        0.25
+      ],
+      "signal": [
+        13.773584905660377,
+        19.528301886792452,
+        37.16981132075472,
+        47.35849056603773
+      ],
+      "oracle": [
+        2.452830188679245,
+        4.716981132075472,
+        10.424528301886792,
+        11.556603773584904
+      ],
+      "wins": 4
+    }
+  },
+  {
+    "id": "H5",
+    "claim": "The non-metric d = w convention is immaterial.",
+    "status": "fails",
+    "prediction": "holds",
+    "prediction_met": false,
+    "reading": "Both conventions are reported; claims rest on the hop metric only.",
+    "detail": {
+      "available": true,
+      "median_within_trajectory_spearman": 0.9346501298689442,
+      "auroc_similarity": 0.9441513415737112,
+      "auroc_hop": 0.8749371922419857,
+      "abs_auroc_gap": 0.06921414933172543
+    }
+  },
+  {
+    "id": "H6",
+    "claim": "Bridges dissolve as the graph densifies (replication of the sign reversal).",
+    "status": "fails",
+    "prediction": "holds",
+    "prediction_met": false,
+    "reading": "The re-declaration is not stable; beta_minus is reported as undetermined.",
+    "detail": {
+      "signal": "beta_minus",
+      "slope": -0.27858688304845014,
+      "r2": 0.019802458063232997,
+      "sign_consistency": 0.27,
+      "n_points": 12000,
+      "determined": false,
+      "implied_higher_is_alarm": null,
+      "verdict": "UNDETERMINED"
+    }
+  },
+  {
+    "id": "H7",
+    "claim": "One-hot cosine edges reproduce the headline (the submitted cosine collapse was an encoding artefact).",
+    "status": "holds",
+    "prediction": "holds",
+    "prediction_met": true,
+    "reading": "The cosine row is corrected in the paper; binary edges are not load-bearing.",
+    "detail": {
+      "gap": 0.0
+    }
+  },
+  {
+    "id": "H8",
+    "claim": "Curvature beats density on pre-event discrimination.",
+    "status": "fails",
+    "prediction": "fails",
+    "prediction_met": true,
+    "reading": "Density is at least as good; curvature is not offered as a better alarm.",
+    "detail": {
+      "signal": 0.743961484060494,
+      "control": 0.8454738330975955
+    }
+  }
+]

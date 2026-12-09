@@ -1,0 +1,36 @@
+{
+  "experiment_id": "E20_afr3_vs_orc",
+  "rows": [
+    {
+      "curvature": "kappa_bar",
+      "median_lead": 176.0,
+      "recall": 0.9065420560747663,
+      "far": 0.98125,
+      "auroc_score": 0.941953125
+    },
+    {
+      "curvature": "afr3",
+      "median_lead": 172.5,
+      "recall": 0.9345794392523364,
+      "far": 0.99375,
+      "auroc_score": 0.9740364583333333
+    }
+  ],
+  "paired": [
+    {
+      "baseline": "afr3",
+      "median_diff": 0.0,
+      "mean_diff": -15.518134715025907,
+      "p_value": 0.0034599654003459965,
+      "p_median_stat": 1.0,
+      "p_floor": 0.0,
+      "resolution_limited": false,
+      "n_paired": 193,
+      "statistic": "mean",
+      "p_holm": 0.0034599654003459965,
+      "significant_holm": true,
+      "ci_lo": 0.0,
+      "ci_hi": 0.0
+    }
+  ]
+}

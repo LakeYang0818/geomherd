@@ -1,0 +1,15 @@
+{
+  "experiment_id": "E07_augmented_cck",
+  "utc": "2026-10-23T03:42:17.784576+00:00",
+  "git": "4568f67522232e15f86432833308f265066366ae",
+  "git_dirty": true,
+  "geometry_hash": "d46d78f29841aeeb",
+  "argv": [
+    "--results",
+    "results_rb1",
+    "--cache",
+    "cache/traces",
+    "--workers",
+    "8"
+  ]
+}

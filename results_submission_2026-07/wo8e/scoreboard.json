@@ -1,0 +1,28 @@
+{
+  "gate": "WO-8e",
+  "utc": "2026-09-14T23:53:14.050526+00:00",
+  "tranche": {
+    "hash": "ea157f31545d3223",
+    "n": 800,
+    "baseline_w": 8
+  },
+  "control_representatives": [
+    "density",
+    "n_components"
+  ],
+  "n_channels_tested": 9,
+  "n_surviving": 6,
+  "surviving": [
+    "kappa_pos_mass",
+    "kappa_pos_mean",
+    "kappa_bar",
+    "kappa_neg_mean",
+    "kappa_neg_mass",
+    "kappa_pos_frac"
+  ],
+  "rule_met": true,
+  "alpha": 0.05,
+  "min_delta_t": 3.0,
+  "n_boot": 300,
+  "all_reachable": true
+}

@@ -1,0 +1,5 @@
+{
+  "source": "scripts/emit_paper_macros.py::write_tables",
+  "experiment": "E06_ablations",
+  "utc": "2026-10-23T05:40:04.885673+00:00"
+}

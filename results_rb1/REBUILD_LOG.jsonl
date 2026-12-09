@@ -1,0 +1,32 @@
+{"utc": "2026-10-23T01:25:25.038189+00:00", "stage": "rebuild", "status": "start", "prereg_sha256": "2db7ab787a8eab3b078fb579b8a8fd376c6d0a1e20f482330f990cf7553e5ed0", "git_head": "4568f67522232e15f86432833308f265066366ae"}
+{"utc": "2026-10-23T01:25:25.038611+00:00", "stage": "E02_lead_time_cws_recall", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E02_lead_time_cws_recall/run.py", "--results", "results_rb1", "--cache", "cache/traces", "--workers", "8"]}
+{"utc": "2026-10-23T01:55:48.312375+00:00", "stage": "E02_lead_time_cws_recall", "status": "done"}
+{"utc": "2026-10-23T01:55:48.313166+00:00", "stage": "E01_lead_time_cws", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E01_lead_time_cws/run.py", "--results", "results_rb1", "--cache", "cache/traces", "--workers", "8"]}
+{"utc": "2026-10-23T01:56:47.334344+00:00", "stage": "E01_lead_time_cws", "status": "done"}
+{"utc": "2026-10-23T01:56:47.334498+00:00", "stage": "E06_ablations", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E06_ablations/run.py", "--results", "results_rb1", "--cache", "cache/traces", "--workers", "8", "--ablation-seeds", "20"]}
+{"utc": "2026-10-23T03:42:17.019534+00:00", "stage": "E06_ablations", "status": "done"}
+{"utc": "2026-10-23T03:42:17.019960+00:00", "stage": "E07_augmented_cck", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E07_augmented_cck/run.py", "--results", "results_rb1", "--cache", "cache/traces", "--workers", "8"]}
+{"utc": "2026-10-23T03:42:39.370127+00:00", "stage": "E07_augmented_cck", "status": "done"}
+{"utc": "2026-10-23T03:42:39.370290+00:00", "stage": "E09_beta_minus_contagion", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E09_beta_minus_contagion/run.py", "--results", "results_rb1", "--cache", "cache/traces", "--workers", "8"]}
+{"utc": "2026-10-23T03:43:10.306024+00:00", "stage": "E09_beta_minus_contagion", "status": "done"}
+{"utc": "2026-10-23T03:43:10.306199+00:00", "stage": "E12_agent_vs_price_lag", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E12_agent_vs_price_lag/run.py", "--results", "results_rb1", "--cache", "cache/traces", "--workers", "8"]}
+{"utc": "2026-10-23T03:43:23.099584+00:00", "stage": "E12_agent_vs_price_lag", "status": "done"}
+{"utc": "2026-10-23T03:43:23.099744+00:00", "stage": "E19_stylized_facts", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E19_stylized_facts/run.py", "--results", "results_rb1", "--cache", "cache/traces", "--workers", "8"]}
+{"utc": "2026-10-23T03:43:28.956868+00:00", "stage": "E19_stylized_facts", "status": "done"}
+{"utc": "2026-10-23T03:43:28.957049+00:00", "stage": "E20_afr3_vs_orc", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E20_afr3_vs_orc/run.py", "--results", "results_rb1", "--cache", "cache/traces", "--workers", "8"]}
+{"utc": "2026-10-23T03:43:36.795942+00:00", "stage": "E20_afr3_vs_orc", "status": "done"}
+{"utc": "2026-10-23T03:43:36.796104+00:00", "stage": "E21_negative_control", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E21_negative_control/run.py", "--results", "results_rb1", "--cache", "cache/traces", "--workers", "8", "--null-trajectories", "200"]}
+{"utc": "2026-10-23T03:48:40.963050+00:00", "stage": "E21_negative_control", "status": "done"}
+{"utc": "2026-10-23T03:48:40.963825+00:00", "stage": "E22_assets_scaling", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E22_assets_scaling/run.py", "--results", "results_rb1", "--cache", "cache/traces", "--workers", "8", "--n-values", "4", "16"]}
+{"utc": "2026-10-23T05:02:33.148521+00:00", "stage": "E22_assets_scaling", "status": "done"}
+{"utc": "2026-10-23T05:02:33.148885+00:00", "stage": "before_after", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "experiments/E02_lead_time_cws_recall/run.py", "--config", "experiments/E02_lead_time_cws_recall/config_submission.yaml", "--results", "results_rb1/before_after", "--cache", "cache/traces", "--workers", "8"]}
+{"utc": "2026-10-23T05:25:43.390793+00:00", "stage": "before_after", "status": "done"}
+{"utc": "2026-10-23T05:25:43.391318+00:00", "stage": "rb1_gate", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "-m", "geomherd_ext.rb1_gate", "--prereg", "prereg/rb1.json", "--cache", "cache/traces", "--hash", "d46d78f29841aeeb", "--out", "results_rb1/rb1_gate"]}
+{"utc": "2026-10-23T05:40:04.149292+00:00", "stage": "rb1_gate", "status": "done"}
+{"utc": "2026-10-23T05:40:04.149432+00:00", "stage": "macros", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "scripts/emit_paper_macros.py", "--results", "results_rb1", "--auto", "results_rb1/auto"]}
+{"utc": "2026-10-23T05:40:04.934928+00:00", "stage": "macros", "status": "done"}
+{"utc": "2026-10-23T05:40:04.935073+00:00", "stage": "macros_fresh", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "scripts/check_macros_fresh.py", "--auto", "results_rb1/auto", "--results", "results_rb1"]}
+{"utc": "2026-10-23T05:40:04.959047+00:00", "stage": "macros_fresh", "status": "done"}
+{"utc": "2026-10-23T05:40:04.959177+00:00", "stage": "adjudicate", "status": "start", "cmd": ["~/.venvs/mpinode/bin/python", "scripts/adjudicate_rb1.py", "--prereg", "prereg/rb1.json", "--results", "results_rb1"]}
+{"utc": "2026-10-23T05:40:05.153366+00:00", "stage": "adjudicate", "status": "done"}
+{"utc": "2026-10-23T05:40:05.155067+00:00", "stage": "rebuild", "status": "done"}

@@ -1,0 +1,7 @@
+baseline,median_diff,mean_diff,p_value,p_median_stat,p_floor,resolution_limited,n_paired,statistic,p_holm,significant_holm,ci_lo,ci_hi
+srinivasan,20.0,-46.0,0.5,1.0,0.0625,False,5,mean,1.0,False,-205.0,50.0
+lap_csad,-65.0,-82.5,0.3779296875,0.1953125,0.00048828125,False,12,mean,1.0,False,-192.5,-10.0
+jiang,212.5,212.5,1.0,1.0,0.5,False,2,mean,1.0,False,-40.0,465.0
+csad_cck,5.0,1.3888888888888888,0.98687744140625,0.9018096923828125,7.62939453125e-06,False,18,mean,1.0,False,-77.5,165.0
+lsv,-35.0,-16.304347826086957,0.6546434535654644,0.5033449665503344,0.0,False,23,mean,1.0,False,-70.0,35.0
+scheffer,-60.0,-98.21428571428571,0.079833984375,0.244384765625,0.0001220703125,False,14,mean,0.47900390625,False,-150.0,40.0

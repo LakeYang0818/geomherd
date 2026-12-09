@@ -1,0 +1,24 @@
+{
+  "results_root": ".",
+  "files": {
+    "results_camera_ready/geometry/lead_score_pre_check.csv": "fcebb1f08a262a2daaeac953f765eec39e61542b2faea5bec1fed920529bb9c5",
+    "results_camera_ready/geometry/variants_meta.json": "c6fd351a1d6b45fa83d98f939dfe405dffc41d8c957e81dcae8efba2fe31ab72",
+    "results_camera_ready/lower_threshold_timing.json": "77e16beb4f58b264f0fd6685143a6e74a2d5887ecc4ca95099511ed2ca692eeb",
+    "results_camera_ready/matched_far_lead.csv": "342d036326c061d750f1966132d94d297862509dccb1cc380dae185374c84d73",
+    "results_camera_ready/metric_variants.csv": "ef878b18bc867d88af2330e25b503bd9595fa86e55a156665554691deddd3869",
+    "results_camera_ready/summary.json": "7b1f3a0a31f7f533bc65fd83ac7ea5cf592cbaf4ac9bf19a1a72a853e4da6e1a",
+    "results_rb1/E22_assets_scaling/assets_scaling.csv": "d8343890c5cb39e1d883b9acacf22314112aaefa55f87123887c832ff31a4752",
+    "results_rb1/E22_assets_scaling/summary.json": "2e2fdb8ab33d17b6e88334557f1374572795a8768469cfc287c9df51946c627e",
+    "results_rb1/before_after/E02_lead_time_cws_recall/config_used.yaml": "c96a2bdd18f7debf7881e88f1817bc1bc89d2daf6ab7d877cbab2086321d97b6",
+    "results_rb1/before_after/E02_lead_time_cws_recall/mechanism_disclosure.csv": "e2e643a37e6d63c9ec6cccaeab42627c480b69e1235d514f46767fa6edc35306",
+    "results_rb1/before_after/E02_lead_time_cws_recall/run_meta.json": "8b182cd02d4480cafa2b30700777f1edde6cdce741e96a5d0fc7562c54a6997a",
+    "results_rb1/before_after/E02_lead_time_cws_recall/summary.json": "942cca9b12f8835eb242fe1753fc28a641788d3a33742aae5b4e8974a87f1eab",
+    "results_submission_2026-07/E01_lead_time_cws/summary.json": "efc590222250ceade599c2fed31684862ee5b6518e7933a60bb1a96c74fad960",
+    "results_submission_2026-07/E05_calibration_sweep/summary.json": "4267f84ae6b28f480e1e1cf66bc6918fe213f3ef62e8e4e33e893fb7cabff117",
+    "results_submission_2026-07/E06_ablations/summary.json": "365af16edfbd1b7349df7186508fb5fa56f9437b6ac22668cef27f21674a4947",
+    "results_submission_2026-07/E07_augmented_cck/summary.json": "b4484251ed3562123873db00991cb7928da48d6ea9e0d9062804eb81eb63756a",
+    "results_submission_2026-07/E12_agent_vs_price_lag/per_trajectory_recall.csv": "852fd6f9f62e5736da16735b8b6f2fbebffbe0b89daecfebd6c597f3a79728b4",
+    "results_submission_2026-07/E13_vicsek_transfer/summary.json": "aeb24447a2f5892c85d8eda2d342f2fcbe02d3de3f5cf9d636a654217bfff8a8",
+    "results_submission_2026-07/E20_afr3_vs_orc/summary.json": "15737225e4491bc6688bae30faeb842b6e7bb6ccde2af7d3464c7a8eed8dae24"
+  }
+}

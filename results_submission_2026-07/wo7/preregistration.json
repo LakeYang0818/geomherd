@@ -1,0 +1,44 @@
+{
+  "written_utc": "2026-08-03T17:20:35.829100+00:00",
+  "design": {
+    "window": 25,
+    "snap_every": 5,
+    "baseline_steps": 150,
+    "theta_event": 0.5
+  },
+  "predicted_runway": {
+    "median_detection_window": 66.0,
+    "recall_ceiling": 0.9952267303102625,
+    "n_eligible": 419,
+    "baseline_w": 30,
+    "n_snapshots": 236
+  },
+  "primary_channel": "selected by nested selection in wo6_gate STEP 2",
+  "comparators": [
+    "srinivasan",
+    "sandhu",
+    "lap_csad",
+    "jiang",
+    "csad_cck",
+    "lsv",
+    "aa_mi",
+    "veff",
+    "scheffer",
+    "density",
+    "n_components",
+    "largest_component_frac",
+    "dyad_node_share",
+    "dyad_edge_share"
+  ],
+  "readings_declared_in_advance": {
+    "paired_advantage_stays_negative": "L2 is dead. Remove 'before' from the abstract permanently and report coverage at matched FAR instead. The censored-frontier win stands and is a recall claim.",
+    "paired_advantage_turns_positive": "The earlier negative was a design artifact of a 3-snapshot runway. Report the lead AND report that it was found by fixing the runway, with the old configuration shown alongside.",
+    "curvature_still_loses_to_free_structure_statistics": "A14 fails on an adequate design, so it is not a runway artifact. Detection is demoted to a sanity check; the paper is about mechanism separation, per the MODEL_GOALS A7 fallback.",
+    "curvature_beats_free_structure_statistics": "A14 passes. That is the geometry claim, and it is the headline."
+  },
+  "not_permitted": [
+    "re-running the grid to find a design that makes the number larger",
+    "reporting a theta sweep as a single chosen point",
+    "reading recall against 1.0 rather than against the recall ceiling"
+  ]
+}

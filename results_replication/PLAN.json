@@ -1,0 +1,27 @@
+{
+  "written_utc": "2026-12-09T10:57:10.948965+00:00",
+  "design": "experiments/E02_lead_time_cws_recall/config_submission.yaml",
+  "seeds_per_level": [
+    80,
+    160
+  ],
+  "levels": [
+    0.6,
+    0.8,
+    1.2,
+    1.8,
+    2.4
+  ],
+  "operating_point": [
+    0.5,
+    2.0,
+    10
+  ],
+  "metrics": [
+    "pre-event AUROC",
+    "whole-run AUROC",
+    "recall/FAR at frozen matched-FAR thresholds",
+    "same-event lead of kappa_bar over the earliest price-side alarm"
+  ],
+  "commitment": "reported whatever the outcome"
+}

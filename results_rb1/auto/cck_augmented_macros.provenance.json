@@ -1,0 +1,21 @@
+{
+  "source": "scripts/emit_paper_macros.py::cck_augmented_macros",
+  "git": "4568f67",
+  "utc": "2026-10-23T05:40:04.883552+00:00",
+  "macros": {
+    "gammaThreeMedian": "-0.000",
+    "gammaThreeFracNeg": "0.645",
+    "gammaThreeNSeeds": "400",
+    "gammaThreeNSuper": "240",
+    "gammaThreeNSub": "160",
+    "betaTwoAugMedian": "6.327"
+  },
+  "raw": {
+    "gammaThreeMedian": "-0.00022",
+    "gammaThreeFracNeg": "0.645",
+    "gammaThreeNSeeds": "400",
+    "gammaThreeNSuper": "240",
+    "gammaThreeNSub": "160",
+    "betaTwoAugMedian": "6.326809507957536"
+  }
+}

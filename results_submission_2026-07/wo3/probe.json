@@ -1,0 +1,62 @@
+{
+  "root": "cache/traces",
+  "content_hash": "943b3ec4cfed3bde",
+  "all_hashes": {
+    "0f745b62fdc1c3ed": 100,
+    "17c2e1a7c3e69d8b": 100,
+    "318f3cd8dace77b7": 100,
+    "4bb0f29f42d8de2a": 100,
+    "4def3191c89f0cba": 100,
+    "7cfd983989044f92": 100,
+    "879db758a7a885e0": 100,
+    "943b3ec4cfed3bde": 800,
+    "9f8adf9755605673": 100,
+    "a1136d3501aaa85a": 15,
+    "af525d4707f87454": 100,
+    "cbbb8cf01845982e": 100,
+    "e86a4aa68abd5660": 9
+  },
+  "n_traces": 800,
+  "signal_keys": [
+    "aa_mi",
+    "afr3",
+    "beta_minus",
+    "csad_cck",
+    "density",
+    "jiang",
+    "kappa_bar",
+    "kappa_pos_frac",
+    "kappa_pos_mass",
+    "kappa_pos_mean",
+    "lap_csad",
+    "lsv",
+    "sandhu",
+    "scheffer",
+    "srinivasan",
+    "veff"
+  ],
+  "snapshot_counts": {
+    "56": 800
+  },
+  "snap_strides": {
+    "20": 800
+  },
+  "all_nan_signals": [],
+  "constant_signals": [],
+  "missing_reported": [
+    "kappa_neg_mean",
+    "tau_sing"
+  ],
+  "unknown_orientation": [],
+  "sweep_values": [
+    0.6,
+    0.8,
+    1.2,
+    1.5,
+    1.8
+  ],
+  "n_supercritical": 480,
+  "n_subcritical": 320,
+  "n_with_event": 419,
+  "subcritical_event_rate": 0.003125
+}

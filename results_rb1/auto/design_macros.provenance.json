@@ -1,0 +1,37 @@
+{
+  "source": "scripts/emit_paper_macros.py::design_macros",
+  "git": "4568f67",
+  "utc": "2026-10-23T05:40:04.762777+00:00",
+  "macros": {
+    "thresholdW": "0.250",
+    "graphWindow": "25.000",
+    "snapEvery": "5.000",
+    "baselineW": "30.000",
+    "seedsCWS": "80.000",
+    "kappaLevels": "5.000",
+    "kappaGrid": "\\{0.6, 0.8, 1.2, 1.8, 2.4\\}",
+    "nAgents": "66.000",
+    "nAssets": "4.000",
+    "nTrajectories": "400",
+    "nSupercritical": "240",
+    "nSubcritical": "160",
+    "nEvents": "214",
+    "seedsAblation": "20.000"
+  },
+  "raw": {
+    "thresholdW": "0.25",
+    "graphWindow": "25",
+    "snapEvery": "5",
+    "baselineW": "30",
+    "seedsCWS": "80",
+    "kappaLevels": "5",
+    "kappaGrid": "\\{0.6, 0.8, 1.2, 1.8, 2.4\\}",
+    "nAgents": "66",
+    "nAssets": "4",
+    "nTrajectories": "400",
+    "nSupercritical": "240",
+    "nSubcritical": "160",
+    "nEvents": "214",
+    "seedsAblation": "20"
+  }
+}

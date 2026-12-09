@@ -1,0 +1,12 @@
+{
+  "n_runs": 360,
+  "density_score_pre_reproduced": 360,
+  "flat_baseline_chance": 0,
+  "mean_density_chance_pre_event": 0.011492255488265298,
+  "mean_density_pre_event": 0.22169130869409967,
+  "corr_kbar_frozen": {
+    "kappa_one_minus_w": 0.8757580465638984,
+    "kappa_neg_log_w": 0.9126390755505771,
+    "kappa_chance": 0.09417779493201696
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "experiment_id": "E02_lead_time_cws_recall",
+  "utc": "2026-12-08T16:41:27.969740+00:00",
+  "git": "unknown",
+  "git_dirty": null,
+  "geometry_hash": "6fd8af06386f6146",
+  "argv": [
+    "--config",
+    "experiments/E02_lead_time_cws_recall/config_cr_one_minus_w.yaml",
+    "--results",
+    "results_camera_ready_runs/one_minus_w",
+    "--cache",
+    "cache/traces",
+    "--workers",
+    "8"
+  ]
+}
