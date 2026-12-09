@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figure 1: one supercritical CWS trajectory, its curvature trace and the CUSUM alarm.
+"""Figure 1: one supercritical CWS trajectory, its curvature trace, the CUSUM alarm and the event.
 
 Replaces the submitted pedagogical figure, which drew a fixed threshold on a
 synthetic series. Everything here is the paper's pipeline on one real run:
@@ -84,11 +84,12 @@ ALARM, EVENT = "#1b6ca8", "#c44e52"
 
 
 def build(out, times, kb, cfg, style: bool = True):
-    """Draw Figure 1; returns (fig, alarm_t, tau). style=False keeps the caller's rcParams."""
+    """Draw Figure 1 in one row (the layout of the submitted figure): (a) the all-edge mean
+    and its CUSUM, (b) the order parameter. Returns (fig, alarm_t, tau). style=False keeps
+    the caller's rcParams."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from matplotlib.colors import ListedColormap
 
     if style:
         plt.rcParams.update(PLAIN_STYLE)
@@ -97,57 +98,50 @@ def build(out, times, kb, cfg, style: bool = True):
     alarm_t = int(times[res.alarm_idx]) if res.fired else None
     tau = int(out.event_time(cfg.substrate.theta_event))
     V = np.asarray(out.order_parameter, dtype=float)
+    T = V.size
+    small = plt.rcParams["legend.fontsize"]
 
-    fig, ax = plt.subplots(3, 1, figsize=(3.3, 3.9), sharex=True,
-                           gridspec_kw={"height_ratios": [1.0, 1.2, 0.9], "hspace": 0.45})
-    fig.subplots_adjust(left=0.15, right=0.83, top=0.94, bottom=0.1)
-    # (a) action stream: dominant asset (hue), long (dark) or short (light)
-    A = out.actions.T.astype(int)
-    n_a = cfg.substrate.n_assets
-    codes = np.arange(-n_a, n_a + 1)
-    base = plt.get_cmap("tab10").colors[:n_a]
-    cols = [tuple(0.55 + 0.45 * c for c in base[abs(k) - 1]) if k < 0 else
-            (base[k - 1] if k > 0 else (1, 1, 1)) for k in codes]
-    ax[0].imshow(A - codes[0], aspect="auto", interpolation="nearest",
-                 cmap=ListedColormap(cols), vmin=0, vmax=len(codes) - 1,
-                 extent=[0, A.shape[1], A.shape[0], 0])
-    ax[0].set_ylabel("agent")
-    ax[0].set_yticks([0, A.shape[0]])
-    ax[0].set_title("Actions: hue = asset, dark = long, light = short")
-    # (b) mean edge statistic and its CUSUM
-    ax[1].plot(times, kb, color=ALARM, lw=1.0)
-    ax[1].set_ylabel(r"$\bar\kappa(t)$", color=ALARM)
-    ax[1].tick_params(axis="y", colors=ALARM)
-    tw = ax[1].twinx()
-    tw.plot(times, res.statistic_trace, color="#555555", lw=0.8)
-    tw.axhline(det.h_sigma, color="#555555", lw=0.6, ls=":")
-    tw.set_ylabel("CUSUM $S_t$")
+    fig, ax = plt.subplots(1, 2, figsize=(3.05, 1.35), gridspec_kw={"wspace": 1.05})
+    fig.subplots_adjust(left=0.12, right=0.98, top=0.8, bottom=0.27)
+    # (a) mean edge statistic and its CUSUM
+    ax[0].axvspan(times[0], times[min(9, times.size - 1)], color="#e6e6e6", zorder=0)
+    ax[0].plot(times, kb, color=ALARM, lw=0.9)
+    ax[0].set_ylabel(r"$\bar\kappa_{OR}(t)$", color=ALARM, labelpad=1)
+    ax[0].tick_params(axis="y", colors=ALARM)
+    ax[0].set_title("Curvature, CUSUM")
+    tw = ax[0].twinx()
+    tw.plot(times, res.statistic_trace, color="#666666", lw=0.7)
+    tw.axhline(det.h_sigma, color="#666666", lw=0.6, ls=":")
     tw.set_yscale("symlog", linthresh=2)
     tw.set_ylim(0, max(10.0, float(np.nanmax(res.statistic_trace)) * 1.6))
+    tw.set_yticks([0, 2, 100])
+    tw.set_yticklabels(["0", "$h$", "100"])
+    tw.set_ylabel("$S_t$", labelpad=0)
     tw.spines["top"].set_visible(False)
-    ax[1].spines["right"].set_visible(True)
-    ax[1].axvspan(times[0], times[min(9, times.size - 1)], color="#e6e6e6", zorder=0)
-    ax[1].set_title(r"$\bar\kappa(t)$ (blue) and its CUSUM (grey; dotted: $h$)")
-    # (c) order parameter
-    ax[2].plot(np.arange(V.size), V, color="#2e7d32", lw=1.0)
-    ax[2].axhline(cfg.substrate.theta_event, color=EVENT, lw=0.6, ls="--")
-    ax[2].set_ylabel(r"$V_a(t)$")
-    ax[2].set_xlabel("simulator step $t$")
-    ax[2].set_title(r"Order parameter; event $\tau^\star$ when $V_a > %g$" % cfg.substrate.theta_event)
+    ax[0].spines["right"].set_visible(True)
+    # (b) order parameter
+    ax[1].plot(np.arange(T), V, color="#2e7d32", lw=0.9)
+    ax[1].axhline(cfg.substrate.theta_event, color=EVENT, lw=0.6, ls="--")
+    ax[1].set_ylabel(r"$V_a(t)$", labelpad=1)
+    ax[1].set_title("Order parameter")
     for a_ in ax:
         if alarm_t is not None:
-            a_.axvline(alarm_t, color=ALARM, lw=0.9)
-        a_.axvline(tau, color=EVENT, lw=0.9)
+            a_.axvline(alarm_t, color=ALARM, lw=0.8)
+        a_.axvline(tau, color=EVENT, lw=0.8)
+        a_.set_xlim(0, T)
+        a_.set_xticks([0, T // 2, T])
+        a_.set_xlabel("step $t$", labelpad=1)
     if alarm_t is not None:
-        y = 0.64
-        ax[2].annotate("", xy=(tau, y), xytext=(alarm_t, y),
-                       arrowprops=dict(arrowstyle="<->", lw=0.7, color="#333333"))
-        ax[2].text((alarm_t + tau) / 2, y + 0.03, f"{tau - alarm_t}", ha="center",
-                   va="bottom", fontsize=plt.rcParams["legend.fontsize"])
-    ax[2].set_ylim(0.1, 0.85)
-    ax[2].set_xlim(0, V.size)
-    for a_, letter in zip(ax, "abc"):
-        fig.text(0.0, a_.get_position().y1 + 0.012, letter, fontweight="bold",
+        y = 0.22
+        ax[1].annotate("", xy=(tau, y), xytext=(alarm_t, y),
+                       arrowprops=dict(arrowstyle="<->", lw=0.6, color="#333333",
+                                       shrinkA=0, shrinkB=0))
+        ax[1].text(tau + 40, y, f"{tau - alarm_t}", ha="left", va="center", fontsize=small)
+    ax[1].set_ylim(0.1, 0.85)
+    ax[1].set_yticks([0.25, 0.5, 0.75])
+    for a_, letter in zip(ax, "ab"):
+        pos = a_.get_position()
+        fig.text(pos.x0 - 0.13, pos.y1 + 0.06, letter, fontweight="bold",
                  fontsize=plt.rcParams["font.size"] + 1, ha="left", va="bottom")
     return fig, alarm_t, tau
 

@@ -295,6 +295,54 @@ def build() -> tuple[dict, dict]:
         q = bc[bc.source == src]
         if len(q):
             M[f"pair{t}ByKMin"], M[f"pair{t}ByKMax"] = i0(q.median_lag.min()), i0(q.median_lag.max())
+    # same-event lead over each comparator separately (scripts/paired_by_comparator.py)
+    pc = rd(f"{CR}/paired_by_comparator.csv").set_index("comparator")
+    tag = {"srinivasan": "Srin", "sandhu": "Sandhu", "lap_csad": "Lap", "jiang": "Jiang",
+           "lsv": "Lsv", "csad_cck": "Csad"}
+    for sig, t in tag.items():
+        r = pc.loc[sig]
+        M[f"pc{t}N"], M[f"pc{t}Lag"] = i0(r.n_paired), i0(r.median_lag)
+        M[f"pc{t}CI"], M[f"pc{t}First"] = ci(r.ci_lo, r.ci_hi, 0), i0(100 * r.frac_agent_first)
+        M[f"pc{t}Holm"] = pexact(r.p_holm)
+    pg = pc.loc[["srinivasan", "sandhu", "lap_csad"]]
+    M["pcPriceNMin"], M["pcPriceNMax"] = i0(pg.n_paired.min()), i0(pg.n_paired.max())
+    M["pcPriceHolmMax"] = pexact(pg.p_holm.max())
+
+    def num(v):
+        v = int(round(float(v)))
+        return f"${v:+d}$" if v else "0"
+
+    def prow(label, lag, lo, hi, first, n, p):
+        cell = "--" if lo is None else f"$[{int(round(lo))}, {int(round(hi))}]$"
+        pp = p.lstrip("=") if p.startswith("=") else p
+        return f"{label} & {num(lag)} & {cell} & {100 * first:.0f}\\% & {n} & ${pp}$ \\\\"
+    rows = []
+    for src, lab in (("E12 (rebuttal)", "Price side, stride 20"),
+                     ("before_after", "Price side, main")):
+        r = pair(src, "kappa_bar", "earliest price-side alarm")
+        rows.append(prow(lab, r.median_lag, r.ci_lo, r.ci_hi, r.frac_agent_first, int(r.n_paired),
+                         pexact(r.p_value)))
+    rows.append("\\midrule")
+    for sig, lab in (("srinivasan", "PG: Ricci flow"), ("sandhu", "PG: ORC"),
+                     ("lap_csad", "PG: Lapl.\\ energy"), ("jiang", "Co-exceedance"),
+                     ("lsv", "LSV"), ("csad_cck", "CSAD (CCK)")):
+        r = pc.loc[sig]
+        rows.append(prow(lab, r.median_lag, r.ci_lo, r.ci_hi, r.frac_agent_first, int(r.n_paired),
+                         pexact(r.p_holm)))
+    rows.append("\\midrule")
+    for comp, lab in (("graph density", "Graph density"), ("order-parameter oracle", "Order-param.\\ CUSUM")):
+        r = pair("before_after", "kappa_bar", comp)
+        rows.append(prow(lab, r.median_lag, r.ci_lo, r.ci_hi, r.frac_agent_first, int(r.n_paired),
+                         pexact(r.p_value)))
+    for r in sorted((lt or {}).get("rows", []), key=lambda r: -r["theta_low"]):
+        if r["signal"] == "kappa_bar":
+            rows.append(prow(f"$V_a$ crossing {r['theta_low']:.1f}", r["median_lead_steps"], None, None,
+                             r["frac_first"], int(r["n"]), pexact(r["p_signflip"])))
+    T["cr_paired_table"] = "\n".join(
+        ["\\begin{tabular}{@{}lccccc@{}}", "\\toprule",
+         "\\textbf{Comparator} & \\textbf{Lead} & \\textbf{95\\% CI} & \\textbf{First} & $n_{\\text{p}}$ & $p$ \\\\",
+         "\\midrule", *rows, "\\bottomrule", "\\end{tabular}"])
+
     e12 = rd(f"{SUB}/E12_agent_vs_price_lag/per_trajectory_recall.csv")
     sv = sorted(e12.sweep_value.unique())
     nsnap = int(e12.n_snapshots.iloc[0])
@@ -373,7 +421,7 @@ def build() -> tuple[dict, dict]:
             "order_param", "sandhu", "srinivasan", "lap_csad", "jiang", "lsv", "csad_cck",
             "scheffer", "aa_mi"]
     lab = dict(SLATE)
-    lab["density+kappa_bar"] = "Density $+\\,\\bar\\kappa$ (logistic)$^{\\ast}$"
+    lab["density+kappa_bar"] = "Density $+\\,\\bar\\kappa_{OR}$ (logistic)$^{\\ast}$"
     ld = rd(f"{CR}/matched_far_lead.csv")
     ld10 = ld[ld.budget == 0.10].set_index("signal") if ld is not None else None
     mrows = []
@@ -427,17 +475,19 @@ def build() -> tuple[dict, dict]:
     return M, T
 
 
-SLATE = [("kappa_bar", "$\\bar\\kappa$ (ours)"), ("kappa_bar_hop", "$\\bar\\kappa$, hop metric"),
-         ("kappa_pos_mean", "$\\bar\\kappa^{+}$ (positive edges)"),
+SLATE = [("kappa_bar", "$\\bar\\kappa_{OR}$ (ours)"), ("kappa_bar_hop", "$\\bar\\kappa_{OR}$, hop"),
+         ("kappa_pos_mean", "$\\bar\\kappa_{OR}^{+}$"),
          ("density", "Graph density"), ("act_collision", "Action collision"),
          ("order_param", "Order-param.\\ oracle"),
-         ("sandhu", "PG: ORC, corr.\\ dist."), ("srinivasan", "PG: Ricci flow"),
+         ("sandhu", "PG: ORC"), ("srinivasan", "PG: Ricci flow"),
          ("lap_csad", "PG: Lapl.\\ energy"), ("jiang", "Co-exceedance"),
          ("csad_cck", "CSAD (CCK)"), ("lsv", "LSV"), ("scheffer", "Scheffer CSD"),
          ("aa_mi", "AA-MI")]
 
 
 def _slate(disc, b10) -> str:
+    """Table 3: the recall-oriented point (lead, recall, FAR), AUROC before the event and over
+    the whole run, and held-out recall at a false-alarm budget of 0.10."""
     rows = []
     for sig, lab in SLATE:
         r = disc.get(sig)
@@ -445,12 +495,16 @@ def _slate(disc, b10) -> str:
             continue
         m = b10.loc[sig] if sig in b10.index else None
         rec = f"{m.recall:.2f}" if m is not None else "--"
-        rows.append(f"{lab} & {r['auroc_pre_event']:.3f} & {r['auroc_whole_run']:.3f} & {rec} \\\\")
+        lead = f"{r['median_lead']:.0f}" if r["median_lead"] == r["median_lead"] else "--"
+        rows.append(f"{lab} & {lead} & {r['recall']:.2f} & {r['far']:.2f} & {r['auroc_pre_event']:.3f} & "
+                    f"{r['auroc_whole_run']:.3f} & {rec} \\\\")
         if sig in ("kappa_pos_mean", "order_param"):
             rows.append("\\midrule")
-    return "\n".join(["\\begin{tabular}{lccc}", "\\toprule",
-                      "\\textbf{Detector} & \\textbf{Pre-event} & \\textbf{Whole run} & "
-                      "\\textbf{Rec@FAR}$_{.10}$ \\\\", "\\midrule", *rows,
+    return "\n".join(["\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
+                      "& \\multicolumn{3}{c}{\\textbf{Recall point}} & \\multicolumn{2}{c}{\\textbf{AUROC}} & \\\\",
+                      "\\cmidrule(lr){2-4}\\cmidrule(lr){5-6}",
+                      "\\textbf{Detector} & \\textbf{Lead} & \\textbf{Rec.} & \\textbf{FAR} & \\textbf{Pre} & "
+                      "\\textbf{Whole} & \\textbf{R}$_{.10}$ \\\\", "\\midrule", *rows,
                       "\\bottomrule", "\\end{tabular}"])
 
 

@@ -1,5 +1,4 @@
 # Citation metadata (https://citation-file-format.github.io/).
-<<<<<<< HEAD
 cff-version: 1.2.0
 message: "If you use this software, please cite the accompanying paper."
 title: "GeomHerd: code and frozen results for 'Curvature Precedes Price'"
@@ -58,24 +57,3 @@ preferred-citation:
       value: "arXiv:2605.11645"
       description: "Extended version with technical appendix"
   url: "https://arxiv.org/abs/2605.11645"
-=======
-# NOTE: authors/affiliations are intentionally placeholders — complete them for
-cff-version: 1.2.0
-message: "If you use this software, please cite the accompanying paper."
-title: "GeomHerd: A Forward-looking Herding Quantification via Ricci Flow Geometry on Agent Interactive Simulations"
-authors:
-  - family-names: "[LAST]"
-    given-names: "[FIRST]"
-    # affiliation: "[ORG — public repo only]"
-preferred-citation:
-  type: article
-  title: "GeomHerd: A Forward-looking Herding Quantification via Ricci Flow Geometry on Agent Interactive Simulations"
-  year: 2026
-  identifiers:
-    - type: other
-      value: "arXiv:2605.11645"
-      description: "arXiv preprint"
-  url: "https://arxiv.org/abs/2605.11645"
-version: "1.0.0"
-license: MIT
->>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f

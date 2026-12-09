@@ -1,24 +1,19 @@
 PY ?= python
-<<<<<<< HEAD
 WORKERS ?= 8
 E02 = experiments/E02_lead_time_cws_recall
 
 .PHONY: test selftest paper-assets cr-geometry replicate flat lint
-=======
-
-.PHONY: test test-fast selftest configs dry-run rebuild lint
->>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
 
 test:            ## full test suite (needs pytest)
 	$(PY) -m pytest -q
 
-<<<<<<< HEAD
 selftest:        ## same tests without pytest
 	$(PY) scripts/selftest.py
 
 paper-assets:    ## every number, table and figure in the paper, from frozen results
 	$(PY) scripts/camera_ready_analyses.py
 	$(PY) scripts/lower_threshold_timing.py
+	$(PY) scripts/paired_by_comparator.py
 	$(PY) scripts/emit_camera_ready.py
 	$(PY) scripts/make_money_figure.py
 	$(PY) scripts/make_fig_trace.py
@@ -42,22 +37,3 @@ flat:            ## single-file sources: AAAI camera-ready and arXiv extended ve
 	mkdir -p paper/single_file
 	cd paper && $(PY) ../scripts/flatten.py main_AAAI.tex single_file/main_AAAI.tex
 	cd paper && $(PY) ../scripts/flatten.py main_arxiv.tex single_file/main_arxiv.tex
-=======
-test-fast:       ## unit tests only
-	$(PY) -m pytest -q tests/unit
-
-selftest:        ## same tests without pytest
-	$(PY) scripts/selftest.py
-
-configs:         ## regenerate every experiment config from prereg/rb1.json
-	$(PY) scripts/write_configs.py --force
-
-dry-run:         ## every rb1 guard, no compute
-	$(PY) scripts/rebuild_rb1.py --dry-run
-
-rebuild:         ## the locked rb1 run
-	$(PY) scripts/rebuild_rb1.py --workers $${WORKERS:-8}
-
-lint:
-	$(PY) -m ruff check geomherd geomherd_ext scripts tests
->>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f

@@ -6,13 +6,90 @@
 The trading-flow track originates with the LSV~\citep{LSV1992} cross-sectional buy/sell imbalance, with extensions to mutual-fund flows~\citep{Wermers1999}, sequential-trade correlations~\citep{Sias2004} and finite-sample corrections~\citep{FreyHerbstWalter2007}; all are computed from disclosed positions. The return track replaces flows with dispersion: the cross-sectional standard deviation of \citet{ChristieHuang1995}, the CSAD regression of CCK~\citep{ChangChengKhorana2000} and the state-space variant of \citet{HwangSalmon2004}. We use LSV and CSAD as the two classical anchors.
 
 \paragraph{Mechanisms of contagion.}
-Interbank topology determines whether shocks dissipate or amplify~\citep{AllenGale2000,AcemogluOzdaglar2015}, cross-holding cascades are non-monotone in diversification~\citep{ElliottGolubJackson2014}, and liquidity spirals propagate margin shocks~\citep{BrunnermeierPedersen2009}. We make no contagion claim: on our substrate the negative-edge share behaves as a sparsity statistic (Section~\ref{sec:rq3-result}).
+Interbank topology determines whether shocks dissipate or amplify~\citep{AllenGale2000,AcemogluOzdaglar2015}, cross-holding cascades are non-monotone in diversification~\citep{ElliottGolubJackson2014}, and liquidity spirals propagate margin shocks~\citep{BrunnermeierPedersen2009}. We make no contagion claim: on our substrate the negative-edge share behaves as a sparsity statistic (Section~\ref{sec:rq1-2-result}).
 
 \paragraph{Discrete curvature on financial graphs.}
 Ollivier--Ricci~\citep{Ollivier2009} and Forman--Ricci~\citep{Forman2003} curvature have been applied to financial graphs to detect systemic stress~\citep{SandhuRicciFlow2016,SamalRicci2021,WangZhao2023,SanchezGarcia2024,Akguller2025,Srinivasan2026}; \citet{Jiang2023} use negative curvature on point-process networks. We use the same transport construction but a different graph (agents and their actions rather than assets and their prices or point processes) and a different evaluation (pre-event and matched-FAR comparisons with density, action-histogram and oracle controls).
 
 \paragraph{Early-warning signals and LLM-agent simulators.}
 Critical slowing down gives generic precursors of tipping points~\citep{Scheffer2009}, and later work extends it to learned classifiers~\citep{Bury2021,Bury2023} and persistent-homology detectors~\citep{TopologicalEWS2025}. Our alarm rule is Page's CUSUM~\citep{Page1954}. LLM-driven multi-agent market simulators~\citep{TwinMarket2025,FCLAgent2025,MassPortfolio2025,FinCon2024} provide the per-agent action stream that the construction needs; none is used in this paper.
+
+% ===========================================================================
+\section{Graph Design Axes}
+\label{app:design-axes}
+
+Table~\ref{tab:design-axes} lists the five graph-design axes, with the choice adopted in the paper and the layer of the three-layer logic that drives it.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{The five graph-design axes of GeomHerd, with the choice adopted in the paper and the layer of the three-layer logic that drives it.}
+\label{tab:design-axes}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}p{0.23\linewidth}p{0.38\linewidth}p{0.29\linewidth}@{}}
+\toprule
+\textbf{Axis} & \textbf{Adopted choice} & \textbf{Driven by} \\
+\midrule
+Nodes              & individual agents                          & substrate (finest ABM layer) \\
+Edge semantics     & windowed action agreement                  & herding semantics \\
+Edge weights       & binary freq.\ in $[0,1]$ (Eq.~\eqref{eq:edge-weight})     & substrate (no extra freedom) \\
+Sparsification     & threshold $w_0 = \thresholdW$, twice uniform chance agreement & suppress chance agreement \\
+Snapshot freq.     & every $\Delta t = \snapEvery$, $T_w = \graphWindow$ & substrate / herding semantics \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ===========================================================================
+\section{Mean-Field Argument for the CSAD Relation}
+\label{app:proof}
+
+This appendix gives the scaling argument behind Eq.~\eqref{eq:bridge}, which the submission stated as Proposition~1, and marks the two steps that do not hold under its own assumptions. We therefore use Eq.~\eqref{eq:bridge} only for the expected direction and test that direction as an empirical association (Section~\ref{sec:rq3-result}).
+
+\paragraph{Setting and assumptions.}
+$N$ is the agent count and $t$ a fixed simulator step.
+\begin{itemize}
+\item[\textbf{A1}] (Agent graph.) Agents $i\in V$, $|V|=N$, take discrete actions $a_i(t)\in\mathcal{A}$. The graph $G_t=(V,E_t,w_t)$ has edge weights given by the windowed-agreement frequency (Eq.~\eqref{eq:edge-weight}) and edges retained above a sparsification threshold.
+\item[\textbf{A2}] (Lazy walk and curvature.) Each node carries the lazy-walk kernel of Eq.~\eqref{eq:lazy-walk} with $\alpha=\alphaLazy$, distance $d_t(i,j)=w_t(i,j)$, and curvature $\kappa_{OR}(i,j;t)=1-W_1(\mu_i^t,\mu_j^t)/d_t(i,j)$; $\bar\kappa_{OR}(t)$ denotes the mean over $E_t$.
+\item[\textbf{A3}] (Mean-field concentration.) There exists a one-dimensional order parameter $M(t)=\mathbb{E}_i[a_i(t)]$ such that pairwise action correlations $\mathbb{E}[\mathbf{1}\{a_i(s)=a_j(s)\}]$ concentrate around a function $f(M(t))$ at rate $\mathcal{O}(N^{-1/2})$, uniformly over the window of width $T_w$.
+\item[\textbf{A4}] (Linear price impact.) Per-asset returns satisfy $r_{i,t}=\beta_i\,M(t)+\xi_{i,t}$ with i.i.d.\ noise $\xi_{i,t}\sim(0,\sigma_\xi^2)$ and $\mathbb{E}_i[\beta_i]=1$ wlog.
+\item[\textbf{A5}] (CSAD estimand.) The CCK~\citep{ChangChengKhorana2000} convention $\mathrm{CSAD}_t=\mathbb{E}_i\bigl[|r_{i,t}-\bar r_t|\bigr]$ with $\bar r_t = \mathbb{E}_i[r_{i,t}]$.
+\end{itemize}
+
+\paragraph{Argument and where it fails.}
+\textbf{Step 1} (mean-field collapse): under A3, $w_t(i,j)$ concentrates around $f(M(t))$.
+\textbf{Step 2} (closed-form transport): the submission argued that the transport between two kernels that concentrate around the same mean-field measure gives $1-\kappa_{OR}(i,j;t)\propto 1-M(t)^2$. This fails: when every pair agrees equally often, as A3 implies, and every edge passes the threshold, the graph is complete with equal weights and $\bar\kappa_{OR}$ takes the same value (about 0.51 for $N=66$) at any alignment.
+\textbf{Step 3} (linear impact): under A4, $r_{i,t}-\bar r_t=(\beta_i-1)M(t)+\xi_{i,t}-\bar\xi_t$, so $\mathrm{CSAD}_t$ equals $\sigma_\xi\sqrt{2/\pi}$ at leading order when the loadings are equal and grows with $|M(t)|$ when they differ. With a fixed noise variance it cannot shrink as alignment grows, contrary to the submission.
+\textbf{Step 4} (combining Steps 2 and 3) therefore has no support, and we withdraw the proposition.
+
+\paragraph{Identification of $\hat\gamma_3$.}
+The augmented CCK regression (Eq.~\eqref{eq:augmented-cck}) adds $\bar\kappa_{OR}(t)$ to the CCK specification without changing the estimand $\mathrm{CSAD}_t$ or the quadratic regressor $R_{m,t}^2$ that defines CCK herding. Three caveats apply. \emph{First}, $\bar\kappa_{OR}(t)$ and $\mathrm{CSAD}_t$ are both driven by the order parameter, so $\hat\gamma_3$ measures partial association rather than an independent channel. \emph{Second}, measurement error in $\bar\kappa_{OR}(t)$ attenuates $\hat\gamma_3$ toward zero. \emph{Third}, the linear term is a local approximation. We frame $\hat\gamma_3<0$ as a sign-consistency check, not a test of a mechanism.
+
+\paragraph{Notation alignment with the CSAD/CCK literature.}
+Table~\ref{tab:csad-symbols} reconciles our symbols with those of Christie and Huang~\citep{ChristieHuang1995} and CCK~\citep{ChangChengKhorana2000}; our $\mathrm{CSAD}_t$ is the same estimand as CCK's.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\caption{Symbol alignment between this paper and the classical CSAD/CCK regression literature.}
+\label{tab:csad-symbols}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{0.28\linewidth}p{0.36\linewidth}p{0.28\linewidth}@{}}
+\toprule
+\textbf{Quantity} & \textbf{This paper} & \textbf{CCK / Christie--Huang} \\
+\midrule
+Return dispersion (cross-sec.) & $\mathrm{CSAD}_t = \mathbb{E}_i[|r_{i,t}-\bar r_t|]$ & $\mathrm{CSAD}_t$ (CCK); $\mathrm{CSSD}_t$ (CH) \\
+Per-agent / per-asset return       & $r_{i,t}$                                       & $R_{i,t}$ \\
+Cross-sectional mean return        & $\bar r_t = \mathbb{E}_i[r_{i,t}]$              & $\bar R_{m,t}$ (market) \\
+Order param.\ / market trend        & $M(t)$                                          & $R_{m,t}$ (mkt.\ return) \\
+Per-agent loading                  & $\beta_i$                                       & $\beta_i$ \\
+Idiosyncratic noise                & $\xi_{i,t} \sim (0,\sigma_\xi^2)$ i.i.d.        & $\varepsilon_{i,t}$ \\
+Quadratic-term coeff.              & $\gamma_2$ (Eq.~\eqref{eq:augmented-cck})       & $\gamma_2$; often $\beta_2$ \\
+Geometric augmentation coeff.      & $\gamma_3$ (Eq.~\eqref{eq:augmented-cck})       & (not in CCK) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 % ===========================================================================
 \section{Reproducibility and Provenance}
@@ -30,8 +107,9 @@ Every number in the paper is written as a macro from a frozen result file. \text
 \toprule
 \textbf{Paper element} & \textbf{Frozen source} \\
 \midrule
-Design, Tables~\ref{tab:slate} and \ref{tab:controls}, Figure~\ref{fig:money}(a), recall at matched FAR, density control, timing & \texttt{results\_rb1/before\_after/E02} (commit \texttt{\baGit}, geometry hash \texttt{\baGeomHash}) \\
-Same-event lead, first row of Figure~\ref{fig:money}(b) & \texttt{results\_submission\_2026-07/E12} \\
+Design, Tables~\ref{tab:lead-time} and \ref{tab:precision_recall}, Figure~\ref{fig:money}(a), recall at matched FAR, density control, timing & \texttt{results\_rb1/before\_after/E02} (commit \texttt{\baGit}, geometry hash \texttt{\baGeomHash}) \\
+Same-event lead, first row of Figure~\ref{fig:money}(b) and Table~\ref{tab:lead-time} & \texttt{results\_submission\_2026-07/E12} \\
+Single-comparator rows of Table~\ref{tab:lead-time} & \texttt{results\_camera\_ready/paired\_by\_comparator.csv} \\
 Timing against lower $V_a$ thresholds & \texttt{results\_camera\_ready/lower\_threshold\_timing.json} \\
 Augmented CCK regression & \texttt{results\_submission\_2026-07/E07} \\
 Ablation tranche (Table~\ref{tab:ablation}) & \texttt{results\_submission\_2026-07/E06} \\
@@ -43,7 +121,7 @@ Operating-point sweep (Table~\ref{tab:calibration}) & \texttt{results\_submissio
 \end{tabular}
 \end{table*}
 
-\paragraph{Headline design.} $N=\nAgents{}$ agents, $n_a=\nAssets{}$ assets, horizon \horizon{} steps, $\kappa/\kappa_c\in\kappaGrid{}$, \seedsCWS{} seeds per level; $T_w=\graphWindow{}$, $\Delta t=\snapEvery{}$, $w_0=\thresholdW{}$, $\alpha=\alphaLazy{}$, exact LP transport; CUSUM baseline \baselineW{} snapshots; recall-oriented point $(k_\sigma,h_\sigma)=(\kRecall{},\hRecall{})$; \nBoot{} bootstrap resamples. The headline run was produced with the corrected code (Appendix~\ref{app:changes}) from a working tree whose base commit is recorded in its \texttt{run\_meta.json}. The stride-20 run behind the first same-event result (Section~\ref{sec:rq2-result}) used $\kappa/\kappa_c\in\eTwelveGrid{}$, $\Delta t=\eTwelveStride{}$ and the submitted implementations of the price-graph detectors (Forman curvature, mean Ollivier--Ricci curvature and algebraic connectivity, run under the names of the three price-graph rows of Table~\ref{tab:slate-full}), and was otherwise the same design. Re-simulating the \nTrajectories{} headline runs from their configuration and seeds reproduces every event time of the frozen panel.
+\paragraph{Headline design.} $N=\nAgents{}$ agents, $n_a=\nAssets{}$ assets, horizon \horizon{} steps, $\kappa/\kappa_c\in\kappaGrid{}$, \seedsCWS{} seeds per level; $T_w=\graphWindow{}$, $\Delta t=\snapEvery{}$, $w_0=\thresholdW{}$, $\alpha=\alphaLazy{}$, exact LP transport; CUSUM baseline \baselineW{} snapshots; recall-oriented point $(k_\sigma,h_\sigma)=(\kRecall{},\hRecall{})$; \nBoot{} bootstrap resamples. The headline run was produced with the corrected code (Appendix~\ref{app:changes}) from a working tree whose base commit is recorded in its \texttt{run\_meta.json}. The stride-20 run behind the first same-event result (Section~\ref{sec:rq1-2-result}) used $\kappa/\kappa_c\in\eTwelveGrid{}$, $\Delta t=\eTwelveStride{}$ and the submitted implementations of the price-graph detectors (Forman curvature, mean Ollivier--Ricci curvature and algebraic connectivity, run under the names of the three price-graph rows of Table~\ref{tab:slate-full}), and was otherwise the same design. Re-simulating the \nTrajectories{} headline runs from their configuration and seeds reproduces every event time of the frozen panel.
 
 \paragraph{Recomputed series.} The lead at a matched budget and the metric and chance variants need curvature series that are not part of the frozen results. \texttt{scripts/camera\_ready\_geometry.py} re-simulates the runs, recomputes the series up to the event (or the pseudo-cut) and checks them against the frozen panel. On the \leadNruns{} evaluation events, the pre-event scores of every detector are reproduced in every run except for the Ricci-flow detector (\leadReproSrin{} runs; its iterated flow is sensitive to the transport solver) and LSV (\leadReproLsv{} runs). Recall is unchanged at all three budgets except for one extra detection by the Ricci-flow detector at 0.05. On the \nVariantRuns{} runs scored for the variants, the pre-event density score is reproduced in \variantDensReproduced{}.
 
@@ -66,7 +144,7 @@ Table~\ref{tab:slate-full} gives alarm-level metrics at the recall-oriented oper
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\caption{Recall at held-out false-alarm budgets (realised FAR in parentheses). Thresholds are set on subcritical runs with even seeds; recall and realised FAR are scored on odd seeds ($n=\mfNevents{}$ events, $\mfNneg{}$ subcritical runs). Lead$_{.10}$: mean lead in steps at the 0.10 budget, with missed events counted as zero (median over detected events: $\bar\kappa$ \mfLeadMedKb{}, density \mfLeadMedDens{}, oracle \mfLeadMedOracle{} steps). $^{\ast}$A logistic model fitted on the calibration half; it scores whole runs and has no alarm time.}
+\caption{Recall at held-out false-alarm budgets (realised FAR in parentheses). Thresholds are set on subcritical runs with even seeds; recall and realised FAR are scored on odd seeds ($n=\mfNevents{}$ events, $\mfNneg{}$ subcritical runs). Lead$_{.10}$: mean lead in steps at the 0.10 budget, with missed events counted as zero (median over detected events: $\bar\kappa_{OR}$ \mfLeadMedKb{}, density \mfLeadMedDens{}, oracle \mfLeadMedOracle{} steps). $^{\ast}$A logistic model fitted on the calibration half; it scores whole runs and has no alarm time.}
 \label{tab:matched-far}
 \input{auto/cr_matched_far_table}
 \end{table}
@@ -75,7 +153,7 @@ Table~\ref{tab:slate-full} gives alarm-level metrics at the recall-oriented oper
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4pt}
-\caption{Operating-point sweep of the CUSUM on $\bar\kappa$, from the run of the submitted code version, so its $(0.5, 2.0)$ cell differs slightly from the headline run of Table~\ref{tab:slate-full}. Lead: median, in steps; FAR: subcritical alarm rate; balanced accuracy $=(\text{recall}+1-\text{FAR})/2$. No operating point controls false alarms, which is why the main text compares detectors at a matched false-alarm budget.}
+\caption{Operating-point sweep of the CUSUM on $\bar\kappa_{OR}$, from the run of the submitted code version, so its $(0.5, 2.0)$ cell differs slightly from the headline run of Table~\ref{tab:slate-full}. Lead: median, in steps; FAR: subcritical alarm rate; balanced accuracy $=(\text{recall}+1-\text{FAR})/2$. No operating point controls false alarms, which is why the main text compares detectors at a matched false-alarm budget.}
 \label{tab:calibration}
 \input{auto/cr_calibration_table}
 \end{table}
@@ -86,13 +164,13 @@ Table~\ref{tab:slate-full} gives alarm-level metrics at the recall-oriented oper
 \section{Same-Event Timing by Coupling}
 \label{app:coupling}
 
-Table~\ref{tab:coupling} splits the same-event lead of Section~\ref{sec:rq2-result} by coupling level, for the stride-20 run and the headline design.
+Table~\ref{tab:coupling} splits the same-event lead of Section~\ref{sec:rq1-2-result} by coupling level, for the stride-20 run and the headline design.
 
 \begin{table}[h]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4pt}
-\caption{Same-event lead of the $\bar\kappa$ alarm over the earliest price-side alarm, per coupling level (steps).}
+\caption{Same-event lead of the $\bar\kappa_{OR}$ alarm over the earliest price-side alarm, per coupling level (steps).}
 \label{tab:coupling}
 \input{auto/cr_coupling_table}
 \end{table}
@@ -103,31 +181,30 @@ Graph density, scored the same way, leads the earliest price-side alarm by a med
 \section{Density, Action-Histogram and Oracle Controls}
 \label{app:density}
 
-\paragraph{Trajectory level, headline design.} With pre-event scores on a log scale, the curvature and density scores correlate at \densCorr{}; the residual of $\bar\kappa$ after regressing on density has AUROC \densResidAuc{}, and that of $\bar\kappa^{+}$ \densResidAucKpos{}; a logistic model fitted on even seeds and scored on odd seeds gives \densAucOnly{} for density alone and \densAucPlus{} for density plus $\bar\kappa$.
+\paragraph{Trajectory level, headline design.} With pre-event scores on a log scale, the curvature and density scores correlate at \densCorr{}; the residual of $\bar\kappa_{OR}$ after regressing on density has AUROC \densResidAuc{}, and that of $\bar\kappa_{OR}^{+}$ \densResidAucKpos{}; a logistic model fitted on even seeds and scored on odd seeds gives \densAucOnly{} for density alone and \densAucPlus{} for density plus $\bar\kappa_{OR}$.
 
-\paragraph{Per snapshot, separate design.} The rb1 run (graph window 25 steps, stride 5, CUSUM baseline 150 steps) scores each curvature channel against graph statistics that need no transport computation (density, number of components, dyad share, snapshot index) and against the action histogram (collision, entropy, top share, switch rate), with a time-matched mask, a trajectory bootstrap, Holm correction across channels and a fold-level $t\ge3$ rule. Against the graph statistics $\bar\kappa$ adds $\Delta$AUROC \snapDelta{} ($\snapDeltaCI$, Holm $p=\snapP$) and $\bar\kappa^{+}$ adds \snapKposDelta{} ($\snapKposDeltaCI$); against the action histogram they add \snapActDelta{} ($\snapActDeltaCI$, Holm $p=\snapActP$) and \snapKposActDelta{} ($\snapKposActDeltaCI$), neither of which survives.
+\paragraph{Per snapshot, separate design.} The rb1 run (graph window 25 steps, stride 5, CUSUM baseline 150 steps) scores each curvature channel against graph statistics that need no transport computation (density, number of components, dyad share, snapshot index) and against the action histogram (collision, entropy, top share, switch rate), with a time-matched mask, a trajectory bootstrap, Holm correction across channels and a fold-level $t\ge3$ rule. Against the graph statistics $\bar\kappa_{OR}$ adds $\Delta$AUROC \snapDelta{} ($\snapDeltaCI$, Holm $p=\snapP$) and $\bar\kappa_{OR}^{+}$ adds \snapKposDelta{} ($\snapKposDeltaCI$); against the action histogram they add \snapActDelta{} ($\snapActDeltaCI$, Holm $p=\snapActP$) and \snapKposActDelta{} ($\snapKposActDeltaCI$), neither of which survives.
 
-\paragraph{Second design: 16 assets and same-event timing.} The rb1 run also repeats the comparison with 4 and 16 assets, with the agent-graph threshold rescaled to the same multiple of chance agreement (\rbThreshSixteen{} for 16 assets). Before the event, $\bar\kappa$ reaches AUROC \rbKbPreFour{} with 4 assets and \rbKbPreSixteen{} with 16, density \rbDensPreFour{} and \rbDensPreSixteen{}, and the best price-graph detector \rbPricePreFour{} and \rbPricePreSixteen{}, so the price side stays near chance with four times as many assets. The same-event comparison does not carry over to this design: the agent-graph alarm comes first in \rbLagFirstFour\% of $n=\rbLagNFour{}$ paired runs with 4 assets and \rbLagFirstSixteen\% of $n=\rbLagNSixteen{}$ with 16, with a median lead of \rbLagMedFour{} steps. At its recall-oriented point every detector fires in almost every subcritical run (false-alarm rate \rbFarKbFour{} for $\bar\kappa$), so the alarms crowd at the start of the monitored window and the timing comparison has little resolution.
+\paragraph{Second design: 16 assets and same-event timing.} The rb1 run also repeats the comparison with 4 and 16 assets, with the agent-graph threshold rescaled to the same multiple of chance agreement (\rbThreshSixteen{} for 16 assets). Before the event, $\bar\kappa_{OR}$ reaches AUROC \rbKbPreFour{} with 4 assets and \rbKbPreSixteen{} with 16, density \rbDensPreFour{} and \rbDensPreSixteen{}, and the best price-graph detector \rbPricePreFour{} and \rbPricePreSixteen{}, so the price side stays near chance with four times as many assets. The same-event comparison does not carry over to this design: the agent-graph alarm comes first in \rbLagFirstFour\% of $n=\rbLagNFour{}$ paired runs with 4 assets and \rbLagFirstSixteen\% of $n=\rbLagNSixteen{}$ with 16, with a median lead of \rbLagMedFour{} steps. At its recall-oriented point every detector fires in almost every subcritical run (false-alarm rate \rbFarKbFour{} for $\bar\kappa_{OR}$), so the alarms crowd at the start of the monitored window and the timing comparison has little resolution.
 
-\paragraph{Order parameter.} A CUSUM on the order parameter $V_a$ fires no later than the $\bar\kappa$ alarm on most runs (median lead of $\bar\kappa$ \pairVsOracleLag{} steps, $\bar\kappa$ first in \pairVsOracleFirst\% of $n=\pairVsOracleN{}$). Against fixed alignment thresholds below the event's, on runs where the $\bar\kappa$ alarm fires before $\tau^\star$ ($n=\lowKbFourN{}$): it precedes the first crossing of $V_a=0.4$ in \lowKbFourFirst\% of runs (median \lowKbFourLag{} steps, $p\lowKbFourP$) and of $V_a=0.3$ in \lowKbThreeFirst\% (median \lowKbThreeLag{} steps, $p\lowKbThreeP$). The density alarm behaves alike (medians \lowDensFourLag{} and \lowDensThreeLag{} steps).
+\paragraph{Order parameter.} A CUSUM on the order parameter $V_a$ fires no later than the $\bar\kappa_{OR}$ alarm on most runs (median lead of $\bar\kappa_{OR}$ \pairVsOracleLag{} steps, $\bar\kappa_{OR}$ first in \pairVsOracleFirst\% of $n=\pairVsOracleN{}$). Against fixed alignment thresholds below the event's, on runs where the $\bar\kappa_{OR}$ alarm fires before $\tau^\star$ ($n=\lowKbFourN{}$): it precedes the first crossing of $V_a=0.4$ in \lowKbFourFirst\% of runs (median \lowKbFourLag{} steps, $p\lowKbFourP$) and of $V_a=0.3$ in \lowKbThreeFirst\% (median \lowKbThreeLag{} steps, $p\lowKbThreeP$). The density alarm behaves alike (medians \lowDensFourLag{} and \lowDensThreeLag{} steps).
 
 \paragraph{Sign-conditioned summaries.} During the calm period, the negative-edge share $\beta_{-}$ falls with graph density (slope \bmSlope{}, $R^2=\bmRsq{}$), so its alarming direction is \emph{down}; scored that way it separates the regimes about as well as density (pre-event \aucPreBm{}, against \aucPreDens{}), which is what a sparsity statistic does. The submitted version reported its AUROC as $\max(a,1-a)$ and labelled it bridge depth; that number is withdrawn. The submitted contagion alarm combined a CUSUM on $\beta_{-}$ with a Kendall-$\tau$ slope test (window \kendallWindow{} snapshots, threshold \kendallThresh{}, baseline \kendallBaseline{} snapshots); with the channel withdrawn, neither is used, and its leads of 489 and 453 steps (the precision- and recall-oriented points) are not reported.
 
-\paragraph{Chance-adjusted edges.} The chance-adjusted kernel replaces the agreement frequency by its excess over the agreement expected from the two agents' own action frequencies in the window, $(w_{ij}-e_{ij})/(1-e_{ij})$ with $e_{ij}=\sum_a p_i(a)p_j(a)$, clipped at zero, and keeps the same threshold $w_0$. Herding concentrates each agent's actions, so it raises $e_{ij}$ together with $w_{ij}$, and few pairs stay above the threshold: the chance-adjusted graph has a density of about \densChanceMean{} against \densBinaryMean{} for the agreement graph before the event. Its density still separates the runs (pre-event AUROC \aucPreDensChance{}, $\aucPreDensChanceCI$), while $\bar\kappa$ on it tends to fall before the event (\aucPreChance{}, $\aucPreChanceCI$) and is nearly uncorrelated with the headline statistic ($r=\corrChance{}$ between pre-event scores). \paragraph{Metric-consistent lengths.} With the geodesic denominator, $d=1-w$ and $d=-\log w$ keep the alarming direction of the headline statistic, and their pre-event scores correlate with it at $r=\corrOneMinusW{}$ and \corrNegLogW{}.
+\paragraph{Chance-adjusted edges.} The chance-adjusted kernel replaces the agreement frequency by its excess over the agreement expected from the two agents' own action frequencies in the window, $(w_{ij}-e_{ij})/(1-e_{ij})$ with $e_{ij}=\sum_a p_i(a)p_j(a)$, clipped at zero, and keeps the same threshold $w_0$. Herding concentrates each agent's actions, so it raises $e_{ij}$ together with $w_{ij}$, and few pairs stay above the threshold: the chance-adjusted graph has a density of about \densChanceMean{} against \densBinaryMean{} for the agreement graph before the event. Its density still separates the runs (pre-event AUROC \aucPreDensChance{}, $\aucPreDensChanceCI$), while $\bar\kappa_{OR}$ on it tends to fall before the event (\aucPreChance{}, $\aucPreChanceCI$) and is nearly uncorrelated with the headline statistic ($r=\corrChance{}$ between pre-event scores). \paragraph{Metric-consistent lengths.} With the geodesic denominator, $d=1-w$ and $d=-\log w$ keep the alarming direction of the headline statistic, and their pre-event scores correlate with it at $r=\corrOneMinusW{}$ and \corrNegLogW{}.
 
-\paragraph{Relation to CSAD.} The augmented regression of Section~\ref{sec:rq4-result} adds $\bar\kappa$ to the CCK specification without changing the estimand. Three caveats apply: $\bar\kappa$ and CSAD are both driven by the order parameter, so $\hat\gamma_3$ measures partial association, not an independent channel; measurement error in $\bar\kappa$ attenuates $\hat\gamma_3$ toward zero; and the linear term is a local approximation. The submitted version stated a mean-field scaling relation between CSAD and $\bar\kappa$; its derivation does not hold (fixed noise variance prevents dispersion from shrinking with alignment, and on a complete graph with equal weights the statistic is constant in alignment), and it is withdrawn.
 
 % ===========================================================================
 \section{Ablation Tranche}
 \label{app:ablations}
 
-Table~\ref{tab:ablation} gives the whole-run AUROC of $\bar\kappa$ and of graph density for each variant on the ablation tranche summarised in Section~\ref{sec:rq4-result}.
+Table~\ref{tab:ablation} gives the whole-run AUROC of $\bar\kappa_{OR}$ and of graph density for each variant on the ablation tranche summarised in Section~\ref{sec:ablation}.
 
 \begin{table}[h]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4pt}
-\caption{Whole-run AUROC of $\bar\kappa$ and of graph density per variant (\seedsAblation{} seeds per coupling level, submitted code version; $\Delta$ against the headline configuration on the same tranche). The cosine row of the submitted version used raw integer action codes and is removed; a one-hot cosine equals binary agreement by construction.}
+\caption{Whole-run AUROC of $\bar\kappa_{OR}$ and of graph density per variant (\seedsAblation{} seeds per coupling level, submitted code version; $\Delta$ against the headline configuration on the same tranche). The cosine row of the submitted version used raw integer action codes and is removed; a one-hot cosine equals binary agreement by construction.}
 \label{tab:ablation}
 \input{auto/cr_ablation_table}
 \end{table}
@@ -136,7 +213,7 @@ Table~\ref{tab:ablation} gives the whole-run AUROC of $\bar\kappa$ and of graph 
 \section{Vicsek Transfer: Reconciliation}
 \label{app:vicsek}
 
-The protocol described in the submitted appendix ($N=600$, $k$-NN edges, $\eta\in\{0.5,\dots,2.5\}$) does not correspond to the released code, and the per-$\eta$ medians in the submitted figure have no corresponding result file. The only frozen Vicsek result is an exploratory run whose $\bar\kappa$ AUROC is \vicsekAuc{} (95\% CI~$\vicsekAucCI$). We therefore withdraw the transfer claim. The construction itself is defined on any action stream, including flocks where no price graph exists.
+The protocol described in the submitted appendix ($N=600$, $k$-NN edges, $\eta\in\{0.5,\dots,2.5\}$) does not correspond to the released code, and the per-$\eta$ medians in the submitted figure have no corresponding result file. The only frozen Vicsek result is an exploratory run whose $\bar\kappa_{OR}$ AUROC is \vicsekAuc{} (95\% CI~$\vicsekAucCI$). We therefore withdraw the transfer claim. The construction itself is defined on any action stream, including flocks where no price graph exists.
 
 % ===========================================================================
 \section{Changes Relative to the Submitted Version}
@@ -144,36 +221,13 @@ The protocol described in the submitted appendix ($N=600$, $k$-NN edges, $\eta\i
 
 \begin{itemize}
 \item The headline AUROC is reported as regime separation (whole run), and early-warning claims rest on pre-event AUROC and recall at a matched false-alarm budget, which are new. The submitted value \submittedAuc{} is recorded in a frozen summary of the July run whose per-trajectory panel was later overwritten; this version reports the reproducible rerun of the same design (\aucKb{}). The \submittedLead{}-step lead, obtained at a subcritical alarm rate above 0.9, is no longer quoted as early warning.
-\item The same-event comparison is filtered to runs where both alarms fire before $\tau^\star$ ($n=\pairRebutN{}$, replacing 361), and replicated on the headline design. The per-baseline paired table and its Holm-significant 140-step lead are withdrawn.
-\item Price-graph AUROCs. The submitted Table~3 reported them at the precision-oriented point $(k_\sigma,h_\sigma)=(2,4)$, where the submitted run gives \subPricePrecMin--\subPricePrecMax{} for these detectors and \subKbPrec{} for $\bar\kappa$. All AUROCs in this version are at the recall-oriented point $(0.5,2)$, where the price-graph detectors separate the regimes over the whole run (\aucPriceMin--\aucPriceMax) but not before the event (\aucPrePriceMin--\aucPrePriceMax).
-\item The headline statistic is the all-edge mean $\bar\kappa$; the submitted text labelled it $\bar\kappa^{+}$.
+\item The same-event comparison is filtered to runs where both alarms fire before $\tau^\star$ ($n=\pairRebutN{}$, replacing 361) and replicated on the headline design ($n=\pairRepN{}$). The single-comparator rows of Table~\ref{tab:lead-time} are recomputed on the headline design with the same filter. The claim that two of those rows coincide because both price-graph detectors reduce to one series is withdrawn, and the abstract no longer quotes a single-comparator lead.
+\item Figure~\ref{fig:pedagogical} now shows one real run with the CUSUM of Section~\ref{sec:detection} (the submitted figure thresholded a synthetic series); Figure~\ref{fig:money} adds pre-event AUROC and the controls; the submitted Figure~3 (effective vocabulary and Vicsek) is withdrawn.
+\item Price-graph AUROCs. The submitted Table~3 reported them at the precision-oriented point $(k_\sigma,h_\sigma)=(2,4)$, where the submitted run gives \subPricePrecMin--\subPricePrecMax{} for these detectors and \subKbPrec{} for $\bar\kappa_{OR}$. All AUROCs in this version are at the recall-oriented point $(0.5,2)$, where the price-graph detectors separate the regimes over the whole run (\aucPriceMin--\aucPriceMax) but not before the event (\aucPrePriceMin--\aucPrePriceMax).
+\item The headline statistic is the all-edge mean $\bar\kappa_{OR}$; the submitted text labelled it $\bar\kappa_{OR}^{+}$.
 \item The price-graph baselines now implement the methods they are named after; the submitted implementations are reported beside them (Table~\ref{tab:slate-full}).
 \item Withdrawn: the Ricci-flow singularity time, the effective-vocabulary result, the contagion channel and its ``bridge depth'' AUROC, the community--bridge reading, the mean-field CSAD derivation, the cosine ablation, the 13F retrospective, the Vicsek transfer claim and the word ``pre-registered''.
-\item Corrected: $w_0=\thresholdW{}$ (the text said 0.50), window overlap \overlapPct\% (the text said 50\%), the action alphabet ($|\mathcal{A}|=\nActions{}$ dominant-asset positions, not buy/hold/sell), and the CSAD sign test, which runs over all \gammaThreeN{} runs.
+\item Corrected: $w_0=\thresholdW{}$ (the text said 0.50), window overlap \overlapPct\% (the text said 50\%), the action alphabet ($|\mathcal{A}|=\nActions{}$ dominant-asset positions, not buy/hold/sell), the coupling grid ($\kappa/\kappa_c\in\kappaGrid{}$), \nBoot{} bootstrap resamples (the text said 5000), \seedsAblation{} seeds per level in the ablation tranche (the text said 80), the CSAD sign test, which runs over all \gammaThreeN{} runs, and the lead over LSV, which is zero on the headline design.
 \item Added: recall and lead at matched false-alarm budgets, metric-consistent variants, a chance-adjusted kernel, graph-density and action-histogram controls, an order-parameter CUSUM, timing against density and lower alignment thresholds, and a same-event breakdown by coupling.
 \end{itemize}
 
-% ===========================================================================
-\section{Graph Design Axes}
-\label{app:design-axes}
-
-Table~\ref{tab:design-axes} lists the design choices of the agent graph in one place.
-
-\begin{table}[h]
-\centering
-\footnotesize
-\caption{The graph-design choices of GeomHerd.}
-\label{tab:design-axes}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{0.22\linewidth}p{0.70\linewidth}@{}}
-\toprule
-\textbf{Axis} & \textbf{Choice} \\
-\midrule
-Nodes & individual agents \\
-Edge weight & windowed agreement frequency, Eq.~\eqref{eq:edge-weight} \\
-Sparsification & keep $w\ge w_0=\thresholdW{}$, twice uniform chance agreement \\
-Snapshots & every $\Delta t=\snapEvery{}$ steps, window $T_w=\graphWindow{}$ \\
-Edge statistic & Eq.~\eqref{eq:orc} with $d=w$; hop, $1-w$, $-\log w$ variants \\
-\bottomrule
-\end{tabular}
-\end{table}

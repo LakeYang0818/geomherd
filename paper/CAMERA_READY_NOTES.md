@@ -43,6 +43,11 @@ Needs pdfLaTeX with `newtx` (TeX Live `fonts-extra`). The log must contain no
 6. arXiv: replace the current version with `geomherd_arxiv_extended.zip` (source, `.bbl`,
    figures). The AAAI paper links to arxiv.org/abs/2605.11645 as its extended version.
 7. OpenReview: update the abstract and TL;DR (they still show 361 runs, 80 steps).
+8. Acknowledgments (end of `tex_AAAI/conclusion.tex`): thanks the reviewers only. Add any
+   grant numbers or funder statements the authors' institutions require (AAAI asks for at
+   most three sentences, placed directly before the references).
+9. References: all 49 entries in `refs.bib` were checked against Crossref, arXiv, JMLR,
+   PMLR, the NeurIPS proceedings and RePEc (titles, authors, venues, volumes, pages).
 
 ## Rebuttal promises and where they are kept
 

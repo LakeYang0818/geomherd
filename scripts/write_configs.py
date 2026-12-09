@@ -21,15 +21,9 @@ sys.path.insert(0, str(ROOT))
 
 from geomherd.pipelines import ExperimentConfig  # noqa: E402
 
-<<<<<<< HEAD
 #: Only the non-rb1 experiments the paper still reads are kept in this release.
 NON_RB1_CWS = ("E05_calibration_sweep",)
 VICSEK = ("E13_vicsek_transfer",)
-=======
-NON_RB1_CWS = ("E04_n_scaling", "E05_calibration_sweep", "E08_augmented_cck_pooled",
-               "E10_sign_threshold_sensitivity", "E11_aa_mi_sweep", "E18_compute_benchmark")
-VICSEK = ("E13_vicsek_transfer", "E14_vicsek_lead_time")
->>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
 
 #: Exploratory only: not pre-registered, no claim rests on it.
 VICSEK_DESIGN = {

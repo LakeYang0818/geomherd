@@ -162,7 +162,6 @@ def _agreement_cosine(A: np.ndarray, include_null: bool = False,
     return W
 
 
-<<<<<<< HEAD
 def _agreement_chance_adjusted(A: np.ndarray, include_null: bool = False,
                                null_action: int = 0) -> np.ndarray:
     """Agreement frequency corrected for the agents' own action marginals.
@@ -190,8 +189,6 @@ def _agreement_chance_adjusted(A: np.ndarray, include_null: bool = False,
     return K
 
 
-=======
->>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
 def _sparsify(W: np.ndarray, cfg: AgentGraphConfig) -> np.ndarray:
     S = W.copy()
     mode = cfg.sparsification
@@ -228,11 +225,8 @@ def build_agent_graph(actions_window: np.ndarray, cfg: AgentGraphConfig) -> np.n
         W = _agreement_cosine_raw(A)
     elif cfg.edge_weight == "imitation":
         W = _agreement_imitation(A, cfg.null_action)
-<<<<<<< HEAD
     elif cfg.edge_weight == "chance_adjusted":
         W = _agreement_chance_adjusted(A, cfg.include_null_action, cfg.null_action)
-=======
->>>>>>> ca20d4074abbafe4fd4010634045ee6c3c4fdd5f
     else:
         W = _agreement_binary(A, cfg.include_null_action, cfg.null_action)
     return _sparsify(W, cfg)
