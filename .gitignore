@@ -45,18 +45,19 @@ full_*.txt
 code_directory_files.txt
 condensed_geomherd_code.txt
 
-
-
-# One-off PDF build (fpdf2 vendor dir)
 golden/_pdfdeps/
 
-# Project artifacts (v34d layout)
 /results/
 /cache/
 /data/abm_corpus.npz
 /data/*.npz
 /data/*.parquet
-
+/configs_legacy/
+/results_camera_ready_runs/
+/results_design_scan/
+/results_replication/
+/paper/
+/docs/
 .cache/
 *.log
 
