@@ -54,6 +54,7 @@ golden/_pdfdeps/
 /data/*.parquet
 /configs_legacy/
 /results_camera_ready_runs/
+/results_forecast_check/
 /results_design_scan/
 /results_replication/
 /paper/
