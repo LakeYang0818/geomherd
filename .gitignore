@@ -53,6 +53,7 @@ golden/_pdfdeps/
 /data/*.npz
 /data/*.parquet
 /configs_legacy/
+/results_rb2/
 /results_camera_ready_runs/
 /results_forecast_check/
 /results_design_scan/
