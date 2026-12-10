@@ -1,4 +1,0 @@
-signal,declared_higher_is_alarm,previously_declared,changed,calm_slope_vs_density,calm_r2,within_trajectory_sign_consistency,reading
-beta_minus,False,True,True,-0.782,0.662,0.978,bridge fraction is a sparsity statistic: densifying the graph lowers the share of edges that are bridges
-kappa_neg_mass,True,False,True,0.306,0.636,1.0,"negative-curvature mass rises with density, so the alarming direction is up, not down"
-kappa_neg_mean,True,False,True,0.469,0.165,0.932,"same direction as the mass channel at a weaker fit; re-declared on sign consistency, reported with its R^2"
