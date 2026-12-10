@@ -1,7 +1,7 @@
 """Release checks: placeholders, macro provenance, anonymisation.
 
-Small, dependency-free versions of the checks `scripts/make_supplement.py` and
-the data-integrity tests rely on. Each returns a list of offences; empty = pass.
+Small, dependency-free versions of the checks the data-integrity tests rely on.
+Each returns a list of offences; empty = pass.
 """
 
 from __future__ import annotations

@@ -128,7 +128,7 @@ def simulate(cfg: ExperimentConfig, sweep_value: float, seed: int):
     raise NotImplementedError(
         f"substrate {s.name!r} is not built in. The llm_agent and realdata substrates "
         "need assets that are not part of this repository (an LLM response cache and a "
-        "13F panel); see docs/SUBSTRATES.md.")
+        "13F panel).")
 
 
 def geometry_signals(A: np.ndarray, agcfg: AgentGraphConfig, snap_every: int,

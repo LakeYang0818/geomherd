@@ -306,8 +306,9 @@ def load_realdata(cfg: RealDataConfig) -> SubstrateOutput:
     )
 
 
-# >>> INTEGRATE: replace the NotImplementedError branch in your substrate
-# dispatcher with a call into this module. Sketch:
+# This loader is not wired into the substrate dispatcher in
+# geomherd/pipelines/trajectory.py, because the holdings panel it reads is not part
+# of the repository. With the panel in place, the dispatcher would call:
 #
 #     elif name == "realdata":
 #         from geomherd.substrates.realdata import RealDataConfig, load_realdata

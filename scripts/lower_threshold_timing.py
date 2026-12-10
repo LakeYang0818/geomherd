@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does the curvature alarm precede alignment at a LOWER order-parameter threshold?
 
-Reviewer dqwM asked whether the alarm on kappa_bar fires before the order
+A reviewer asked whether the alarm on kappa_bar fires before the order
 parameter V_a crosses a threshold below the event's 0.5. The alarm times come from
 the frozen before/after panel; V_a(t) is re-simulated from the same config and
 seeds (the simulator is deterministic, and the script checks that every event time

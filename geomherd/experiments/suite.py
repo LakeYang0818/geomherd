@@ -561,22 +561,22 @@ def _blocked(exp_id: str, what: str, why: str, where: str):
 
 def not_implemented_llm(cfg, args, exp_id="E03_lead_time_llm"):
     _blocked(exp_id, "a cached LLM agent response corpus",
-             "the paper's own broader-impact statement withholds the prompt corpus, and "
-             "re-generating it would cost API budget and change the substrate",
-             "docs/SUBSTRATES.md")
+             "no experiment in the paper uses LLM agents, and the repository ships no "
+             "such corpus",
+             "README.md")
 
 
 def not_implemented_forecasting(cfg, args, exp_id="E15_forecasting"):
-    _blocked(exp_id, "an owner decision on claim C11",
-             "no forecasting module exists anywhere in the project history; the "
-             "recommendation is to rescope C11 rather than build it under deadline",
-             "docs/DECISIONS.md (D1)")
+    _blocked(exp_id, "a forecasting module",
+             "no forecasting module exists in this repository, and the paper makes "
+             "no forecasting claim",
+             "README.md")
 
 
 def not_implemented_realdata(cfg, args, exp_id="E17_realdata_retrospective"):
     _blocked(exp_id, "a 13F holdings panel",
              "the holdings data is not redistributable with this repository",
-             "docs/SUBSTRATES.md")
+             "geomherd/substrates/realdata.py")
 
 
 

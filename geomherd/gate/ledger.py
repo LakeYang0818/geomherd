@@ -89,7 +89,7 @@ LEDGER = [
     Claim("C10", "Result is robust to design choices", True, "E06", "auroc_score",
           "headline within the ablation spread"),
     Claim("C11", "Curvature conditioning improves forecasting", False, "E15",
-          "mae_delta", "RESCOPED - see docs/DECISIONS.md"),
+          "mae_delta", "RESCOPED: the paper makes no forecasting claim"),
     Claim("C12", "Signal appears in real disclosure data", False, "E17", "lead",
           "asset-blocked"),
     Claim("C13", "Curvature beats graph density (geometry earns its place)",
