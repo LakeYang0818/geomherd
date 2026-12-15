@@ -31,9 +31,10 @@ which runs, in order:
 | analyses on the frozen panels | `scripts/camera_ready_analyses.py` | `results_camera_ready/` |
 | timing against lower alignment thresholds (re-simulates the 400 runs, about a minute) | `scripts/lower_threshold_timing.py` | `results_camera_ready/lower_threshold_timing.json` |
 | same-event lead over each comparator (Table 2) | `scripts/paired_by_comparator.py` | `results_camera_ready/paired_by_comparator.csv` |
-| every macro and table body | `scripts/emit_camera_ready.py` | `paper/auto/` |
+| every macro and table body | `scripts/emit_camera_ready.py` | `paper/auto/` (macros), `paper/tables/` (tables) |
 | Figure 2 | `scripts/make_money_figure.py` | `figures/fig2_money.pdf` |
 | Figure 1 | `scripts/make_fig_trace.py` | `figures/fig1_trace.pdf` |
+| Figure 3 and appendix Figures 4-5 | `scripts/make_restored_figures.py summarise`, `figures` | `results_camera_ready/veff_xcorr.csv`, `vicsek_protocol.csv`, `restored_summary.json`; `figures/fig3_restored.pdf`, `figA_snapshots.pdf`, `figA_trace.pdf` |
 | freshness check | `scripts/check_macros_fresh.py` | fails if any source changed after emission |
 
 `paper/auto/SOURCES.json` fingerprints every file a macro was read from.
@@ -50,6 +51,8 @@ which runs, in order:
 | Per-snapshot sufficiency test | `results_rb1/rb1_gate` (fixed in advance in `prereg/rb1.json`) |
 | Lead at matched FAR, metric and chance variants | `results_camera_ready/` (recomputed, see below) |
 | Operating-point sweep (appendix) | `results_submission_2026-07/E05_calibration_sweep` (submitted code version) |
+| Figure 3: V_eff against the curvature score on CWS; Vicsek with the submitted protocol | `results_camera_ready/restored/` (per-run series), recomputed by `make restored` (about 30 min on 2 cores); Vicsek config `experiments/E13_vicsek_transfer/config_submitted_protocol.yaml` |
+| Contagion channel on beta-minus (appendix) | `results_submission_2026-07/E09_beta_minus_contagion` (September rerun) |
 
 `results_submission_2026-07/` is the state of `results/` after the September 2026
 reruns, frozen; E01, E02, E06 and E09 there are not the July runs behind the

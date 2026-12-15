@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Figure 1: one supercritical CWS trajectory, its curvature trace, the CUSUM alarm and the event.
+"""Figure 1: one supercritical CWS trajectory: its agent graph, curvature trace, CUSUM alarm and event.
 
-Replaces the submitted pedagogical figure, which drew a fixed threshold on a
-synthetic series. Everything here is the paper's pipeline on one real run:
+Keeps the three-panel layout of the submitted pedagogical figure, which drew a fixed
+threshold on a synthetic series. Everything here is the paper's pipeline on one real run:
 
+  * the agent graph on the window that ends at the alarm, edges coloured by the
+    edge statistic kappa_OR(i, j; t),
   * the action stream of the submission design (config_submission.yaml),
   * the all-edge mean of the signed statistic, kappa_bar(t), from the same
     agent graph and transport solver,
@@ -78,18 +80,21 @@ PLAIN_STYLE = {  # the look used for the paper, in plain matplotlib
     "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7, "legend.frameon": False,
     "axes.spines.top": False, "axes.titlelocation": "left", "axes.titleweight": "normal",
     "xtick.direction": "out", "ytick.direction": "out", "savefig.dpi": 400,
-    "savefig.bbox": "tight", "pdf.fonttype": 42, "ps.fonttype": 42,
+    "savefig.bbox": "tight", "savefig.pad_inches": 0.02, "pdf.fonttype": 42, "ps.fonttype": 42,
 }
 ALARM, EVENT = "#1b6ca8", "#c44e52"
 
 
 def build(out, times, kb, cfg, style: bool = True):
-    """Draw Figure 1 in one row (the layout of the submitted figure): (a) the all-edge mean
-    and its CUSUM, (b) the order parameter. Returns (fig, alarm_t, tau). style=False keeps
-    the caller's rcParams."""
+    """Draw Figure 1 in the layout of the submitted figure: (a) the agent graph at the
+    alarm, edges coloured by the edge statistic, (b) the all-edge mean and its CUSUM,
+    (c) the order parameter. Returns (fig, alarm_t, tau). style=False keeps the
+    caller's rcParams."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib import cm, colors
+    import networkx as nx
 
     if style:
         plt.rcParams.update(PLAIN_STYLE)
@@ -101,16 +106,51 @@ def build(out, times, kb, cfg, style: bool = True):
     T = V.size
     small = plt.rcParams["legend.fontsize"]
 
-    fig, ax = plt.subplots(1, 2, figsize=(3.05, 1.35), gridspec_kw={"wspace": 1.05})
-    fig.subplots_adjust(left=0.12, right=0.98, top=0.8, bottom=0.27)
-    # (a) mean edge statistic and its CUSUM
+    fig = plt.figure(figsize=(3.26, 1.72))
+    gs = fig.add_gridspec(2, 2, width_ratios=[0.95, 2.05], left=0.01, right=0.88,
+                          top=0.87, bottom=0.18, wspace=0.40, hspace=0.62)
+    ag_ax = fig.add_subplot(gs[:, 0])
+    ax = [fig.add_subplot(gs[0, 1]), None]
+    ax[1] = fig.add_subplot(gs[1, 1], sharex=ax[0])
+    # (a) agent graph on the window that ends at the alarm
+    a = cfg.alarm_rule
+    agcfg = AgentGraphConfig(**{k: getattr(a.agent_graph, k) for k in AGENT_GRAPH_KEYS})
+    orc = OllivierRicciCurvature(method=a.curvature.method, alpha=a.curvature.alpha)
+    t_g = alarm_t if alarm_t is not None else tau
+    W = build_agent_graph(out.actions[t_g - agcfg.window:t_g], agcfg)
+    K = orc.compute(W)
+    n = W.shape[0]
+    G = nx.Graph()
+    G.add_nodes_from(range(n))
+    iu = np.argwhere(np.triu(W > 0, 1))
+    G.add_edges_from(map(tuple, iu))
+    pos = nx.spring_layout(G, seed=1, weight=None, k=1.2 / np.sqrt(n), iterations=200)
+    vmax = 0.5
+    norm = colors.TwoSlopeNorm(vmin=-vmax, vcenter=0.0, vmax=vmax)
+    cmap = matplotlib.colormaps["RdBu"]
+    kv = np.array([K[i, j] for i, j in iu])
+    for e in np.argsort(np.abs(kv)):
+        i, j = iu[e]
+        ag_ax.plot([pos[i][0], pos[j][0]], [pos[i][1], pos[j][1]], lw=0.2,
+                   color=cmap(norm(np.clip(kv[e], -vmax, vmax))), zorder=1)
+    xy = np.array([pos[i] for i in range(n)])
+    ag_ax.scatter(xy[:, 0], xy[:, 1], s=1.5, c="#333333", lw=0, zorder=2)
+    ag_ax.set_xticks([])
+    ag_ax.set_yticks([])
+    for s_ in ag_ax.spines.values():
+        s_.set_visible(False)
+    ag_ax.set_aspect("equal", adjustable="datalim")
+    ag_ax.set_title(r"$\mathbf{a}$  Agent graph")
+    ag_ax.text(0.5, -0.02, f"$t={t_g}$", transform=ag_ax.transAxes,
+               ha="center", va="top", fontsize=small)
+    # (b) mean edge statistic and its CUSUM
     ax[0].axvspan(times[0], times[min(9, times.size - 1)], color="#e6e6e6", zorder=0)
     ax[0].plot(times, kb, color=ALARM, lw=0.9)
-    ax[0].set_ylabel(r"$\bar\kappa_{OR}(t)$", color=ALARM, labelpad=1)
+    ax[0].set_ylabel(r"$\bar\kappa_{OR}$", color=ALARM, labelpad=1)
     ax[0].tick_params(axis="y", colors=ALARM)
-    ax[0].set_title("Curvature, CUSUM")
+    ax[0].set_title(r"$\mathbf{b}$  Curvature, CUSUM")
     tw = ax[0].twinx()
-    tw.plot(times, res.statistic_trace, color="#666666", lw=0.7)
+    tw.plot(times, res.statistic_trace, color="#8c8c8c", lw=0.7, ls=(0, (3, 1.5)))
     tw.axhline(det.h_sigma, color="#666666", lw=0.6, ls=":")
     tw.set_yscale("symlog", linthresh=2)
     tw.set_ylim(0, max(10.0, float(np.nanmax(res.statistic_trace)) * 1.6))
@@ -119,30 +159,27 @@ def build(out, times, kb, cfg, style: bool = True):
     tw.set_ylabel("$S_t$", labelpad=0)
     tw.spines["top"].set_visible(False)
     ax[0].spines["right"].set_visible(True)
-    # (b) order parameter
+    plt.setp(ax[0].get_xticklabels(), visible=False)
+    # (c) order parameter
     ax[1].plot(np.arange(T), V, color="#2e7d32", lw=0.9)
     ax[1].axhline(cfg.substrate.theta_event, color=EVENT, lw=0.6, ls="--")
-    ax[1].set_ylabel(r"$V_a(t)$", labelpad=1)
-    ax[1].set_title("Order parameter")
+    ax[1].set_ylabel(r"$V_a$", labelpad=1)
+    ax[1].set_title(r"$\mathbf{c}$  Order parameter")
     for a_ in ax:
         if alarm_t is not None:
             a_.axvline(alarm_t, color=ALARM, lw=0.8)
-        a_.axvline(tau, color=EVENT, lw=0.8)
+        a_.axvline(tau, color=EVENT, lw=0.8, ls=(0, (4, 2)))
         a_.set_xlim(0, T)
-        a_.set_xticks([0, T // 2, T])
-        a_.set_xlabel("step $t$", labelpad=1)
+    ax[1].set_xticks([0, T // 2, T])
+    ax[1].set_xlabel("step $t$", labelpad=1)
     if alarm_t is not None:
-        y = 0.22
+        y = 0.25
         ax[1].annotate("", xy=(tau, y), xytext=(alarm_t, y),
                        arrowprops=dict(arrowstyle="<->", lw=0.6, color="#333333",
                                        shrinkA=0, shrinkB=0))
         ax[1].text(tau + 40, y, f"{tau - alarm_t}", ha="left", va="center", fontsize=small)
-    ax[1].set_ylim(0.1, 0.85)
-    ax[1].set_yticks([0.25, 0.5, 0.75])
-    for a_, letter in zip(ax, "ab"):
-        pos = a_.get_position()
-        fig.text(pos.x0 - 0.13, pos.y1 + 0.06, letter, fontweight="bold",
-                 fontsize=plt.rcParams["font.size"] + 1, ha="left", va="bottom")
+    ax[1].set_ylim(0.05, 0.9)
+    ax[1].set_yticks([0.5])
     return fig, alarm_t, tau
 
 

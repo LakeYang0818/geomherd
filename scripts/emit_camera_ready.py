@@ -359,6 +359,17 @@ def build() -> tuple[dict, dict]:
     e20 = rd(f"{SUB}/E20_afr3_vs_orc/summary.json")
     r = next(x for x in e20["rows"] if x["curvature"] == "kappa_bar")
     M["submittedAuc"], M["submittedLead"] = f3(r["auroc_score"]), i0(r["median_lead"])
+    M["submittedRecall"], M["submittedFar"] = f3(r["recall"]), f3(r["far"])
+    # the submitted run's operating-point sweep holds the same recall-point cell and the
+    # precision-oriented point quoted in the main text
+    cal = rd(f"{SUB}/E05_calibration_sweep/summary.json")["grid"]
+    cell = {(g["k_sigma"], g["h_sigma"]): g for g in cal}
+    rc, pc_ = cell[(0.5, 2.0)], cell[(2.0, 4.0)]
+    if (round(rc["median_lead"]) != round(r["median_lead"]) or abs(rc["recall"] - r["recall"]) > 1e-9
+            or abs(rc["far"] - r["far"]) > 1e-9):
+        raise SystemExit("E05 (0.5, 2.0) cell and E20 summary disagree")
+    M["submittedPrecLead"] = i0(pc_["median_lead"])
+    M["submittedPrecRecall"], M["submittedPrecFar"] = f3(pc_["recall"], 2), f3(pc_["far"], 2)
     M["kendallBaseline"] = i0(ar["kendall_tau"]["baseline_window"])
 
     # ---------------------------------------------------------- CSAD sign test
@@ -407,6 +418,41 @@ def build() -> tuple[dict, dict]:
     e13 = rd(f"{SUB}/E13_vicsek_transfer/summary.json")
     r = next(x for x in e13["rows"] if x["signal"] == "kappa_bar")
     M["vicsekAuc"], M["vicsekAucCI"] = f3(r["auroc_score"], 2), ci(r["auroc_ci_lo"], r["auroc_ci_hi"], 2)
+
+    # ------------------------------------- contagion channel (submitted run, E09)
+    e09 = rd(f"{SUB}/E09_beta_minus_contagion/summary.json")
+    bs = next(x for x in e09["summaries"] if x["signal"] == "beta_minus")
+    bd = next(x for x in e09["discrimination"] if x["signal"] == "beta_minus")
+    M["bmChanLead"] = i0(bs["median_lead"])
+    M["bmChanRecall"], M["bmChanFar"] = f3(bs["recall"], 2), f3(bs["far"], 2)
+    M["bmChanAuc"] = f3(bd["auroc_score"])
+
+    # ----------------- restored Figure 3: V_eff on CWS and the submitted Vicsek protocol
+    rs = rd(f"{CR}/restored_summary.json")
+    rd(f"{CR}/veff_xcorr.csv")
+    vp = rd(f"{CR}/vicsek_protocol.csv")
+    xv = rs["veff_xcorr"]
+    M["veffN"] = i0(xv["n_runs"])
+    for tag, key in (("", "level"), ("Diff", "diff")):
+        q = xv[key]
+        M[f"veff{tag}Rzero"] = f"{q['r_lag0']:.2f}"
+        M[f"veff{tag}RzeroCI"] = ci(*q["r_lag0_ci"], 2)
+        M[f"veff{tag}PeakLag"] = i0(q["peak_lag_steps"])
+        M[f"veff{tag}PeakR"] = f"{q['peak_r']:.2f}"
+        M[f"veff{tag}FracNeg"] = i0(100 * q["frac_runs_negative_lag0"])
+    vi = rs["vicsek"]
+    names = {0.5: "A", 1.0: "B", 1.6: "C", 2.0: "D", 2.5: "E"}
+    for q in vi["per_eta"]:
+        t = names[round(q["eta_rad"], 1)]
+        M[f"vicMed{t}"] = f"{q['median']:.2f}"
+        M[f"vicMed{t}CI"] = ci(*q["ci"], 2)
+        M[f"vicEvents{t}"] = i0(q["event_share"] * q["n"])
+    M["vicRuns"] = i0(vi["n_runs"])
+    M["vicSeeds"] = i0(len(vp[vp.eta_rad == vp.eta_rad.iloc[0]]))
+    M["vicRho"] = f"{vi['spearman_rho']:.2f}"
+    M["vicRhoP"] = pexact(vi["spearman_perm_p"])
+    M["vicEtaC"] = f"{vi['eta_c_code_rad']:.2f}"
+    M["vicPseudo"] = i0(vi["pseudo_event_t"])
 
     # ------------------------------------------- supplement tables (analyses)
     T["cr_coupling_table"] = "\n".join(
@@ -486,8 +532,8 @@ SLATE = [("kappa_bar", "$\\bar\\kappa_{OR}$ (ours)"), ("kappa_bar_hop", "$\\bar\
 
 
 def _slate(disc, b10) -> str:
-    """Table 3: the recall-oriented point (lead, recall, FAR), AUROC before the event and over
-    the whole run, and held-out recall at a false-alarm budget of 0.10."""
+    """Table 3 (rerun of the main design): AUROC before the event and over the whole run,
+    and held-out recall at a false-alarm budget of 0.10."""
     rows = []
     for sig, lab in SLATE:
         r = disc.get(sig)
@@ -495,16 +541,13 @@ def _slate(disc, b10) -> str:
             continue
         m = b10.loc[sig] if sig in b10.index else None
         rec = f"{m.recall:.2f}" if m is not None else "--"
-        lead = f"{r['median_lead']:.0f}" if r["median_lead"] == r["median_lead"] else "--"
-        rows.append(f"{lab} & {lead} & {r['recall']:.2f} & {r['far']:.2f} & {r['auroc_pre_event']:.3f} & "
-                    f"{r['auroc_whole_run']:.3f} & {rec} \\\\")
+        rows.append(f"{lab} & {r['auroc_pre_event']:.3f} & {r['auroc_whole_run']:.3f} & {rec} \\\\")
         if sig in ("kappa_pos_mean", "order_param"):
             rows.append("\\midrule")
-    return "\n".join(["\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
-                      "& \\multicolumn{3}{c}{\\textbf{Recall point}} & \\multicolumn{2}{c}{\\textbf{AUROC}} & \\\\",
-                      "\\cmidrule(lr){2-4}\\cmidrule(lr){5-6}",
-                      "\\textbf{Detector} & \\textbf{Lead} & \\textbf{Rec.} & \\textbf{FAR} & \\textbf{Pre} & "
-                      "\\textbf{Whole} & \\textbf{R}$_{.10}$ \\\\", "\\midrule", *rows,
+    return "\n".join(["\\begin{tabular}{@{}lccc@{}}", "\\toprule",
+                      "& \\multicolumn{2}{c}{\\textbf{AUROC}} & \\\\", "\\cmidrule(lr){2-3}",
+                      "\\textbf{Detector} & \\textbf{Pre-event} & \\textbf{Whole run} & "
+                      "\\textbf{Recall}$_{.10}$ \\\\", "\\midrule", *rows,
                       "\\bottomrule", "\\end{tabular}"])
 
 
@@ -537,10 +580,13 @@ def _calibration():
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--auto", default="paper/auto")
+    ap.add_argument("--auto", default="paper/auto", help="macros and SOURCES.json")
+    ap.add_argument("--tables", default="paper/tables", help="generated tables")
     a = ap.parse_args(argv)
     auto = ROOT / a.auto
+    tables = ROOT / a.tables
     auto.mkdir(parents=True, exist_ok=True)
+    tables.mkdir(parents=True, exist_ok=True)
     M, T = build()
     missing = sorted(k for k, v in M.items() if v is None)
     if missing:
@@ -554,13 +600,13 @@ def main(argv=None) -> int:
         lines.append(f"\\newcommand{{\\{k}}}{{{v}}}")
     (auto / "cr_macros.tex").write_text("\n".join(lines) + "\n")
     for name, body in T.items():
-        (auto / f"{name}.tex").write_text("% generated by scripts/emit_camera_ready.py\n" + body + "\n")
+        (tables / f"{name}.tex").write_text("% generated by scripts/emit_camera_ready.py\n" + body + "\n")
     files = {}
     for rel in sorted(set(READ)):
         p = ROOT / rel
         files[rel] = hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
     (auto / "SOURCES.json").write_text(json.dumps({"results_root": ".", "files": files}, indent=2))
-    print(f"wrote {len(M)} macros and {len(T)} tables to {auto}")
+    print(f"wrote {len(M)} macros to {auto} and {len(T)} tables to {tables}")
     return 0
 
 
