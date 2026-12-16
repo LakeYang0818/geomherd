@@ -1,0 +1,20 @@
+{
+  "rule": "a setting passes when >= 30% of its supercritical runs reach the global event after the CUSUM baseline (step > 200) and the agreement graph separates same-community from cross-community pairs at AUROC >= 0.7 (windows of 100 steps ending at 300, 600, 900, 1200). For each (p_in, p_out) the smallest imitation rate that passes is kept; 'moderate' is the kept setting with the lowest modularity and 'high' the one with the highest, ties broken by the larger runway share.",
+  "arms": {
+    "meanfield": {},
+    "moderate": {
+      "topology": "block",
+      "n_blocks": 4,
+      "p_in": 0.5,
+      "p_out": 0.01,
+      "imitation_rate": 0.02
+    },
+    "high": {
+      "topology": "block",
+      "n_blocks": 4,
+      "p_in": 1.0,
+      "p_out": 0.01,
+      "imitation_rate": 0.01
+    }
+  }
+}

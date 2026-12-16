@@ -1,0 +1,7 @@
+arm,agent,comparator,n_paired,median_lag,ci_lo,ci_hi,frac_agent_first,p_value
+meanfield,kappa_bar,earliest price-side alarm,60,10.0,0.0,20.0,0.55,0.024069759302406978
+meanfield,density,earliest price-side alarm,60,10.0,0.0,35.0,0.6333333333333333,0.0014399856001439985
+moderate,kappa_bar,earliest price-side alarm,61,10.0,0.0,20.0,0.5409836065573771,0.01988980110198898
+moderate,density,earliest price-side alarm,66,10.0,0.0,20.0,0.5303030303030303,0.25280747192528075
+high,kappa_bar,earliest price-side alarm,72,10.0,0.0,20.0,0.5416666666666666,0.011589884101158989
+high,density,earliest price-side alarm,72,10.0,0.0,20.0,0.5416666666666666,0.5853641463585364

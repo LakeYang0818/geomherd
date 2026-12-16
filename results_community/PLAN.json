@@ -1,0 +1,63 @@
+{
+  "written_utc": "2026-12-15T18:52:43.205857+00:00",
+  "design": "experiments/E23_community_structure/config.yaml",
+  "arms": {
+    "meanfield": {},
+    "moderate": {
+      "topology": "block",
+      "n_blocks": 4,
+      "p_in": 0.5,
+      "p_out": 0.01,
+      "imitation_rate": 0.02
+    },
+    "high": {
+      "topology": "block",
+      "n_blocks": 4,
+      "p_in": 1.0,
+      "p_out": 0.01,
+      "imitation_rate": 0.01
+    }
+  },
+  "modularity": {
+    "meanfield": 0.0,
+    "moderate": 0.9607843137254901,
+    "high": 0.9801980198019802
+  },
+  "levels": [
+    0.6,
+    0.8,
+    1.2,
+    1.8,
+    2.4
+  ],
+  "seeds_per_level": [
+    80,
+    120
+  ],
+  "operating_point": [
+    0.5,
+    2.0,
+    10
+  ],
+  "metrics": [
+    "pre-event AUROC with 95% CI for every signal",
+    "recall, realised FAR and lead at budgets 0.05/0.10/0.20, thresholds on even-seed subcritical runs, scored on odd seeds",
+    "recall, FAR and median lead at the recall-oriented point",
+    "same-event lead of kappa_bar over the earliest price-side alarm"
+  ],
+  "pilot": "the approved grid had no passing setting (pilot_approved_grid.csv); the grid was widened at the user's request before any detector was scored",
+  "primary_test": "in the 'high' arm, the held-out AUROC increment of density+kappa_bar over density alone (logistic on even seeds, AUROC on odd seeds), with a 95% bootstrap CI above 0",
+  "secondary": [
+    "residual AUROC of kappa_bar after density, per arm",
+    "increment difference high minus meanfield, bootstrap CI",
+    "the same for kappa_bar_hop and kappa_pos_mean"
+  ],
+  "commitment": "reported whatever the outcome",
+  "amendments": [
+    {
+      "utc": "2026-12-15T18:56:07.319774+00:00",
+      "before_scoring": true,
+      "text": "False-alarm negatives are subcritical runs that never reach the event, and positives are all runs that reach it. In the block arms the pilot showed 25-62% of subcritical runs reaching the event, and an alarm on those is not false. Under mean-field coupling this equals the paper's 'subcritical runs' whenever no subcritical run tips. The pre-event AUROC keeps the paper's label (has_event over all runs)."
+    }
+  ]
+}

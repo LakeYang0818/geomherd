@@ -1,0 +1,75 @@
+{
+  "arms": {
+    "meanfield": {
+      "n_runs": 200,
+      "n_events": 103,
+      "n_supercritical": 120,
+      "n_subcritical_with_event": 0,
+      "n_supercritical_without_event": 17,
+      "events_by_level": {
+        "0.6": 0,
+        "0.8": 0,
+        "1.2": 23,
+        "1.8": 40,
+        "2.4": 40
+      },
+      "planted_contrast": 0.0,
+      "extra": {},
+      "newman_q": 0.0,
+      "deg_within": NaN,
+      "deg_between": NaN
+    },
+    "moderate": {
+      "n_runs": 200,
+      "n_events": 170,
+      "n_supercritical": 120,
+      "n_subcritical_with_event": 55,
+      "n_supercritical_without_event": 5,
+      "events_by_level": {
+        "0.6": 25,
+        "0.8": 30,
+        "1.2": 36,
+        "1.8": 39,
+        "2.4": 40
+      },
+      "planted_contrast": 0.9607843137254901,
+      "extra": {
+        "topology": "block",
+        "n_blocks": 4,
+        "p_in": 0.5,
+        "p_out": 0.01,
+        "imitation_rate": 0.02
+      },
+      "newman_q": 0.6871782496473975,
+      "newman_q_sd": 0.014311884660366422,
+      "deg_within": 7.8128787878787875,
+      "deg_between": 0.5063636363636363
+    },
+    "high": {
+      "n_runs": 200,
+      "n_events": 109,
+      "n_supercritical": 120,
+      "n_subcritical_with_event": 18,
+      "n_supercritical_without_event": 29,
+      "events_by_level": {
+        "0.6": 2,
+        "0.8": 16,
+        "1.2": 23,
+        "1.8": 33,
+        "2.4": 35
+      },
+      "planted_contrast": 0.9801980198019802,
+      "extra": {
+        "topology": "block",
+        "n_blocks": 4,
+        "p_in": 1.0,
+        "p_out": 0.01,
+        "imitation_rate": 0.01
+      },
+      "newman_q": 0.717482469042782,
+      "newman_q_sd": 0.007398880521962627,
+      "deg_within": 15.51515151515151,
+      "deg_between": 0.5063636363636363
+    }
+  }
+}
