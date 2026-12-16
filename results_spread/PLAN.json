@@ -1,0 +1,94 @@
+{
+  "written_utc": "2026-12-16T16:24:31.249659+00:00",
+  "design": "experiments/E24_spread/config.yaml",
+  "question": "once one community has herded, does the geometry of the edges joining it to the rest tell, beyond counting those edges, whether the herd spreads",
+  "arms": {
+    "high": {
+      "extra": {
+        "topology": "block",
+        "n_blocks": 4,
+        "p_in": 1.0,
+        "p_out": 0.01,
+        "imitation_rate": 0.01
+      },
+      "theta": 0.8,
+      "hold": 1
+    },
+    "moderate": {
+      "extra": {
+        "topology": "block",
+        "n_blocks": 4,
+        "p_in": 0.5,
+        "p_out": 0.01,
+        "imitation_rate": 0.02
+      },
+      "theta": 0.7,
+      "hold": 50
+    }
+  },
+  "pilot_rule": "a setting (arm, theta, hold) passes when >= 40% of its runs herd locally after step 200, each class (spreads / never spreads) is >= 30% of those runs, and the median gap from herd to spread is >= 50 steps. Per arm the passing setting with the most usable runs is kept (ties: more balanced classes, lower theta, shorter hold); arms are ranked by usable runs and at most two are kept.",
+  "seeds_per_level": [
+    200,
+    280
+  ],
+  "min_herd_time": 200,
+  "signals": {
+    "agent": [
+      "kappa_bridge",
+      "bridge_density",
+      "kappa_between",
+      "kappa_within",
+      "kappa_bar",
+      "density",
+      "act_collision"
+    ],
+    "oracle": [
+      "oracle_second",
+      "order_param"
+    ],
+    "price": [
+      "srinivasan",
+      "sandhu",
+      "lap_csad",
+      "jiang"
+    ],
+    "classic": [
+      "csad_cck",
+      "lsv",
+      "scheffer",
+      "aa_mi"
+    ]
+  },
+  "directions": {
+    "kappa_bridge": "up",
+    "bridge_density": "up",
+    "kappa_between": "up",
+    "kappa_within": "up",
+    "kappa_bar": "up",
+    "density": "up",
+    "act_collision": "up",
+    "oracle_second": "up",
+    "order_param": "up",
+    "srinivasan": "up",
+    "sandhu": "up",
+    "lap_csad": "up",
+    "jiang": "down",
+    "csad_cck": "down",
+    "lsv": "up",
+    "scheffer": "up",
+    "aa_mi": "up"
+  },
+  "scoring": "CUSUM (k=0.5) with its baseline on the 10 snapshots ending at the herd; score = peak excursion after the herd up to the spread or a time-matched pseudo-cut",
+  "label": "the herd spreads to a second community before the horizon",
+  "metrics": [
+    "pre-spread AUROC with 95% bootstrap CI",
+    "recall, FAR and lead at budgets 0.05/0.10/0.20: thresholds on even-seed runs that never spread, scored on odd seeds",
+    "recall, FAR and median lead at (k, h) = (0.5, 2.0)"
+  ],
+  "primary_test": "per arm, held-out AUROC increment of kappa_bridge over bridge_density + density (logistic on log1p scores, fit on even seeds, AUROC on odd seeds), 2000 bootstrap refits; passes when the 95% CI is above 0",
+  "secondary": [
+    "the same increment for kappa_between and kappa_bar",
+    "residual AUROC of each after the controls"
+  ],
+  "commitment": "reported whatever the outcome"
+}

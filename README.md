@@ -104,6 +104,21 @@ make community WORKERS=2           # pilot, check and 600 runs: about 2-3 h on t
 make community-summary             # re-score from the saved runs, seconds
 ```
 
+## Follow-up study 2: does bridge curvature warn before a local herd spreads?
+
+Also not part of the AAAI paper. With four communities, one community usually herds
+first. `scripts/spread_study.py` scores, from that local herd onward, whether the edges
+joining the herded community to the rest of the population (their curvature and their
+density) tell if the herd will spread to a second community. It checks itself against
+three saved community-study runs, fixes its event threshold and arms with a pilot that
+scores no detector, writes `PLAN.json` before the first scored run, and stores every
+run in `results_spread/runs/`. Findings: `results_spread/REPORT.md`.
+
+```bash
+make spread WORKERS=2              # check, pilot and ~400 runs: about 1 h on two cores
+make spread-summary                # re-score from the saved runs
+```
+
 ## Rerunning a simulation from scratch
 
 ```bash

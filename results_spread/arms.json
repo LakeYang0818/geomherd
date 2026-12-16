@@ -1,0 +1,27 @@
+{
+  "rule": "a setting (arm, theta, hold) passes when >= 40% of its runs herd locally after step 200, each class (spreads / never spreads) is >= 30% of those runs, and the median gap from herd to spread is >= 50 steps. Per arm the passing setting with the most usable runs is kept (ties: more balanced classes, lower theta, shorter hold); arms are ranked by usable runs and at most two are kept.",
+  "arms": {
+    "high": {
+      "extra": {
+        "topology": "block",
+        "n_blocks": 4,
+        "p_in": 1.0,
+        "p_out": 0.01,
+        "imitation_rate": 0.01
+      },
+      "theta": 0.8,
+      "hold": 1
+    },
+    "moderate": {
+      "extra": {
+        "topology": "block",
+        "n_blocks": 4,
+        "p_in": 0.5,
+        "p_out": 0.01,
+        "imitation_rate": 0.02
+      },
+      "theta": 0.7,
+      "hold": 50
+    }
+  }
+}
