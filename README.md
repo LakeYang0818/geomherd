@@ -88,6 +88,22 @@ python scripts/replicate_new_seeds.py --check
 python scripts/replicate_new_seeds.py          # all cores, resumable
 ```
 
+## Follow-up study: coupling networks with communities
+
+Not part of the AAAI paper. Under the paper's mean-field coupling every agreement-graph
+statistic is a monotone function of graph density, so curvature cannot add to density
+there. `scripts/community_study.py` gives the agents a coupling network with four
+communities and scores, with the paper's evaluation code, whether curvature adds to
+density before the global herding event. It checks itself against five frozen runs,
+picks its arms with a pilot that scores no detector, writes `PLAN.json` before the
+first scored run, and stores every run in `results_community/runs/`. The findings,
+including the negative ones, are in `results_community/REPORT.md`.
+
+```bash
+make community WORKERS=2           # pilot, check and 600 runs: about 2-3 h on two cores
+make community-summary             # re-score from the saved runs, seconds
+```
+
 ## Rerunning a simulation from scratch
 
 ```bash
