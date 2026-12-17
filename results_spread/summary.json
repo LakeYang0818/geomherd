@@ -1,0 +1,58 @@
+{
+ "arms": {
+  "high": {
+   "extra": {
+    "topology": "block",
+    "n_blocks": 4,
+    "p_in": 1.0,
+    "p_out": 0.01,
+    "imitation_rate": 0.01
+   },
+   "theta": 0.8,
+   "hold": 1,
+   "n_runs": 400,
+   "n_usable": 216,
+   "n_scored": 216,
+   "n_spread": 100,
+   "median_gap": 100.5,
+   "usable_by_level": {
+    "0.6": 42,
+    "0.8": 57,
+    "1.2": 64,
+    "1.8": 44,
+    "2.4": 9
+   },
+   "newman_q": 0.71735005697693,
+   "newman_q_sd": 0.009035026540625513,
+   "deg_within": 15.515151515151516,
+   "deg_between": 0.5090909090909091
+  },
+  "moderate": {
+   "extra": {
+    "topology": "block",
+    "n_blocks": 4,
+    "p_in": 0.5,
+    "p_out": 0.01,
+    "imitation_rate": 0.02
+   },
+   "theta": 0.7,
+   "hold": 50,
+   "n_runs": 400,
+   "n_usable": 225,
+   "n_scored": 225,
+   "n_spread": 138,
+   "median_gap": 136.0,
+   "usable_by_level": {
+    "0.6": 65,
+    "0.8": 67,
+    "1.2": 50,
+    "1.8": 29,
+    "2.4": 14
+   },
+   "newman_q": 0.6861093783051057,
+   "newman_q_sd": 0.017281475995040447,
+   "deg_within": 7.73030303030303,
+   "deg_between": 0.5090909090909091
+  }
+ }
+}
